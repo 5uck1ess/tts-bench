@@ -21,11 +21,14 @@ Weights are pinned with `revision=` to the commit benched (REVISION below);
 the card and samples can change on main without the row moving under it.
 Only the three files the runner needs are fetched, not the sample wavs.
 
-The model code is Python fetched from the Hub, so it is checked against a
-SHA-256 recorded here (CODE_SHA256) before it is imported: huggingface_hub
-does not verify a small file's contents on download, and the bench should not
-run code it has not pinned. A mismatch fails the cell without executing it.
-The weights need no such check; safetensors holds tensors only.
+The model code is Python fetched from the Hub, so it is checked against a size
+and SHA-256 recorded here (CODE_SIZE, CODE_SHA256) before it runs:
+huggingface_hub does not verify a small file's contents on download, and the
+bench should not run code it has not pinned. At most CODE_SIZE + 1 bytes are
+read, so an oversized substitute costs no memory, and the module is built from
+those same verified bytes rather than by re-reading the file. A mismatch fails
+the cell without executing anything. The weights need no such check;
+safetensors holds tensors only.
 
 English only. The vocoder was trained on the 28 English voices (lang codes
 "a" and "b", VOICES below); the other languages' voice packs were never seen,
@@ -48,16 +51,17 @@ On a single-sentence prompt that is the whole utterance.
 
 import argparse
 import hashlib
-import importlib.util
 import json
 import sys
 import time
+import types
 
 import _meminfo
 
 
 REPO_ID = "kirillvh/Kokoro-Turbo"
 REVISION = "64dced0fabda0a360439618e6174ab4d4e539cc4"
+CODE_SIZE = 10582  # bytes of kokoro_comvo.py at REVISION
 CODE_SHA256 = "6f732b8bf11c844bc4aeb29187e77d0f18d7ccbae1b430ee624f23f25f8b309f"  # kokoro_comvo.py at REVISION
 FILES = ["kokoro_comvo.py", "model.safetensors", "config.json"]
 DEVICES = ("cpu", "cuda")
@@ -71,6 +75,26 @@ VOICES = frozenset({
 })  # the 28 English voices the vocoder was trained on (config.json "voices")
 DEFAULT_VOICE = "af_heart"
 SEED = 0
+
+
+def _pinned_module(path):
+    """kokoro_comvo as a module, built only from bytes that match the pin.
+
+    Reads at most CODE_SIZE + 1 bytes, so memory stays bounded whatever the
+    file holds, and executes exactly the bytes that were hashed.
+    """
+    with open(path, "rb") as f:
+        data = f.read(CODE_SIZE + 1)
+    if len(data) != CODE_SIZE:
+        raise RuntimeError(f"kokoro_comvo.py is not {CODE_SIZE} bytes; not importing it")
+    digest = hashlib.sha256(data).hexdigest()
+    if digest != CODE_SHA256:
+        raise RuntimeError(f"kokoro_comvo.py has SHA-256 {digest}, expected {CODE_SHA256}; not importing it")
+    module = types.ModuleType("kokoro_comvo")
+    module.__file__ = path
+    sys.modules["kokoro_comvo"] = module
+    exec(compile(data, path, "exec"), module.__dict__)
+    return module
 
 
 def _lang_code(voice):
@@ -121,14 +145,7 @@ def main() -> int:
 
         device = args.device
         folder = snapshot_download(REPO_ID, revision=REVISION, allow_patterns=FILES)
-        code_path = f"{folder}/kokoro_comvo.py"
-        with open(code_path, "rb") as f:
-            digest = hashlib.sha256(f.read()).hexdigest()
-        if digest != CODE_SHA256:
-            raise RuntimeError(f"kokoro_comvo.py has SHA-256 {digest}, expected {CODE_SHA256}; not importing it")
-        spec = importlib.util.spec_from_file_location("kokoro_comvo", code_path)
-        kokoro_comvo = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(kokoro_comvo)
+        kokoro_comvo = _pinned_module(f"{folder}/kokoro_comvo.py")
         model = kokoro_comvo.load(f"{folder}/model.safetensors", device=device)
 
         pipe = KPipeline(lang_code=_lang_code(voice), repo_id="hexgrad/Kokoro-82M", model=model)
