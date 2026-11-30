@@ -132,6 +132,11 @@ MODELS = [
     # via MLX's Metal probe. Speed-only twin of `kokoro` (identical audio) — see
     # SPEED_ONLY in publish.py. MPS still wins; docs/known-issues.md has the numbers.
     ("kokoro_mlx",  "kokoro_mlx", "runners/kokoro_mlx_runner.py", {"en", "fr", "es"}, ["mps"],                None,   False),
+    # kokoro_turbo: Kokoro-82M with its generator swapped for a complex-valued ComVo iSTFT
+    # vocoder trained to reproduce Kokoro's audio. Shares the kokoro venv and KPipeline;
+    # the frontend is Kokoro's, so the speed delta against `kokoro` is the vocoder.
+    # English voices only (the vocoder never saw the other languages' packs).
+    ("kokoro_turbo", "kokoro",    "runners/kokoro_turbo_runner.py", {"en"},          ["cpu", "cuda"],        None,   False),
     ("kittentts",   "kittentts",  "runners/kittentts_runner.py",  {"en"},        ["cpu"],                None,   False),
     ("kittentts08", "kittentts08", "runners/kittentts08_runner.py", {"en"},     ["cpu"],                None,   False),
     # KittenTTS 2: one 1.7B ternary LM through two engines (see the runner). torch =

@@ -59,7 +59,7 @@ python bench.py
 python bench.py
 ```
 
-Pass model names to install only those (names = the `venvs/<name>` slugs, which match the tables below — lowercase, e.g. `kokoro`, `f5tts`, `chatterbox`, `miso`). A few share one install: `neutts` covers NeuTTS Air + Nano, `chatterbox` both ChatterBox variants, `vibevoice` the 0.5B/1.5B, `moss_tts` both MOSS checkpoints, `inflect` both Inflect v2 sizes, `hojo` both Hojo-TTS-Light sizes, `qwentts` the 1.7B Base + both 0.6B checkpoints, `fish` is Fish Speech 1.5. Add `scoring` (plus `scoring_sim` on Linux) for the objective-metrics venv. `bench.py` only runs models whose venv exists, so a partial install benches cleanly — install more models later by re-running with new names.
+Pass model names to install only those (names = the `venvs/<name>` slugs, which match the tables below — lowercase, e.g. `kokoro`, `f5tts`, `chatterbox`, `miso`). A few share one install: `kokoro` covers Kokoro + Kokoro-Turbo, `neutts` covers NeuTTS Air + Nano, `chatterbox` both ChatterBox variants, `vibevoice` the 0.5B/1.5B, `moss_tts` both MOSS checkpoints, `inflect` both Inflect v2 sizes, `hojo` both Hojo-TTS-Light sizes, `qwentts` the 1.7B Base + both 0.6B checkpoints, `fish` is Fish Speech 1.5. Add `scoring` (plus `scoring_sim` on Linux) for the objective-metrics venv. `bench.py` only runs models whose venv exists, so a partial install benches cleanly — install more models later by re-running with new names.
 
 Interactive feel-test: `python speak.py kokoro`. One-shot A/B comparison: `python compare.py "your phrase"`. See [docs/architecture.md](docs/architecture.md) for the runner protocol and how to add a model.
 
@@ -85,7 +85,7 @@ This is one listener's ranking, not a vote count. For crowd preference see the l
 
 ---
 
-## Models tracked (104)
+## Models tracked (105)
 
 #### Predefined voices
 
@@ -106,6 +106,7 @@ This is one listener's ranking, not a vote count. For crowd preference see the l
 | [KittenTTS Nano 0.1](https://huggingface.co/KittenML/kitten-tts-nano-0.1) | <100M | Aug 2025 | ✓ | — | — | 24k | — | Apache 2.0 |
 | [KittenTTS Nano 0.8](https://huggingface.co/KittenML/kitten-tts-nano-0.8) | 15M | Feb 2026 | ✓ | — | — | 24k | — | Apache 2.0 |
 | [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) | 82M | Dec 2024 | ✓ | — | ✓ | 24k | — | Apache 2.0 |
+| [Kokoro-Turbo](https://huggingface.co/kirillvh/Kokoro-Turbo) | 79.8M (62.1M Kokoro + 17.7M complex vocoder) | Nov 2026 | ✓ | — | — (en) | 24k | — | Apache 2.0 |
 | [LFM2.5-Audio 1.5B](https://huggingface.co/LiquidAI/LFM2.5-Audio-1.5B) | 1.5B | Dec 2025 | ✓ (4) | — | — (en) | 24k | — | LFM Open v1.0 |
 | [LFM3-Audio 2B](https://huggingface.co/LiquidAI/LFM3-Audio-2B) | 2.0B | Oct 2026 | ✓ (2) | — | ✓ (18) | 24k | — | LFM Open v1.0 |
 | [LinnetTTS](https://huggingface.co/VoxRT/linnet-en-35m) | 41.4M (31.5M LM + 9.9M decoder) | Nov 2026 | ✓ (2) | — | — (en) | 24k | — | Apache 2.0 code / Linnet Weights License |
@@ -214,7 +215,7 @@ Full per-model gotchas + license details: **[docs/known-issues.md](docs/known-is
 
 ## Voice cloning
 
-**66 of the 104 tracked models can clone** a voice from a reference clip. Three reference formats supported (wav only / wav + transcript / HF-gated wav). Drop a reference into `reference/`, then `python bench.py --reference reference/myvoice.wav`.
+**66 of the 105 tracked models can clone** a voice from a reference clip. Three reference formats supported (wav only / wav + transcript / HF-gated wav). Drop a reference into `reference/`, then `python bench.py --reference reference/myvoice.wav`.
 
 Reference-format docs + the blind-vote cloning ranking (28 cloning models, human-preference A/B, frozen at 397 votes; the [live arena](https://5uck1ess-tts-arena.hf.space) board now has 2,094 cloning votes): **[docs/cloning.md](docs/cloning.md)**.
 
