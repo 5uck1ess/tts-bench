@@ -103,7 +103,9 @@ def main() -> int:
         print(json.dumps({"ok": False, "run_index": 0,
                           "error": f"unsupported device {args.device!r}: runs on {', '.join(DEVICES)}"}))
         return 1
-    voice = args.reference or DEFAULT_VOICE
+    # Only an omitted --reference means the default; an explicit value, even
+    # an empty one, has to be one of VOICES.
+    voice = DEFAULT_VOICE if args.reference is None else args.reference
     if voice not in VOICES:
         print(json.dumps({"ok": False, "run_index": 0,
                           "error": f"voice {voice!r} is not one of the 28 English voices the "

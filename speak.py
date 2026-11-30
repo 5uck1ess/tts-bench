@@ -106,7 +106,7 @@ def main() -> int:
            "--device", args.device, "--language", args.language]
     if variant:
         cmd += ["--variant", variant]
-    if args.reference:
+    if args.reference is not None:   # forward an explicit value, even "", for the runner to judge
         cmd += ["--reference", args.reference]
 
     print(f"Loading {args.model} (device={args.device}, lang={args.language})...", flush=True)
