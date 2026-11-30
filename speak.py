@@ -32,6 +32,7 @@ MODELS = {
     "luxtts":      ("luxtts",     "runners/luxtts_runner.py",     None),
     "kokoro":      ("kokoro",     "runners/kokoro_runner.py",     None),
     "kokoro_mlx":  ("kokoro_mlx", "runners/kokoro_mlx_runner.py", None),
+    "kokoro_turbo": ("kokoro",    "runners/kokoro_turbo_runner.py", None),
     "kittentts":   ("kittentts",  "runners/kittentts_runner.py",  None),
     "piper":       ("piper",      "runners/piper_runner.py",      None),
     "chatterbox":  ("chatterbox", "runners/chatterbox_runner.py", None),
@@ -105,7 +106,7 @@ def main() -> int:
            "--device", args.device, "--language", args.language]
     if variant:
         cmd += ["--variant", variant]
-    if args.reference:
+    if args.reference is not None:   # forward an explicit value, even "", for the runner to judge
         cmd += ["--reference", args.reference]
 
     print(f"Loading {args.model} (device={args.device}, lang={args.language})...", flush=True)

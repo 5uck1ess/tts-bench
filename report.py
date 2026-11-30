@@ -544,6 +544,7 @@ MODEL_DISPLAY_NAMES = {
     "piper":         "Piper",
     "kokoro":        "Kokoro",
     "kokoro_mlx":    "Kokoro (MLX)",
+    "kokoro_turbo":  "Kokoro-Turbo",
     "kittentts":     "KittenTTS Nano 0.1",
     "kittentts08":   "KittenTTS Nano 0.8",
     "kittentts2":     "KittenTTS 2",
@@ -659,6 +660,7 @@ MODEL_SIZE = {
     "dia":           "1.6B",
     "kokoro":        "82M",
     "kokoro_mlx":    "82M",
+    "kokoro_turbo":  "79.8M (62.1M Kokoro + 17.7M complex vocoder)",  # complex weights counted once
     "kittentts":     "<100M",
     "kittentts08":   "15M",
     "kittentts2":     "1.7B",   # card; 1.58-bit ternary LM body
@@ -779,6 +781,7 @@ MODEL_URL = {
     "dia":           _HF + "nari-labs/Dia-1.6B-0626",
     "kokoro":        _HF + "hexgrad/Kokoro-82M",
     "kokoro_mlx":    _HF + "prince-canuma/Kokoro-82M",
+    "kokoro_turbo":  _HF + "kirillvh/Kokoro-Turbo",
     "kittentts":     _HF + "KittenML/kitten-tts-nano-0.1",
     "kittentts08":   _HF + "KittenML/kitten-tts-nano-0.8",
     "kittentts2":     _HF + "KittenML/kitten-tts-2",
@@ -829,6 +832,7 @@ MODEL_KIND = {
     "piper":         "predefined",
     "kokoro":        "predefined",
     "kokoro_mlx":    "predefined",
+    "kokoro_turbo":  "predefined",
     "kittentts":     "predefined",
     "kittentts08":   "predefined",
     "kittentts2":     "cloning",
@@ -1005,6 +1009,7 @@ MODEL_RELEASE = {
     "dia":           "2025-06",
     "kokoro":        "2024-12",
     "kokoro_mlx":    "2024-12",   # same Kokoro-82M checkpoint (MLX backend) — shares its date
+    "kokoro_turbo":  "2026-11",
     "kittentts":     "2025-08",
     "kittentts08":   "2026-02",
     "kittentts2":     "2026-09",
@@ -1115,7 +1120,7 @@ def _size_td(model, cls="muted"):
 
 # Output sample rate, as shown in the README (e.g. "44.1k").
 MODEL_SR = {
-    "kittentts": "24k", "kokoro": "24k", "kokoro_mlx": "24k", "lfm2_audio": "24k", "lfm3_audio": "24k", "luxtts": "22.05k",
+    "kittentts": "24k", "kokoro": "24k", "kokoro_mlx": "24k", "kokoro_turbo": "24k", "lfm2_audio": "24k", "lfm3_audio": "24k", "luxtts": "22.05k",
     "kittentts2": "24k", "kittentts2_cpp": "24k", "kittentts08": "24k",
     "magpie": "22.05k", "maya1": "24k", "melotts": "44.1k", "orpheus": "24k",
     "outetts": "44.1k", "parler": "44.1k", "piper": "22.05k", "scyllasband": "24k", "soprano": "32k",
@@ -1147,7 +1152,7 @@ MODEL_SR = {
 # Explicit emotion/delivery control offered (tags / desc / knob / emo-ref / —);
 # "*" = a caveat applies (see docs/expressive-control.md). "—" = none.
 MODEL_EXPRESSIVE = {
-    "kittentts": "—", "kokoro": "—", "kokoro_mlx": "—", "lfm2_audio": "—", "lfm3_audio": "—", "luxtts": "—",
+    "kittentts": "—", "kokoro": "—", "kokoro_mlx": "—", "kokoro_turbo": "—", "lfm2_audio": "—", "lfm3_audio": "—", "luxtts": "—",
     "kittentts2": "tags", "kittentts2_cpp": "tags", "kittentts08": "—",
     "magpie": "emotion voices*", "maya1": "tags + desc", "melotts": "—", "orpheus": "tags",
     "outetts": "—", "parler": "desc*", "piper": "—", "scyllasband": "3 knobs",
@@ -1198,7 +1203,7 @@ MODEL_EXPRESSIVE = {
 # License string as shown in the README (the precise truth; the commercial-OK
 # filter is a coarse heuristic derived from it — see _is_commercial).
 MODEL_LICENSE = {
-    "kittentts": "Apache 2.0", "kokoro": "Apache 2.0", "kokoro_mlx": "Apache 2.0",
+    "kittentts": "Apache 2.0", "kokoro": "Apache 2.0", "kokoro_mlx": "Apache 2.0", "kokoro_turbo": "Apache 2.0",
     "kittentts2": "Stellon Labs Community", "kittentts2_cpp": "Stellon Labs Community", "kittentts08": "Apache 2.0",
     "lfm2_audio": "LFM Open v1.0", "lfm3_audio": "LFM Open v1.0",
     "luxtts": "MIT", "magpie": "NVIDIA OML", "maya1": "Apache 2.0", "melotts": "MIT",
@@ -1250,7 +1255,7 @@ MODEL_LICENSE = {
 # Language coverage cell from the README: "✓" multilingual, "✓ (N)"/"✓ (zh+en)"
 # with detail, "—"/"— (en)" English-only. _is_multilingual keys off the leading ✓.
 MODEL_LANGS = {
-    "kittentts": "—", "kokoro": "✓", "kokoro_mlx": "✓", "lfm2_audio": "— (en)", "lfm3_audio": "✓ (18)", "luxtts": "—",
+    "kittentts": "—", "kokoro": "✓", "kokoro_mlx": "✓", "kokoro_turbo": "— (en)", "lfm2_audio": "— (en)", "lfm3_audio": "✓ (18)", "luxtts": "—",
     "kittentts2": "✓ (16)", "kittentts2_cpp": "✓ (16)", "kittentts08": "—",
     "magpie": "✓ (9)", "maya1": "—", "melotts": "✓ (4)", "orpheus": "— (en)",
     "outetts": "✓ (12)", "parler": "—", "piper": "✓", "scyllasband": "✓ (6)",
