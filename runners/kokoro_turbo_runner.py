@@ -21,11 +21,19 @@ Weights are pinned with `revision=` to the commit benched (REVISION below);
 the card and samples can change on main without the row moving under it.
 Only the three files the runner needs are fetched, not the sample wavs.
 
+The model code is Python fetched from the Hub, so it is checked against a
+SHA-256 recorded here (CODE_SHA256) before it is imported: huggingface_hub
+does not verify a small file's contents on download, and the bench should not
+run code it has not pinned. A mismatch fails the cell without executing it.
+The weights need no such check; safetensors holds tensors only.
+
 English only. The vocoder was trained on the 28 English voices (lang codes
-"a" and "b"); the other languages' voice packs were never seen, so the runner
-refuses a non-English --language instead of falling back to English audio
-labelled as another language. --reference is a voice NAME, as for `kokoro`;
-the lang code follows the voice prefix (bf_/bm_ -> "b", British).
+"a" and "b", VOICES below); the other languages' voice packs were never seen,
+so the runner refuses a non-English --language, and any --reference outside
+VOICES, instead of producing audio for a voice it was not trained on.
+--reference is a voice NAME, as for `kokoro`; the lang code follows the voice
+prefix (bf_/bm_ -> "b", British). Devices are cpu and cuda; anything else
+(mps) is refused rather than silently run on the CPU.
 
 Seeded per run: Kokoro's harmonic source draws a random initial phase and
 noise (istftnet.SineGen), and this vocoder consumes that excitation, so
@@ -39,6 +47,7 @@ On a single-sentence prompt that is the whole utterance.
 """
 
 import argparse
+import hashlib
 import importlib.util
 import json
 import sys
@@ -49,7 +58,17 @@ import _meminfo
 
 REPO_ID = "kirillvh/Kokoro-Turbo"
 REVISION = "64dced0fabda0a360439618e6174ab4d4e539cc4"
+CODE_SHA256 = "6f732b8bf11c844bc4aeb29187e77d0f18d7ccbae1b430ee624f23f25f8b309f"  # kokoro_comvo.py at REVISION
 FILES = ["kokoro_comvo.py", "model.safetensors", "config.json"]
+DEVICES = ("cpu", "cuda")
+VOICES = frozenset({
+    "af_alloy", "af_aoede", "af_bella", "af_heart", "af_jessica", "af_kore", "af_nicole",
+    "af_nova", "af_river", "af_sarah", "af_sky",
+    "am_adam", "am_echo", "am_eric", "am_fenrir", "am_liam", "am_michael", "am_onyx",
+    "am_puck", "am_santa",
+    "bf_alice", "bf_emma", "bf_isabella", "bf_lily",
+    "bm_daniel", "bm_fable", "bm_george", "bm_lewis",
+})  # the 28 English voices the vocoder was trained on (config.json "voices")
 DEFAULT_VOICE = "af_heart"
 SEED = 0
 
@@ -80,6 +99,16 @@ def main() -> int:
                           "error": f"English only: the vocoder was trained on Kokoro's English "
                                    f"voices, not {args.language!r}"}))
         return 1
+    if args.device not in DEVICES:
+        print(json.dumps({"ok": False, "run_index": 0,
+                          "error": f"unsupported device {args.device!r}: runs on {', '.join(DEVICES)}"}))
+        return 1
+    voice = args.reference or DEFAULT_VOICE
+    if voice not in VOICES:
+        print(json.dumps({"ok": False, "run_index": 0,
+                          "error": f"voice {voice!r} is not one of the 28 English voices the "
+                                   f"vocoder was trained on"}))
+        return 1
 
     try:
         from huggingface_hub import snapshot_download
@@ -88,14 +117,18 @@ def main() -> int:
         import soundfile as sf
         import torch
 
-        device = args.device if args.device in ("cpu", "cuda") else "cpu"
+        device = args.device
         folder = snapshot_download(REPO_ID, revision=REVISION, allow_patterns=FILES)
-        spec = importlib.util.spec_from_file_location("kokoro_comvo", f"{folder}/kokoro_comvo.py")
+        code_path = f"{folder}/kokoro_comvo.py"
+        with open(code_path, "rb") as f:
+            digest = hashlib.sha256(f.read()).hexdigest()
+        if digest != CODE_SHA256:
+            raise RuntimeError(f"kokoro_comvo.py has SHA-256 {digest}, expected {CODE_SHA256}; not importing it")
+        spec = importlib.util.spec_from_file_location("kokoro_comvo", code_path)
         kokoro_comvo = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(kokoro_comvo)
         model = kokoro_comvo.load(f"{folder}/model.safetensors", device=device)
 
-        voice = args.reference or DEFAULT_VOICE
         pipe = KPipeline(lang_code=_lang_code(voice), repo_id="hexgrad/Kokoro-82M", model=model)
         samplerate = 24000  # Kokoro's fixed output rate; the vocoder keeps it
     except Exception as e:
