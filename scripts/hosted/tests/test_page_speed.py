@@ -111,17 +111,38 @@ def test_detail_grid_lists_qualified_before_provisional_and_non_streaming():
     assert "— ‡</div>" in html
 
 
-def test_committed_samples_qualify_existing_board_but_hold_fish_s3_pro():
+def test_single_pass_fixture_stays_provisional_until_multiday_samples_accumulate():
+    first_pass = [
+        {"slug": "fish_s3_pro", "transport": "http", "ts": f"2026-12-02T20:32:1{i}+00:00",
+         "call": i, "cold": False, "error": None, "ttfa_speech_ms": ms}
+        for i, ms in enumerate((170.7, 208.3, 178.2), start=1)
+    ]
+    sp1 = page._speed(first_pass, "fish_s3_pro", "http")
+    assert sp1["n"] == 3
+    assert sp1["days"] == 1
+    assert page._speed_qualified(FishS3Pro, sp1) is False
+
+    later_passes = [
+        {"slug": "fish_s3_pro", "transport": "http", "ts": f"{day}T{hr}:00:0{i}+00:00",
+         "call": i, "cold": False, "error": None, "ttfa_speech_ms": 180.0 + i}
+        for day, hours in (("2026-12-03", ("08", "16")), ("2026-12-04", ("08",)))
+        for hr in hours
+        for i in (1, 2, 3)
+    ]
+    sp_multi = page._speed(first_pass + later_passes, "fish_s3_pro", "http")
+    assert sp_multi["n"] == 12
+    assert sp_multi["days"] == 3
+    assert page._speed_qualified(FishS3Pro, sp_multi) is True
+
+
+def test_committed_samples_preserve_existing_qualified_board():
     samples = page._samples()
     drama_sp = page._speed(samples, "fish_drama3", transport(FishDrama3))
-    s3_sp = page._speed(samples, "fish_s3_pro", transport(FishS3Pro))
     assert page._speed_qualified(FishDrama3, drama_sp) is True
-    assert page._speed_qualified(FishS3Pro, s3_sp) is False
 
     qualified = [
         slug for slug, cls in ADAPTERS.items()
         if slug not in SKIP and page._speed_qualified(cls, page._speed(samples, slug, transport(cls)))
     ]
     assert "fish_drama3" in qualified
-    assert "fish_s3_pro" not in qualified
     assert len(qualified) >= 27
