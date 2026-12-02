@@ -134,6 +134,14 @@ class FishDrama3(Adapter):
                           "sample_rate": self.sr, "latency": "balanced"})
 
 
+class FishS3Pro(FishDrama3):
+    slug = "fish_s3_pro"
+    model = "s3-pro"
+    # Flagship low-latency Fish TTS (released 2026-12-02, 68 langs, Tier 1 en/fr/es).
+    # Same POST /v1/tts endpoint, PCM16 44.1 kHz streaming, latency="balanced" (API default),
+    # and pinned voice Adrian (bf322df2096a46f18c579d0baa36f41d) as FishDrama3.
+
+
 class Voxtral3TTS(Adapter):
     slug = "voxtral3_tts"
     provider = "mistral"

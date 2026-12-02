@@ -1317,3 +1317,6 @@
 {"pass": "20261123T233640Z", "ts": "2026-11-23T23:36:43+00:00", "slug": "phonic_merritt", "transport": "http", "call": 1, "ttfa_speech_ms": null, "ttfa_ms": null, "total_ms": 1834.9, "cold": false, "error": null}
 {"pass": "20261123T233640Z", "ts": "2026-11-23T23:36:44+00:00", "slug": "phonic_merritt", "transport": "http", "call": 2, "ttfa_speech_ms": null, "ttfa_ms": null, "total_ms": 1772.3, "cold": false, "error": null}
 {"pass": "20261123T233640Z", "ts": "2026-11-23T23:36:46+00:00", "slug": "phonic_merritt", "transport": "http", "call": 3, "ttfa_speech_ms": null, "ttfa_ms": null, "total_ms": 1799.9, "cold": false, "error": null}
+{"pass": "20261202T203211Z", "ts": "2026-12-02T20:32:12+00:00", "slug": "fish_s3_pro", "transport": "http", "call": 1, "ttfa_speech_ms": 170.7, "ttfa_ms": 170.7, "total_ms": 874.0, "cold": false, "error": null}
+{"pass": "20261202T203211Z", "ts": "2026-12-02T20:32:13+00:00", "slug": "fish_s3_pro", "transport": "http", "call": 2, "ttfa_speech_ms": 208.3, "ttfa_ms": 208.3, "total_ms": 926.7, "cold": false, "error": null}
+{"pass": "20261202T203211Z", "ts": "2026-12-02T20:32:14+00:00", "slug": "fish_s3_pro", "transport": "http", "call": 3, "ttfa_speech_ms": 178.2, "ttfa_ms": 178.2, "total_ms": 964.3, "cold": false, "error": null}
