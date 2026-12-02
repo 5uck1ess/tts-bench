@@ -561,6 +561,26 @@
           "url": "https://5uck1ess.github.io/tts-bench/windows-es-default/kokoro_cuda_p6.wav"
         },
         {
+          "model": "kokoro_turbo",
+          "prompt": 1,
+          "url": "https://5uck1ess.github.io/tts-bench/linux-default/kokoro_turbo_cuda_p1.wav"
+        },
+        {
+          "model": "kokoro_turbo",
+          "prompt": 2,
+          "url": "https://5uck1ess.github.io/tts-bench/linux-default/kokoro_turbo_cuda_p2.wav"
+        },
+        {
+          "model": "kokoro_turbo",
+          "prompt": 3,
+          "url": "https://5uck1ess.github.io/tts-bench/linux-default/kokoro_turbo_cuda_p3.wav"
+        },
+        {
+          "model": "kokoro_turbo",
+          "prompt": 4,
+          "url": "https://5uck1ess.github.io/tts-bench/linux-default/kokoro_turbo_cuda_p4.wav"
+        },
+        {
           "model": "lfm2_audio",
           "prompt": 1,
           "url": "https://5uck1ess.github.io/tts-bench/windows-default/lfm2_audio_cuda_p1.wav"
@@ -3326,6 +3346,36 @@
           "url": "https://5uck1ess.github.io/tts-bench/hosted/fish_drama3/default/p6_t1.wav"
         },
         {
+          "model": "hosted:fish_s3_pro",
+          "prompt": 1,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/fish_s3_pro/default/p1_t1.wav"
+        },
+        {
+          "model": "hosted:fish_s3_pro",
+          "prompt": 2,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/fish_s3_pro/default/p2_t1.wav"
+        },
+        {
+          "model": "hosted:fish_s3_pro",
+          "prompt": 3,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/fish_s3_pro/default/p3_t1.wav"
+        },
+        {
+          "model": "hosted:fish_s3_pro",
+          "prompt": 4,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/fish_s3_pro/default/p4_t1.wav"
+        },
+        {
+          "model": "hosted:fish_s3_pro",
+          "prompt": 5,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/fish_s3_pro/default/p5_t1.wav"
+        },
+        {
+          "model": "hosted:fish_s3_pro",
+          "prompt": 6,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/fish_s3_pro/default/p6_t1.wav"
+        },
+        {
           "model": "hosted:gemini38_flash_tts",
           "prompt": 1,
           "url": "https://5uck1ess.github.io/tts-bench/hosted/gemini38_flash_tts/default/p1_t1.wav"
@@ -4156,6 +4206,36 @@
           "url": "https://5uck1ess.github.io/tts-bench/hosted/fish_drama3/cloning/p6_t1.wav"
         },
         {
+          "model": "hosted:fish_s3_pro",
+          "prompt": 1,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/fish_s3_pro/cloning/p1_t1.wav"
+        },
+        {
+          "model": "hosted:fish_s3_pro",
+          "prompt": 2,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/fish_s3_pro/cloning/p2_t1.wav"
+        },
+        {
+          "model": "hosted:fish_s3_pro",
+          "prompt": 3,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/fish_s3_pro/cloning/p3_t1.wav"
+        },
+        {
+          "model": "hosted:fish_s3_pro",
+          "prompt": 4,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/fish_s3_pro/cloning/p4_t1.wav"
+        },
+        {
+          "model": "hosted:fish_s3_pro",
+          "prompt": 5,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/fish_s3_pro/cloning/p5_t1.wav"
+        },
+        {
+          "model": "hosted:fish_s3_pro",
+          "prompt": 6,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/fish_s3_pro/cloning/p6_t1.wav"
+        },
+        {
           "model": "hosted:gemini38_flash_tts",
           "prompt": 1,
           "url": "https://5uck1ess.github.io/tts-bench/hosted/gemini38_flash_tts/cloning/p1_t1.wav"
@@ -4715,6 +4795,10 @@
       "name": "Fish Audio Drama 3",
       "url": null
     },
+    "hosted:fish_s3_pro": {
+      "name": "Fish Audio S3 Pro",
+      "url": null
+    },
     "hosted:gemini38_flash_tts": {
       "name": "Gemini 3.8 Flash TTS",
       "url": null
@@ -4838,6 +4922,10 @@
     "kokoro": {
       "name": "Kokoro",
       "url": "https://huggingface.co/hexgrad/Kokoro-82M"
+    },
+    "kokoro_turbo": {
+      "name": "Kokoro-Turbo",
+      "url": "https://huggingface.co/kirillvh/Kokoro-Turbo"
     },
     "lfm2_audio": {
       "name": "LFM2.5-Audio 1.5B",
