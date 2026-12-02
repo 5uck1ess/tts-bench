@@ -13,7 +13,7 @@ cloning on that route), Speechify (needs a live consent recording: scripts/hoste
 import base64
 import time
 
-from .batch_a import CartesiaSonic36, FishDrama3, InworldTTS2, Voxtral3TTS
+from .batch_a import CartesiaSonic36, FishDrama3, FishS3Pro, InworldTTS2, Voxtral3TTS
 from .batch_b import SmallestLightning31Pro, SonioxTTS2, StepAudio3TTS, XaiTTS
 from .batch_c import HeyGenVoice1, VuiLuna
 from .batch_d import AsyncFlash15, BlandSpeech3, GradiumTTS
@@ -26,7 +26,7 @@ WAV = "reference.wav"
 MIN_REC = {
     "eleven_v4": ("10", "60–120"), "eleven_v4_turbo": ("10", "60–120"),
     "cartesia_sonic36": ("10", "≤60"), "inworld_tts2": ("3", "10–30"),
-    "fish_drama3": ("—", "10–30"), "voxtral3_tts": ("a few", "—"), "xai_tts": ("—", "≥90"),
+    "fish_drama3": ("—", "10–30"), "fish_s3_pro": ("—", "10–30"), "voxtral3_tts": ("a few", "—"), "xai_tts": ("—", "≥90"),
     "soniox_tts2": ("—", "≤120"), "stepaudio3_tts": ("5", "5–10"),
     "smallest_lightning31pro": ("5", "5–15"), "vui_luna": ("3", "3–60"),
     "heygen_voice1": ("—", "60–180"), "bland_speech3": ("—", "≈10"), "gradium_tts": ("10", "≥10"),
@@ -111,6 +111,7 @@ def _fish(self, client, ref):
 
 
 _setup(FishDrama3, "30", _fish)
+_setup(FishS3Pro, "30", _fish)
 
 
 # Mistral: "a few seconds to a few minutes", but the sample must be <=10 MB -> 58 s cut.

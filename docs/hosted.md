@@ -57,6 +57,13 @@ prompts. Its documented TTS is the voice "Preview" endpoint (`POST /v1/tts`): sy
 PCM16 at 44.1 kHz, so no first-speech time. Not priced on its own (Phonic bills conversation
 minutes). No self-serve cloning: custom voices are provisioned by Phonic.
 
+Added 2026-12-02 (Tym): **Fish Audio S3 Pro** (`s3-pro`, HTTP streaming). Same `POST /v1/tts`
+route, PCM16 at 44.1 kHz, `latency: "balanced"` (API default), and pinned voice Adrian
+(`bf322df2096a46f18c579d0baa36f41d`) as Fish Drama 3. 68 languages (`en`, `fr`, `es` are Tier 1
+Native); API cloning reuses the 24.8 s cut (`POST /model` voice IDs work across backends). Billed
+at $15/1M UTF-8 bytes on `s3-pro` (`s3-pro-free` is $0 under fair-use limits without
+`latency: "low"`, so the board benchmarks paid `s3-pro`). Fish ToS read 2026-11-01.
+
 Waiting: Qwen-Audio-3.1-TTS-Plus, until it is offered outside Alibaba's ID-verified Model Studio.
 
 Dropped: Gemini Flash-Lite (cheap tier of the same vendor); Hume Octave 2 (Hume is shutting down its
@@ -83,7 +90,8 @@ minute of speech and marked ≈. Re-check each against the vendor page on publis
 | Gemini 3.8 Flash TTS | ≈$15 | $0.50/1M text in + $9/1M audio out | TR | ≈$0.0135/min; doubles 2027-01-01 |
 | Inworld TTS-2 | $25 | $25/1M on-demand | TR | → $5 enterprise |
 | Speechify SIMBA 3.5 | $12–20 (launch $6–10) | $20/$16/$12 per 1M by plan | TR (10-30) | half-price launch, no end date; 2× SIMBA 3.2 |
-| Fish Drama 3 | $10 now, $50 list | per 1M UTF-8 bytes | AR | $10 launch price ends 2026-11-12 |
+| Fish Drama 3 | $10 now, $50 list | per 1M UTF-8 bytes | AR | $10 launch price ends 2026-12-14 |
+| Fish Audio S3 Pro | $15 | $15/1M UTF-8 bytes | docs.fish.audio pricing (12-02) | recommended flagship; s3-pro-free is $0 under fair-use |
 | Mistral Voxtral TTS 3 | $16 | $16/1M | PC | AR: Mistral lists Voxtral TTS 3 without a price |
 | xAI TTS | $15 | $15/1M chars | TR (10-30) | |
 | AssemblyAI TTS-1 | $15 | $15/1M | TR | flat, all voices |

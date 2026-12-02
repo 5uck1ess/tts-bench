@@ -1,4 +1,4 @@
-from .batch_a import (CartesiaSonic36, FishDrama3, Gemini38FlashTTS, InworldTTS2,
+from .batch_a import (CartesiaSonic36, FishDrama3, FishS3Pro, Gemini38FlashTTS, InworldTTS2,
                       SpeechifySimba35, Voxtral3TTS)
 from .batch_b import (AssemblyTTS1, DeepgramFluxTTS, SmallestLightning31Pro, SonioxTTS2,
                       StepAudio3TTS, XaiTTS)
@@ -18,7 +18,7 @@ from .ws import AssemblyTTS1WS, CartesiaSonic36WS
 # Cartesia and AssemblyAI run on their WebSocket transport (faster first speech, see ws.py).
 ADAPTERS = {a.slug: a for a in (
     ElevenV4, ElevenV4Turbo, RimeCoda, GiggyTTS,
-    CartesiaSonic36WS, Gemini38FlashTTS, InworldTTS2, SpeechifySimba35, FishDrama3, Voxtral3TTS,
+    CartesiaSonic36WS, Gemini38FlashTTS, InworldTTS2, SpeechifySimba35, FishDrama3, FishS3Pro, Voxtral3TTS,
     XaiTTS, AssemblyTTS1WS, SonioxTTS2, StepAudio3TTS, SmallestLightning31Pro, DeepgramFluxTTS,
     MaiVoice21, VuiLuna, OpenAIMiniTTS, MurfFalcon21, HeyGenVoice1, MiniMaxSpeech28HD,
     OpenAIRealtime21, BlandSpeech3, GradiumTTS, AsyncFlash15, SpeechmaticsTTS, PalabraTTS,
