@@ -213,15 +213,26 @@ def _metric_td(key, v, spec=".3f"):
     return f'<td class="num" data-metric="{key}" data-sort="{v:.4f}">{format(v, spec)}</td>'
 
 
+MIN_SPEED_CALLS = 10  # docs/hosted.md: >=10 warm calls across >=3 UTC days to rank
+MIN_SPEED_DAYS = 3
+
+
 def _speed(samples, slug, tr):
     rs = [r for r in samples if r["slug"] == slug and r["transport"] == tr]
     err = sum(1 for r in rs if r["error"])
     # Warm ranking = calls on a reused connection. A call that had to reconnect (cold) is neither
     # an error nor a warm sample; neither is a success with no speech onset to time.
-    ok = [r["ttfa_speech_ms"] for r in rs if not r["error"] and not r.get("cold")
-          and r.get("call", 0) > 0 and r["ttfa_speech_ms"] is not None]
-    days = {r["ts"][:10] for r in rs}
+    ok_rows = [r for r in rs if not r["error"] and not r.get("cold")
+               and r.get("call", 0) > 0 and r["ttfa_speech_ms"] is not None]
+    ok = [r["ttfa_speech_ms"] for r in ok_rows]
+    days = {r["ts"][:10] for r in ok_rows if isinstance(r.get("ts"), str) and len(r["ts"]) >= 10}
     return dict(med=_med(ok), p90=_p90(ok), n=len(ok), err=err, days=len(days))
+
+
+def _speed_qualified(cls, sp):
+    """True iff a vendor has enough multi-day warm sampler data to enter the speed ranking."""
+    return (cls.streaming and not sp.get("sweep") and sp["med"] is not None
+            and sp["n"] >= MIN_SPEED_CALLS and sp["days"] >= MIN_SPEED_DAYS)
 
 
 def _row_data(samples, scores):
@@ -259,21 +270,37 @@ def _main_table(rows):
     body = []
     for d in rows:
         sp, cls = d["sp"], d["cls"]
-        mark = (' <span class="muted" title="from the sweep; multi-day sampling pending">†</span>'
-                if sp.get("sweep") else "")
-        tip = f'p90 {_ms(sp["p90"])} ms · {sp["n"]} calls · {sp["err"]} errors · {d["tr"]}'
-        via = " · via OpenRouter" if cls.route == "openrouter" else ""
-        note = "*" if d["pnote"] else ""
-        ptitle = f' title="{escape(d["pnote"])}"' if d["pnote"] else ""
         ms = sp["med"]
+        qualified = _speed_qualified(cls, sp)
+        provisional = cls.streaming and ms is not None and not qualified
         if not cls.streaming:  # nothing plays until the whole file has arrived: no onset to time
             mark = ' <span class="muted">‡</span>'
             tip = (f'no streaming: the whole file arrives at once (prompt 3 in '
                    f'{_fmt(d["p3"], ".1f")} s; see Speed detail) · {d["tr"]}')
+        elif provisional:
+            reason = ("from the sweep; multi-day sampling pending" if sp.get("sweep")
+                      else f'{sp["n"]} calls across {sp["days"]}d; needs ≥{MIN_SPEED_CALLS} calls '
+                           f'across ≥{MIN_SPEED_DAYS} days to rank')
+            mark = f' <span class="muted" title="provisional ({escape(reason)})">†</span>'
+            tip = (f'provisional ({reason}) · p90 {_ms(sp["p90"])} ms · {sp["n"]} calls · '
+                   f'{sp["err"]} errors · {d["tr"]}')
+        elif qualified:
+            mark = ""
+            tip = (f'p90 {_ms(sp["p90"])} ms · {sp["n"]} calls ({sp["days"]}d) · '
+                   f'{sp["err"]} errors · {d["tr"]}')
+        else:
+            mark = ""
+            tip = f'p90 {_ms(sp["p90"])} ms · {sp["n"]} calls · {sp["err"]} errors · {d["tr"]}'
+        via = " · via OpenRouter" if cls.route == "openrouter" else ""
+        note = "*" if d["pnote"] else ""
+        ptitle = f' title="{escape(d["pnote"])}"' if d["pnote"] else ""
+        td_cls = "num" if qualified else "num muted"
+        sort_ms = ms if qualified else None
         body.append(
             f'<tr>{_name_td(d["slug"], via)}'
             + _metric_td("utmos", d["um"]) + _metric_td("wer", d["we"]) + _health_td(d["flags"])
-            + f'<td class="num" data-metric="ttfa"{_ds(ms)} title="{escape(tip)}">{_ms(ms)}{mark}</td>'
+            + f'<td class="{td_cls}" data-metric="ttfa"{_ds(sort_ms)} title="{escape(tip)}">'
+              f'{_ms(ms)}{mark}</td>'
             f'<td class="num"{_ds(_price_sort(d["price"]))}{ptitle}>{escape(d["price"])}{note}'
             f'</td><td class="muted">{escape(" ".join(sorted(cls.langs)))}</td></tr>')
     return (f'<div class="scores-table-scroll"><table class="hosted-board">{head}<tbody>'
@@ -284,10 +311,20 @@ def _detail_grid(rows):
     head = ["Model", "Transport", "Median ms", "p90 ms", "Calls · errors",
             "Delivery p3", "Sample rate"]
     cells = [f'<div class="h">{h}</div>' for h in head]
-    key = lambda d: d["sp"]["med"] if d["sp"]["med"] is not None else float("inf")
+
+    def key(d):
+        sp = d["sp"]
+        if _speed_qualified(d["cls"], sp):
+            return (0, sp["med"])
+        if d["cls"].streaming and sp["med"] is not None:
+            return (1, sp["med"])
+        return (2, float("inf"))
+
     for d in sorted(rows, key=key):
         sp = d["sp"]
-        mark = " ‡" if not d["cls"].streaming else " †" if sp.get("sweep") else ""
+        qualified = _speed_qualified(d["cls"], sp)
+        provisional = d["cls"].streaming and sp["med"] is not None and not qualified
+        mark = " ‡" if not d["cls"].streaming else " †" if provisional else ""
         sr = "—" if not d["sr"] else f'{d["sr"] / 1000:g} kHz'
         cells += [
             f'<div class="name">{escape(d["name"])}</div>',
@@ -438,7 +475,8 @@ def build(worktree, head, foot):
         'counts. <strong>UTMOS</strong>, <strong>WER</strong>, <strong>SIM</strong> and '
         '<strong>Health</strong> mean the same as on the <a href="scores.html">Scores</a> page: the '
         'mean over every clip (3 takes of each prompt). Prices are list $/1M characters; '
-        '* = hover for a note. ‡ = no streaming (the whole file arrives at once), so no '
+        '* = hover for a note. † = provisional (sweep only, or fewer than 10 calls across 3 days; '
+        'excluded from the speed ranking). ‡ = no streaming (the whole file arrives at once), so no '
         'first-speech time.</div>',
         f'<div class="mode-select"><div class="lens-tabs" id="mode-tabs">{tab_links}</div></div>',
         '<div class="subsection" data-mode="default"><h3 class="sub-head">Default voice '
@@ -455,10 +493,11 @@ def build(worktree, head, foot):
         score_chart([("sim", "SIM ↑"), ("utmos", "UTMOS ↑")]), _clone_table(scores),
         '<h3 class="sub-head">Listen: cloned voice</h3>', _listen(worktree, "cloning"), '</div>',
         '<div class="subsection" data-mode="speed" style="display:none">',
-        '<div class="meta">Warm calls on one fixed English sentence, fastest first. '
+        '<div class="meta">Warm calls on one fixed English sentence, fastest qualified first. '
         '<em>Delivery p3</em> = the full prompt-3 clip including vendor pacing (some stream at '
-        'about playback speed), so don\'t rank by it. † = sweep calls only. ‡ = no streaming: Delivery is when '
-        'its audio can start.</div>',
+        'about playback speed), so don\'t rank by it. † = provisional (sweep only, or fewer than '
+        '10 calls across 3 days; listed after qualified models). ‡ = no streaming: Delivery is '
+        'when its audio can start.</div>',
         _detail_grid(rows),
         '<h3 class="sub-head">HTTP vs WebSocket</h3>',
         '<div class="meta">Vendors offering both, sampled in alternating calls: median ms to '
