@@ -64,6 +64,8 @@ Native); API cloning reuses the 24.8 s cut (`POST /model` voice IDs work across 
 at $15/1M UTF-8 bytes on `s3-pro` (`s3-pro-free` is $0 under fair-use limits without
 `latency: "low"`, so the board benchmarks paid `s3-pro`). Fish ToS read 2026-11-01.
 
+Added 2026-12-03 (Tym): **Boson AI Higgs TTS 3.1** (`higgs-tts-3.1`, HTTP streaming). `POST /v1/audio/speech` with `stream: true`, `response_format: "pcm"` (raw PCM16 at 24 kHz, unpaced), pinned default voice `louise` (explicit OpenAPI default), and ISO 639-3 `language` (`eng` / `fra` / `spa`). 197 languages documented (101 benchmarked at WER/CER < 5, including `en`, `fr`, `es`). WebSocket twin (`wss://api.boson.ai/v1/audio/speech/live`) is sampled alongside HTTP (close on first speech, paced at playback speed, so the board keeps HTTP). API cloning uses `POST /v1/audio/voices` with the 24.8 s cut and `ref_text` (3 s min, 5–30 s recommended; audio over 30 s is trimmed and its transcript ignored). Priced at $14/1M chars ($0.014/1k chars; generated audio free).
+
 Waiting: Qwen-Audio-3.1-TTS-Plus, until it is offered outside Alibaba's ID-verified Model Studio.
 
 Dropped: Gemini Flash-Lite (cheap tier of the same vendor); Hume Octave 2 (Hume is shutting down its
@@ -111,6 +113,7 @@ minute of speech and marked ≈. Re-check each against the vendor page on publis
 | Async Flash v1.5 | ≈$9.3 | $0.50 per hour of generated audio | docs.async.com Billing & Pricing (10-30) | prepaid wallet; Pro v1.0 $1.00/hr |
 | Voicefinder Voyager 1 | $60 | $0.06/1k API balance | voicefinder.io/app/developers/docs (11-18) | launch price until 2026-12-18, then $0.08/1k |
 | Phonic Merritt | — | not priced on its own | phonic.ai/pricing (11-23) | Phonic bills speech-to-speech minutes ($0.07/min Starter) |
+| Boson AI Higgs TTS 3.1 | $14 | $0.014/1k chars | docs.boson.ai/pricing (12-03) | same rate for higgs-tts-3; generated audio free |
 
 Already collected: Fish Drama 3 web-app clips in `hosted/drama-3-webapp/` (fidelity check for the `drama3`
 port). These are web-app clips, not API clips, and stay out of the hosted board.
@@ -236,6 +239,10 @@ gates, nonce and Turnstile as the local pools. Pairs are drawn only within a poo
     purpose of benchmarking"; that binds grant credit only (an application program), not the
     ordinary account. Published Outputs need
     attribution to Phonic unless the plan allows commercial use; the linked AUP URL returned 404.
+  - **Boson AI, checked 2026-12-03:** `boson.ai/terms` is served through a Termly JS embed
+    (unreadable via plain HTTP); `voice.boson.ai/demo/terms-of-service` grants output ownership with
+    no benchmark clause, and the Higgs open-weights license explicitly permits non-commercial
+    benchmarking; published under the 2026-11-01 policy below (pull if Boson objects).
   - **Decided 2026-11-01 (Tym): publish all vendors**, after the cloning lens is done; pull any vendor that objects.
 - **Cloning consent.** See open question 1; several vendors require you to attest you have rights to
   the cloned voice.

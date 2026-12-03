@@ -5,6 +5,7 @@ from .batch_b import (AssemblyTTS1, DeepgramFluxTTS, SmallestLightning31Pro, Son
 from .batch_c import (HeyGenVoice1, MaiVoice21, MiniMaxSpeech28HD, MurfFalcon21, OpenAIMiniTTS,
                       VuiLuna)
 from .batch_d import AsyncFlash15, BlandSpeech3, GradiumTTS, SpeechmaticsTTS
+from .boson import BosonHiggs31
 from .elevenlabs import ElevenV4, ElevenV4Turbo
 from .giggy import GiggyTTS
 from .openai_realtime import OpenAIRealtime21
@@ -22,5 +23,5 @@ ADAPTERS = {a.slug: a for a in (
     XaiTTS, AssemblyTTS1WS, SonioxTTS2, StepAudio3TTS, SmallestLightning31Pro, DeepgramFluxTTS,
     MaiVoice21, VuiLuna, OpenAIMiniTTS, MurfFalcon21, HeyGenVoice1, MiniMaxSpeech28HD,
     OpenAIRealtime21, BlandSpeech3, GradiumTTS, AsyncFlash15, SpeechmaticsTTS, PalabraTTS,
-    ResembleUltra, VoicefinderVoyager1, PhonicMerritt)}
+    ResembleUltra, VoicefinderVoyager1, PhonicMerritt, BosonHiggs31)}
 from . import clone  # noqa: E402,F401  (registers cloning on the adapter classes)

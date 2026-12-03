@@ -1320,3 +1320,9 @@
 {"pass": "20261202T203211Z", "ts": "2026-12-02T20:32:12+00:00", "slug": "fish_s3_pro", "transport": "http", "call": 1, "ttfa_speech_ms": 170.7, "ttfa_ms": 170.7, "total_ms": 874.0, "cold": false, "error": null}
 {"pass": "20261202T203211Z", "ts": "2026-12-02T20:32:13+00:00", "slug": "fish_s3_pro", "transport": "http", "call": 2, "ttfa_speech_ms": 208.3, "ttfa_ms": 208.3, "total_ms": 926.7, "cold": false, "error": null}
 {"pass": "20261202T203211Z", "ts": "2026-12-02T20:32:14+00:00", "slug": "fish_s3_pro", "transport": "http", "call": 3, "ttfa_speech_ms": 178.2, "ttfa_ms": 178.2, "total_ms": 964.3, "cold": false, "error": null}
+{"pass": "20261203T144949Z", "ts": "2026-12-03T14:49:53+00:00", "slug": "boson_higgs31", "transport": "http", "call": 1, "ttfa_speech_ms": 250.9, "ttfa_ms": 250.9, "total_ms": 3512.1, "cold": false, "error": null}
+{"pass": "20261203T144949Z", "ts": "2026-12-03T14:49:59+00:00", "slug": "boson_higgs31", "transport": "websocket", "call": 1, "ttfa_speech_ms": 222.3, "ttfa_ms": 222.3, "total_ms": 5378.9, "cold": false, "error": null}
+{"pass": "20261203T144949Z", "ts": "2026-12-03T14:50:02+00:00", "slug": "boson_higgs31", "transport": "http", "call": 2, "ttfa_speech_ms": 216.0, "ttfa_ms": 216.0, "total_ms": 2895.4, "cold": false, "error": null}
+{"pass": "20261203T144949Z", "ts": "2026-12-03T14:50:07+00:00", "slug": "boson_higgs31", "transport": "websocket", "call": 2, "ttfa_speech_ms": 223.5, "ttfa_ms": 223.5, "total_ms": 5454.8, "cold": false, "error": null}
+{"pass": "20261203T144949Z", "ts": "2026-12-03T14:50:10+00:00", "slug": "boson_higgs31", "transport": "http", "call": 3, "ttfa_speech_ms": 214.4, "ttfa_ms": 214.4, "total_ms": 3203.3, "cold": false, "error": null}
+{"pass": "20261203T144949Z", "ts": "2026-12-03T14:50:15+00:00", "slug": "boson_higgs31", "transport": "websocket", "call": 3, "ttfa_speech_ms": 218.5, "ttfa_ms": 218.5, "total_ms": 5021.7, "cold": false, "error": null}

@@ -22,6 +22,7 @@ from .batch_a import CartesiaSonic36, InworldTTS2
 from .batch_b import (AssemblyTTS1, DeepgramFluxTTS, SmallestLightning31Pro, SonioxTTS2,
                       StepAudio3TTS, XaiTTS)
 from .batch_c import MurfFalcon21
+from .boson import BosonHiggs31
 
 
 class WsMixin:
@@ -311,3 +312,43 @@ class StepAudio3TTSWS(WsMixin, StepAudio3TTS):
                 return
             elif "error" in t:
                 raise RuntimeError(f"{self.slug}: {e}")
+
+
+class BosonHiggs31WS(WsMixin, BosonHiggs31):
+    def ws_open(self, lang):
+        ws = connect(
+            "wss://api.boson.ai/v1/audio/speech/live",
+            additional_headers={"Authorization": f"Bearer {self.key}"},
+            max_size=core.MAX_RAW_BYTES,
+        )
+        try:
+            ws.send(json.dumps({
+                "type": "start",
+                "request": {
+                    "model": self.model,
+                    "voice": self.voice(lang),
+                    "language": self.LANG[lang],
+                    "response_format": "pcm",
+                },
+            }))
+        except Exception:
+            ws.close()
+            raise
+        return ws
+
+    def ws_send(self, ws, text, lang, voice):
+        ws.send(json.dumps({"type": "text", "text": text}))
+        ws.send(json.dumps({"type": "flush"}))
+
+    def ws_recv(self, ws):
+        while True:
+            e = self._j(ws)
+            if isinstance(e, bytes):
+                continue
+            t = e.get("type")
+            if t == "audio" and e.get("data"):
+                yield base64.b64decode(e["data"])
+            elif t == "flushed":
+                return
+            elif t == "error":
+                raise RuntimeError(f"{self.slug}: {e.get('code')}: {e.get('message')}")

@@ -17,6 +17,7 @@ from .batch_a import CartesiaSonic36, FishDrama3, FishS3Pro, InworldTTS2, Voxtra
 from .batch_b import SmallestLightning31Pro, SonioxTTS2, StepAudio3TTS, XaiTTS
 from .batch_c import HeyGenVoice1, VuiLuna
 from .batch_d import AsyncFlash15, BlandSpeech3, GradiumTTS
+from .boson import BosonHiggs31
 from .elevenlabs import ElevenV4, ElevenV4Turbo
 
 NAME = "tts-bench reference voice"
@@ -32,6 +33,7 @@ MIN_REC = {
     "heygen_voice1": ("—", "60–180"), "bland_speech3": ("—", "≈10"), "gradium_tts": ("10", "≥10"),
     "async_flash15": ("3", "—"), "gemini38_flash_tts": ("10", "10–30"),
     "speechify_simba35": ("10", "10–30"), "assemblyai_tts1": ("10", "10–30"),
+    "boson_higgs31": ("3", "5–30"),
 }
 
 
@@ -408,3 +410,19 @@ def _voicefinder(self, client, ref):
 
 _setup(VoicefinderVoyager1, "10", _voicefinder)
 MIN_REC["voicefinder_voyager1"] = ("—", "≤14")
+
+
+# Boson AI: POST /v1/audio/voices (multipart/form-data, <=10 MB, min 3 s, 5-30 s recommended;
+# longer audio is cut to 30 s and its transcript ignored). The 30 s cut (24.8 s) is the longest
+# cut used whole with ref_text intact. Idempotent for identical audio.
+def _boson(self, client, ref):
+    r = client.post(
+        "https://api.boson.ai/v1/audio/voices",
+        headers={"Authorization": f"Bearer {self.key}"},
+        data={"ref_text": ref["text"], "title": NAME},
+        files={"ref_audio": (WAV, ref["wav"], "audio/wav")},
+    )
+    return _check(r, self.slug)["voice_id"]
+
+
+_setup(BosonHiggs31, "30", _boson)
