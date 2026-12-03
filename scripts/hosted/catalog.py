@@ -41,6 +41,7 @@ CATALOG = {
     "voicefinder_voyager1": ("Voicefinder Voyager 1", "$60", "API balance; $80 after 2026-12-18"),
     "phonic_merritt": ("Phonic Merritt", "—",
                        "TTS not priced on its own; Phonic bills speech-to-speech minutes ($0.07/min)"),
+    "boson_higgs31": ("Boson AI Higgs TTS 3.1", "$14", ""),
 }
 
 
@@ -79,6 +80,7 @@ MODEL_ID = {
     "resemble_ultra": "resemble-ultra",
     "voicefinder_voyager1": "voyager-1",
     "phonic_merritt": "merritt",
+    "boson_higgs31": "higgs-tts-3.1",
 }
 
 

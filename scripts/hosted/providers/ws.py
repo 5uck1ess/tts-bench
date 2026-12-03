@@ -22,6 +22,7 @@ from .batch_a import CartesiaSonic36, InworldTTS2
 from .batch_b import (AssemblyTTS1, DeepgramFluxTTS, SmallestLightning31Pro, SonioxTTS2,
                       StepAudio3TTS, XaiTTS)
 from .batch_c import MurfFalcon21
+from .boson import BosonHiggs31
 
 
 class WsMixin:
@@ -40,6 +41,8 @@ class WsMixin:
         raise NotImplementedError
 
     _deadline = None
+    _raw_bytes = 0
+    _t0 = None
 
     def _j(self, ws, timeout=60):
         if self._deadline is not None:
@@ -48,19 +51,31 @@ class WsMixin:
                 raise RuntimeError(f"{self.slug}: call over {core.MAX_CALL_S} s, aborted")
             timeout = min(timeout, left)
         m = ws.recv(timeout=timeout)
+        t0 = self._t0 if self._t0 is not None else time.perf_counter()
+        if isinstance(m, bytes):
+            raw_len = len(m)
+        else:
+            if self._raw_bytes + len(m) > core.MAX_RAW_BYTES:
+                core.guard(self._raw_bytes + len(m), t0, self.slug, core.MAX_RAW_BYTES)
+            raw_len = len(m.encode("utf-8"))
+        self._raw_bytes += raw_len
+        core.guard(self._raw_bytes, t0, self.slug, core.MAX_RAW_BYTES)
         return m if isinstance(m, bytes) else json.loads(m)
 
     def synth_ws(self, text, lang):
         if self._socks is None:
             self._socks = {}
         cold, marks = lang not in self._socks, {}
-        self._deadline = time.perf_counter() + core.MAX_CALL_S  # covers connect + session setup
+        self._raw_bytes = 0
+        self._t0 = time.perf_counter()
+        self._deadline = self._t0 + core.MAX_CALL_S  # covers connect + session setup
         if cold:
             t = time.perf_counter()
             self._socks[lang] = self.ws_open(lang)
             marks["ws_connect_ms"] = round((time.perf_counter() - t) * 1000, 1)
         ws, voice = self._socks[lang], self.voice(lang)
         t0 = time.perf_counter()
+        self._t0 = t0
         chunks, arrivals, n, ttfa = [], [], 0, None
         try:
             self.ws_send(ws, text, lang, voice)
@@ -89,7 +104,8 @@ class WsMixin:
             raise RuntimeError(f"{self.slug}: empty audio")
         return dict(voice=voice, req={"transport": "websocket", "model": self.model_sent(lang)},
                     data=data, marks=marks, headers={}, cold=cold, http_version="websocket",
-                    ttfa_speech_ms=_first_speech_ms(data, self.fmt, arrivals), ttfb_ms=None,
+                    ttfa_speech_ms=_first_speech_ms(data, self.fmt, arrivals, raw_pcm=self.raw_pcm),
+                    ttfb_ms=None,
                     ttfa_ms=round(ttfa, 1) if ttfa else None, total_ms=round(total, 1))
 
 
@@ -311,3 +327,43 @@ class StepAudio3TTSWS(WsMixin, StepAudio3TTS):
                 return
             elif "error" in t:
                 raise RuntimeError(f"{self.slug}: {e}")
+
+
+class BosonHiggs31WS(WsMixin, BosonHiggs31):
+    def ws_open(self, lang):
+        ws = connect(
+            "wss://api.boson.ai/v1/audio/speech/live",
+            additional_headers={"Authorization": f"Bearer {self.key}"},
+            max_size=core.MAX_RAW_BYTES,
+        )
+        try:
+            ws.send(json.dumps({
+                "type": "start",
+                "request": {
+                    "model": self.model,
+                    "voice": self.voice(lang),
+                    "language": self.LANG[lang],
+                    "response_format": "pcm",
+                },
+            }))
+        except Exception:
+            ws.close()
+            raise
+        return ws
+
+    def ws_send(self, ws, text, lang, voice):
+        ws.send(json.dumps({"type": "text", "text": text}))
+        ws.send(json.dumps({"type": "flush"}))
+
+    def ws_recv(self, ws):
+        while True:
+            e = self._j(ws)
+            if isinstance(e, bytes):
+                continue
+            t = e.get("type")
+            if t == "audio" and e.get("data"):
+                yield base64.b64decode(e["data"])
+            elif t == "flushed":
+                return
+            elif t == "error":
+                raise RuntimeError(f"{self.slug}: {e.get('code')}: {e.get('message')}")

@@ -13,10 +13,12 @@ cloning on that route), Speechify (needs a live consent recording: scripts/hoste
 import base64
 import time
 
+from .. import core
 from .batch_a import CartesiaSonic36, FishDrama3, FishS3Pro, InworldTTS2, Voxtral3TTS
 from .batch_b import SmallestLightning31Pro, SonioxTTS2, StepAudio3TTS, XaiTTS
 from .batch_c import HeyGenVoice1, VuiLuna
 from .batch_d import AsyncFlash15, BlandSpeech3, GradiumTTS
+from .boson import BosonHiggs31
 from .elevenlabs import ElevenV4, ElevenV4Turbo
 
 NAME = "tts-bench reference voice"
@@ -32,12 +34,14 @@ MIN_REC = {
     "heygen_voice1": ("—", "60–180"), "bland_speech3": ("—", "≈10"), "gradium_tts": ("10", "≥10"),
     "async_flash15": ("3", "—"), "gemini38_flash_tts": ("10", "10–30"),
     "speechify_simba35": ("10", "10–30"), "assemblyai_tts1": ("10", "10–30"),
+    "boson_higgs31": ("3", "5–30"),
 }
 
 
-def _check(r, slug):
+def _check(r, slug, key=None):
     if r.status_code >= 300:
-        raise RuntimeError(f"{slug} clone: HTTP {r.status_code}: {r.text[:400]}")
+        body = core.scrub_key(r.text, key)[:400]
+        raise RuntimeError(f"{slug} clone: HTTP {r.status_code}: {body}")
     return r.json()
 
 
@@ -408,3 +412,22 @@ def _voicefinder(self, client, ref):
 
 _setup(VoicefinderVoyager1, "10", _voicefinder)
 MIN_REC["voicefinder_voyager1"] = ("—", "≤14")
+
+
+# Boson AI: POST /v1/audio/voices (multipart/form-data, <=10 MB, min 3 s, 5-30 s recommended;
+# longer audio is cut to 30 s and its transcript ignored). The 30 s cut (24.8 s) is the longest
+# cut used whole with ref_text intact. Idempotent for identical audio.
+def _boson(self, client, ref):
+    r = client.post(
+        "https://api.boson.ai/v1/audio/voices",
+        headers={"Authorization": f"Bearer {self.key}"},
+        data={"ref_text": ref["text"], "title": NAME},
+        files={"ref_audio": (WAV, ref["wav"], "audio/wav")},
+    )
+    vid = _check(r, self.slug, key=self.key).get("voice_id")
+    if not isinstance(vid, str) or not vid.startswith("voice_") or len(vid) <= len("voice_"):
+        raise RuntimeError(f"{self.slug} clone: expected custom voice_id 'voice_...', got {vid!r}")
+    return vid
+
+
+_setup(BosonHiggs31, "30", _boson)

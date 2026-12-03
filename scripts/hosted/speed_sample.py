@@ -25,9 +25,10 @@ from .providers.batch_a import CartesiaSonic36, InworldTTS2
 from .providers.batch_b import (AssemblyTTS1, DeepgramFluxTTS, SmallestLightning31Pro,
                                 SonioxTTS2, StepAudio3TTS, XaiTTS)
 from .providers.batch_c import MurfFalcon21
-from .providers.ws import (AssemblyTTS1WS, CartesiaSonic36WS, DeepgramFluxTTSWS, InworldTTS2WS,
-                           MurfFalcon21WS, SmallestLightning31ProWS, SonioxTTS2WS,
-                           StepAudio3TTSWS, XaiTTSWS)
+from .providers.boson import BosonHiggs31
+from .providers.ws import (AssemblyTTS1WS, BosonHiggs31WS, CartesiaSonic36WS, DeepgramFluxTTSWS,
+                           InworldTTS2WS, MurfFalcon21WS, SmallestLightning31ProWS,
+                           SonioxTTS2WS, StepAudio3TTSWS, XaiTTSWS)
 
 TEXT = ("I'll start a new git branch, push the changes, and open a pull request when the tests "
         "pass.")
@@ -41,7 +42,8 @@ BOTH = {c.slug: (c, w) for c, w in (
     (CartesiaSonic36, CartesiaSonic36WS), (AssemblyTTS1, AssemblyTTS1WS),
     (DeepgramFluxTTS, DeepgramFluxTTSWS), (XaiTTS, XaiTTSWS), (InworldTTS2, InworldTTS2WS),
     (SonioxTTS2, SonioxTTS2WS), (SmallestLightning31Pro, SmallestLightning31ProWS),
-    (MurfFalcon21, MurfFalcon21WS), (StepAudio3TTS, StepAudio3TTSWS))}
+    (MurfFalcon21, MurfFalcon21WS), (StepAudio3TTS, StepAudio3TTSWS),
+    (BosonHiggs31, BosonHiggs31WS))}
 
 
 def transport(ad):

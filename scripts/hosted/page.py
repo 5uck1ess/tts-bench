@@ -46,6 +46,7 @@ TRANSPORT_NOTE = {
     "smallest_lightning31pro": "Close on first audio; socket's 'complete' message lags ~4 s.",
     "murf_falcon21": "Socket somewhat faster.",
     "stepaudio3_tts": "Socket session drops or stalls often; HTTP kept.",
+    "boson_higgs31": "Close on first speech; HTTP kept (unpaced delivery).",
 }
 
 # Vendors without API cloning on our route, and why (docs read 2026-11-01).

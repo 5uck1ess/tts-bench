@@ -25,7 +25,7 @@ CACHE = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "tts-bench" / "hoste
 TTL_S = 12 * 3600
 
 # provider slug -> field label in the item, where Tym's label differs from the slug.
-FIELD = {"soniox": "sonioux", "openrouter": "minimaxOPENROUTER"}
+FIELD = {"soniox": "sonioux", "openrouter": "minimaxOPENROUTER", "boson": "higgs"}
 
 _cache = None
 
