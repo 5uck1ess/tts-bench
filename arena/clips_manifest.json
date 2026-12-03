@@ -3196,6 +3196,36 @@
           "url": "https://5uck1ess.github.io/tts-bench/hosted/bland_speech3/default/p6_t1.wav"
         },
         {
+          "model": "hosted:boson_higgs31",
+          "prompt": 1,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/boson_higgs31/default/p1_t1.wav"
+        },
+        {
+          "model": "hosted:boson_higgs31",
+          "prompt": 2,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/boson_higgs31/default/p2_t1.wav"
+        },
+        {
+          "model": "hosted:boson_higgs31",
+          "prompt": 3,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/boson_higgs31/default/p3_t1.wav"
+        },
+        {
+          "model": "hosted:boson_higgs31",
+          "prompt": 4,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/boson_higgs31/default/p4_t1.wav"
+        },
+        {
+          "model": "hosted:boson_higgs31",
+          "prompt": 5,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/boson_higgs31/default/p5_t1.wav"
+        },
+        {
+          "model": "hosted:boson_higgs31",
+          "prompt": 6,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/boson_higgs31/default/p6_t1.wav"
+        },
+        {
           "model": "hosted:cartesia_sonic36",
           "prompt": 1,
           "url": "https://5uck1ess.github.io/tts-bench/hosted/cartesia_sonic36/default/p1_t1.wav"
@@ -4086,6 +4116,36 @@
           "url": "https://5uck1ess.github.io/tts-bench/hosted/bland_speech3/cloning/p6_t1.wav"
         },
         {
+          "model": "hosted:boson_higgs31",
+          "prompt": 1,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/boson_higgs31/cloning/p1_t1.wav"
+        },
+        {
+          "model": "hosted:boson_higgs31",
+          "prompt": 2,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/boson_higgs31/cloning/p2_t1.wav"
+        },
+        {
+          "model": "hosted:boson_higgs31",
+          "prompt": 3,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/boson_higgs31/cloning/p3_t1.wav"
+        },
+        {
+          "model": "hosted:boson_higgs31",
+          "prompt": 4,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/boson_higgs31/cloning/p4_t1.wav"
+        },
+        {
+          "model": "hosted:boson_higgs31",
+          "prompt": 5,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/boson_higgs31/cloning/p5_t1.wav"
+        },
+        {
+          "model": "hosted:boson_higgs31",
+          "prompt": 6,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/boson_higgs31/cloning/p6_t1.wav"
+        },
+        {
           "model": "hosted:cartesia_sonic36",
           "prompt": 1,
           "url": "https://5uck1ess.github.io/tts-bench/hosted/cartesia_sonic36/cloning/p1_t1.wav"
@@ -4773,6 +4833,10 @@
     },
     "hosted:bland_speech3": {
       "name": "Bland Speech v3",
+      "url": null
+    },
+    "hosted:boson_higgs31": {
+      "name": "Boson AI Higgs TTS 3.1",
       "url": null
     },
     "hosted:cartesia_sonic36": {
