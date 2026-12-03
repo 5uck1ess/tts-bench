@@ -34,12 +34,18 @@ class BosonHiggs31(Adapter):
     streaming = True
     fmt = "pcm16"
     sr = 24000
+    raw_pcm = True
     params = {"response_format": "pcm", "stream": True}
     VOICE = "louise"
     LANG = {"en": "eng", "fr": "fra", "es": "spa"}
 
     def voice(self, lang):
         return self.VOICE
+
+    def on_headers(self, headers):
+        ct = headers.get("content-type", "").split(";", 1)[0].strip().lower()
+        if ct and ct not in ("audio/pcm", "application/octet-stream"):
+            raise RuntimeError(f"{self.slug}: expected audio/pcm, got {ct!r}")
 
     def request(self, text, lang, voice):
         return dict(

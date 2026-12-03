@@ -193,13 +193,13 @@ def to_wav(data, fmt, sr, raw_pcm=False):
 SPEECH_THRESHOLD = 0.01  # |sample| as a fraction of full scale (-40 dBFS)
 
 
-def _first_speech_ms(data, fmt, arrivals):
+def _first_speech_ms(data, fmt, arrivals, raw_pcm=False):
     """Arrival time of the chunk holding the first sample above SPEECH_THRESHOLD, so a vendor
     that streams leading silence early doesn't get credit for it. None for mp3 (not decodable
     per byte offset)."""
     import numpy as np
     head = 0
-    if fmt == "pcm16" and data[:4] == b"RIFF":  # Deepgram / Resemble wrap PCM16 in WAV
+    if fmt == "pcm16" and not raw_pcm and data[:4] == b"RIFF":  # Deepgram / Resemble wrap PCM16 in WAV
         head, _, end = _wav_walk(data)
         if head is None:
             return None
@@ -225,15 +225,31 @@ class CallTimeout(RuntimeError):
     """The call passed MAX_CALL_S."""
 
 
+def scrub_key(msg, key):
+    if isinstance(key, str) and len(key) >= 8 and key in msg:
+        return msg.replace(key, "[redacted]")
+    return msg
+
+
+def _scrub_exc(e, ad):
+    key = getattr(ad, "key", None)
+    msg = str(e)
+    clean = scrub_key(msg, key)
+    if clean != msg:
+        return (type(e)(clean) if isinstance(e, RuntimeError)
+                else RuntimeError(f"{type(e).__name__}: {clean}"))
+    return None
+
+
 def synth(client, ad, text, lang):
     """One timed call. Any error message is scrubbed of the adapter's API key: diagnostics can
     echo response bodies, and the collector/sampler write errors to published files."""
     try:
         return _synth(client, ad, text, lang)
     except Exception as e:
-        key = getattr(ad, "key", None)
-        if isinstance(key, str) and len(key) >= 8 and key in str(e):
-            raise type(e)(str(e).replace(key, "[redacted]")) if isinstance(e, RuntimeError)                 else RuntimeError(f"{type(e).__name__}: " + str(e).replace(key, "[redacted]"))                 from None
+        scrubbed = _scrub_exc(e, ad)
+        if scrubbed is not None:
+            raise scrubbed from None
         raise
 
 
@@ -293,7 +309,7 @@ def _synth(client, ad, text, lang):
         raise RuntimeError(f"{ad.slug}: empty audio")
     # Fresh connection iff httpcore opened a TCP connection for this request.
     cold = any(k.startswith("connection.connect_tcp") for k in marks)
-    ttfa_speech = _first_speech_ms(data, ad.fmt, arrivals) if ad.streaming else None
+    ttfa_speech = _first_speech_ms(data, ad.fmt, arrivals, raw_pcm=ad.raw_pcm) if ad.streaming else None
     return dict(voice=voice, req=req, data=data, marks=marks, headers=headers, cold=cold,
                 ttfa_speech_ms=ttfa_speech,
                 http_version=http_version, ttfb_ms=round(t_headers, 1),
@@ -334,7 +350,13 @@ def prepare_clone(client, ad, recreate=False):
         if hit.get("seconds") is not None:
             ad.clone_ref = r = {**r, "seconds": hit["seconds"]}
     else:
-        vid = ad.create_clone(client, r)
+        try:
+            vid = ad.create_clone(client, r)
+        except Exception as e:
+            scrubbed = _scrub_exc(e, ad)
+            if scrubbed is not None:
+                raise scrubbed from None
+            raise
         reg[ad.slug] = {"voice_id": vid, "cut": r["cut"], "seconds": r["seconds"],
                         "utc": datetime.now(timezone.utc).isoformat(timespec="seconds")}
         CLONES.parent.mkdir(parents=True, exist_ok=True)

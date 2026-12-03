@@ -13,6 +13,7 @@ cloning on that route), Speechify (needs a live consent recording: scripts/hoste
 import base64
 import time
 
+from .. import core
 from .batch_a import CartesiaSonic36, FishDrama3, FishS3Pro, InworldTTS2, Voxtral3TTS
 from .batch_b import SmallestLightning31Pro, SonioxTTS2, StepAudio3TTS, XaiTTS
 from .batch_c import HeyGenVoice1, VuiLuna
@@ -37,9 +38,10 @@ MIN_REC = {
 }
 
 
-def _check(r, slug):
+def _check(r, slug, key=None):
     if r.status_code >= 300:
-        raise RuntimeError(f"{slug} clone: HTTP {r.status_code}: {r.text[:400]}")
+        body = core.scrub_key(r.text, key)[:400]
+        raise RuntimeError(f"{slug} clone: HTTP {r.status_code}: {body}")
     return r.json()
 
 
@@ -422,7 +424,10 @@ def _boson(self, client, ref):
         data={"ref_text": ref["text"], "title": NAME},
         files={"ref_audio": (WAV, ref["wav"], "audio/wav")},
     )
-    return _check(r, self.slug)["voice_id"]
+    vid = _check(r, self.slug, key=self.key).get("voice_id")
+    if not isinstance(vid, str) or not vid.startswith("voice_") or len(vid) <= len("voice_"):
+        raise RuntimeError(f"{self.slug} clone: expected custom voice_id 'voice_...', got {vid!r}")
+    return vid
 
 
 _setup(BosonHiggs31, "30", _boson)
