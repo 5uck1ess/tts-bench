@@ -119,6 +119,50 @@ _Implemented & live (no longer queued):_ **Kokoro-Turbo** (`kokoro_turbo`, [`kir
 
   Also worth knowing from the same archive, for the **arena/scoring** side rather than as rows: `valentinibotinhao26` (active sampling strategies for pairwise speech-synthesis comparisons — the arena's matchup-selection problem), `anand26b` (large-scale pairwise TTS preference analysis), and `miniconi26` (TDScore — a synthetic-speech quality predictor learned from TTS training dynamics without human labels; adjacent to the parked NAQ work).
 
+> **Surfaced 2026-12-04 (Tym sent the HF link, "should we add this model or no?").** Triaged from HF
+> metadata, the `Manifestro/caesura` source, and [arXiv:2612.05410](https://arxiv.org/abs/2612.05410)
+> — nothing installed. Tym confirmed by ear ("it doesnt sound good") and called skip.
+
+- **[Caesura 0.6B](https://huggingface.co/manifestro/caesura-0.6B)** (Manifestro, ~620M LM +
+  `kyutai/mimi` codec, Apache-2.0 code & weights; Mimi CC-BY-4.0, GPT-2 tokenizer MIT, released
+  2026-12-03, `caesura-tts` 0.1.1). **Skipped 2026-12-04 on value and audio quality.** Passes bars
+  1–3 cleanly: `pip install caesura-tts` with 6 pure wheel deps (no vLLM, no flash-attn, no
+  `trust_remote_code`), ungated ~2.49 GB fp32 checkpoint (`caesura.pt`, note `torch.load(...,
+  weights_only=False)`), and a single-process
+  `Caesura.from_checkpoint("caesura.pt", voice="voice.wav").say(text, level=1)` API. Its genuinely
+  novel angle is text-free conversational pretraining (~96k h) followed by spontaneous-speech
+  fine-tuning (~7k h), giving a single `level` dial (0 calm / 1 lively / 2 very lively) with CFG
+  guidance that inserts fillers (*um*), pauses, and restarts without inline tags.
+  **Why skipped:**
+  1. **Narrow-band audio resampled into a 24 kHz container.** Paper §4.2 and §7 state that both
+     reading-stage sources are 16 kHz audio (≤ 8 kHz bandwidth) resampled to 24 kHz for Mimi
+     without restoring the upper band, and most pretraining audio likewise has no content above
+     8 kHz. Separately, the 24 kHz output sample rate sits below our 48 kHz preference. Paper §5.6
+     reports UTMOS **3.81** at the released default (`level=1, g=3`) and **3.74–3.89** across all
+     levels and guidance settings (HF card: 3.74 / 3.81 / 3.82 at `g=3`), placing the default
+     below the lower quartile of the 64 scored models on the published Local Default board
+     (`publish.py` aggregation: Q1 3.88, median 4.15, top 10 4.36–4.50; 13/64 below 3.81), and
+     confirmed weak by ear.
+  2. **Thin single-lens row.** English-only (`langs={"en"}`), one bundled house voice (`voice.wav`,
+     7.84 s), and **no zero-shot cloning** — explicitly disclaimed in the card and paper §7 (short
+     or phone-quality references were not good enough by ear, and level guidance overshoots on
+     other voices, up to 8.0 fillers/100 words). Default lens only.
+  3. **Mismatched to our prompts and single-take scoring.** The paper's headline 0.016–0.018 WER
+     requires **best-of-5 Whisper reranking** (which also strips the fillers it is built for). On
+     single takes at the released default (`level=1, g=3`), Table 5 reports **0.043–0.056 WER**,
+     rising to **0.153 on numbers** and **0.24 on rare names** — directly hitting our technical /
+     command prompts (`Parakeet TDT`, `LibriSpeech`, `Whisper Large V3`, `pytest ...`). Paper §7
+     also reports **2/30 single takes looping to the frame limit**, and `clean_text()` drops
+     apostrophes and rewrites `!` to `.`.
+  4. **No speed or streaming hook.** ~2.9× RTFx (`RTF 0.35`) on an RTX PRO 6000 Blackwell; `say()`
+     is non-streaming (first audio arrives only after full synthesis, so `ttfa_ms` equals
+     `gen_s * 1000`), and the paper's ~100 ms first-audio latency is not exposed in the pip
+     package.
+  **Revisit if** Manifestro ships a checkpoint trained on genuinely wideband audio (useful content
+  well above 8 kHz — e.g., native 24 kHz or 48 kHz recordings, with 48 kHz preferred) with improved
+  by-ear quality, adds working zero-shot cloning, or the bench adds a conversational/dialogue
+  prompt lens where spontaneous fillers are actually tested.
+
 ## Runtime / tooling references (not bench models — watch list)
 
 These aren't models to add; they're native **C++/ggml runtimes** (a "llama.cpp for audio") that reimplement several models we already track. Relevance to the bench is narrow and singular: a future **native-backend speed ceiling** for the Speed lens (the same weights running Nx faster than the Python reference path we currently time), and a possible way to cut per-model Python-env install pain. They do **not** add new models and do **not** change quality scores (same weights, no quant by default), so adopting one is a methodology call, not a new row. Both are also early/solo-maintained on a forked ggml. Revisit when streaming + a real server + stable CUDA land. Logged 2026-06-26 from an r/LocalLLaMA thread.
@@ -295,44 +339,6 @@ These aren't models to add; they're native **C++/ggml runtimes** (a "llama.cpp f
     **Re-benched 2026-10-29** on Fish's silent weight re-upload (`78e5ab7`, 909/912 tensors
     changed), which now matches the hosted app's pacing; see known-issues. Same day: port bumped
     to 8cb3c64 (CUDA-graph decode, 2–3.5× faster; needs the DynamicVRAM init in the runner).
-
-> **Surfaced 2026-12-04 (Tym sent the HF link, "should we add this model or no?").** Triaged from HF
-> metadata, the `Manifestro/caesura` source, and [arXiv:2612.05410](https://arxiv.org/abs/2612.05410)
-> — nothing installed. Tym confirmed by ear ("it doesnt sound good") and called skip.
-
-- **[Caesura 0.6B](https://huggingface.co/manifestro/caesura-0.6B)** (Manifestro, ~620M LM +
-  `kyutai/mimi` codec, Apache-2.0 code & weights; Mimi CC-BY-4.0, GPT-2 tokenizer MIT, released
-  2026-12-03, `caesura-tts` 0.1.1). **Skipped 2026-12-04 on value and audio quality.** Passes bars
-  1–3 cleanly: `pip install caesura-tts` with 6 pure wheel deps (no vLLM, no flash-attn, no
-  `trust_remote_code`), ungated ~2.49 GB fp32 checkpoint (`caesura.pt`, note `torch.load(...,
-  weights_only=False)`), and a single-process `Caesura.from_checkpoint().say(text, level=1)` API.
-  Its genuinely novel angle is text-free conversational pretraining (~96k h) followed by
-  spontaneous-speech fine-tuning (~7k h), giving a single `level` dial (0 calm / 1 lively / 2 very
-  lively) with CFG guidance that inserts fillers (*um*), pauses, and restarts without inline tags.
-  **Why skipped:**
-  1. **Narrow-band audio inside a 24 kHz container.** Paper §7 states that all reading-stage data
-     and most pretraining data have **no content above 8 kHz**, so the model rarely produces the
-     upper half of Mimi's 24 kHz band (~16 kHz effective bandwidth, against our 48 kHz preference).
-     Its own UTMOS is **3.74–3.82** (3.81 at default `level=1, g=3`), sitting at the **25th
-     percentile** of our 97-model Default board (`scoring/scores.csv`: p25 3.82, median 4.09,
-     top 10 4.37–4.49), and confirmed weak by ear.
-  2. **Thin single-lens row.** English-only (`langs={"en"}`), one bundled house voice (`voice.wav`,
-     7.84 s), and **no zero-shot cloning** — explicitly disclaimed in the card and paper §7 (short
-     or phone-quality references were not good enough by ear, and level guidance overshoots on
-     other voices, up to 8.0 fillers/100 words). Default lens only.
-  3. **Mismatched to our prompts and single-take scoring.** The paper's headline 0.016–0.018 WER
-     requires **best-of-5 Whisper reranking** (which also strips the fillers it is built for). On
-     single takes at the released default (`level=1, g=3`), Table 5 reports **0.043–0.056 WER**,
-     rising to **0.153 on numbers** and **0.24 on rare names** — directly hitting our technical /
-     command prompts (`Parakeet TDT`, `LibriSpeech`, `Whisper Large V3`, `pytest ...`). Paper §7
-     also reports **2/30 single takes looping to the frame limit**, and `clean_text()` drops
-     apostrophes and rewrites `!` to `.`.
-  4. **No speed or streaming hook.** ~2.9× RTFx (`RTF 0.35`) on an RTX PRO 6000 Blackwell; `say()`
-     is non-streaming (`ttfa_ms == gen_s`), so the paper's ~100 ms first-audio latency is not
-     exposed in the pip package.
-  **Revisit if** Manifestro ships a wideband checkpoint (real content ≥ 24 kHz) with improved
-  by-ear quality, adds working zero-shot cloning, or the bench adds a conversational/dialogue
-  prompt lens where spontaneous fillers are actually tested.
 
 ## Wrong modality (not a bench row at any size)
 
