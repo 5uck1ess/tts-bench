@@ -1,4 +1,5 @@
 import io
+import json
 import wave
 
 import pytest
@@ -74,15 +75,20 @@ def test_spero_v1_request_and_echo():
     }
 
 
-def test_spero_v1_on_headers_accepts_audio_pcm_and_parses_params():
+def test_spero_v1_on_headers_accepts_24khz_mono_and_matching_identity():
     ad = SperoV1("sp_live_testkey123456")
-    ad.on_headers({"Content-Type": "audio/pcm;rate=24000;channels=1"})
+    ad.on_headers(
+        {
+            "Content-Type": "audio/pcm;rate=24000;channels=1",
+            "X-Model": "spero-v1",
+            "X-Voice": "spero-f1",
+        }
+    )
     assert ad.sr == 24000
 
-    ad.on_headers({"content-type": 'audio/pcm; rate="16000"; channels="1"'})
-    assert ad.sr == 16000
+    ad.on_headers({"content-type": 'audio/pcm; rate="24000"; channels="1"'})
+    assert ad.sr == 24000
 
-    # Bare audio/pcm resets sr back to the class default (24000), never leaking the prior call.
     ad.on_headers({"content-type": "audio/pcm"})
     assert ad.sr == 24000
 
@@ -95,7 +101,11 @@ def test_spero_v1_on_headers_accepts_audio_pcm_and_parses_params():
         "audio/mpeg",
         "application/octet-stream",
         "application/json",
+        "audio/pcm;rate=1",
         "audio/pcm;rate=0",
+        "audio/pcm;rate=8000",
+        "audio/pcm;rate=16000",
+        "audio/pcm;rate=48000",
         "audio/pcm;rate=abc",
         "audio/pcm;rate=24000;channels=2",
     ],
@@ -105,6 +115,21 @@ def test_spero_v1_on_headers_rejects_bad_content_type_or_params(content_type):
     headers = {"content-type": content_type} if content_type else {}
     with pytest.raises(RuntimeError):
         ad.on_headers(headers)
+
+
+@pytest.mark.parametrize(
+    "bad_headers",
+    [
+        {"content-type": "audio/pcm;rate=24000;channels=1", "x-model": "spero-other"},
+        {"content-type": "audio/pcm;rate=24000;channels=1", "X-Model": ""},
+        {"content-type": "audio/pcm;rate=24000;channels=1", "x-voice": "spero-m1"},
+        {"content-type": "audio/pcm;rate=24000;channels=1", "X-Voice": ""},
+    ],
+)
+def test_spero_v1_on_headers_rejects_identity_mismatch(bad_headers):
+    ad = SperoV1("sp_live_testkey123456")
+    with pytest.raises(RuntimeError):
+        ad.on_headers(bad_headers)
 
 
 class _Resp:
@@ -132,8 +157,47 @@ class _Client:
         return self._resp
 
 
+def _wav24k():
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(24000)
+        w.writeframes(b"\x00\x05" * 1200)
+    return buf.getvalue()
+
+
+_W64 = bytes.fromhex("726966662e91cf11a5d628db04c10000")
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        pytest.param(_wav24k(), id="wav"),
+        pytest.param(b"RIFX\x00\x00\x0f\xa0WAVE" + b"\x00" * 200, id="rifx"),
+        pytest.param(b"RF64\xff\xff\xff\xffWAVE" + b"\x00" * 200, id="rf64"),
+        pytest.param(b"BW64\xff\xff\xff\xffWAVE" + b"\x00" * 200, id="bw64"),
+        pytest.param(_W64 + b"\x00" * 8 + b"wave" + b"\x00" * 200, id="wave64"),
+        pytest.param(b"FORM\x00\x00\x0f\xa0AIFF" + b"\x00" * 200, id="aiff"),
+        pytest.param(b"OggS\x00\x02" + b"\x00" * 200, id="ogg"),
+        pytest.param(b"fLaC\x80\x00\x00\x22" + b"\x00" * 200, id="flac"),
+        pytest.param(b"ID3\x04\x00\x00\x00\x00\x02\x01" + b"\x00" * 200, id="id3"),
+    ],
+)
+def test_spero_v1_rejects_containers_labeled_audio_pcm(payload):
+    ad = SperoV1("sp_live_testkey123456")
+    headers = {"content-type": "audio/pcm;rate=24000;channels=1"}
+    with pytest.raises(RuntimeError, match="container"):
+        core.synth(_Client(_Resp(headers=headers, chunks=[payload[:44], payload[44:]])), ad, "Hi", "en")
+
+    # Also catch containers delivered in 1-byte chunks before any audio byte is yielded.
+    one_byte_chunks = [payload[i : i + 1] for i in range(min(len(payload), 64))]
+    with pytest.raises(RuntimeError, match="container"):
+        core.synth(_Client(_Resp(headers=headers, chunks=one_byte_chunks)), ad, "Hi", "en")
+
+
 def test_spero_v1_preserves_riff_prefixed_raw_pcm_and_rejects_mislabeled_wav():
-    # Raw PCM16 starting with b"RIFF" (samples 18770, 17990) must survive untouched.
+    # Raw PCM16 starting with b"RIFF" (samples 18770, 17990, no "WAVE") must survive untouched.
     pcm = b"RIFF" + b"\x00\x05" * 1200
     ad = SperoV1("sp_live_testkey123456")
     res = core.synth(
@@ -155,24 +219,79 @@ def test_spero_v1_preserves_riff_prefixed_raw_pcm_and_rejects_mislabeled_wav():
     assert abs(dur - len(pcm) / 2 / 24000) < 1e-9
 
     # Mislabeled application/octet-stream carrying a WAV container must be rejected.
-    buf = io.BytesIO()
-    with wave.open(buf, "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(24000)
-        w.writeframes(b"\x00\x05" * 1200)
     with pytest.raises(RuntimeError, match="expected audio/pcm"):
         core.synth(
             _Client(
                 _Resp(
                     headers={"content-type": "application/octet-stream"},
-                    chunks=[buf.getvalue()],
+                    chunks=[_wav24k()],
                 )
             ),
             ad,
             "Hello.",
             "en",
         )
+
+
+def test_spero_v1_scrubs_key_from_echo_and_sidecar(tmp_path, monkeypatch):
+    key = "sp_live_secret_0123456789abcdef"
+    ad = SperoV1(key)
+    echoed = ad.echo(
+        {
+            "X-Model": "spero-v1",
+            "X-Voice": "spero-f1",
+            "X-Request-Id": f"req_{key}",
+            "X-Disclosure": f"Bearer {key}",
+        },
+        None,
+    )
+    assert key not in json.dumps(echoed)
+    assert echoed["X-Disclosure"] == "Bearer [redacted]"
+    assert echoed["X-Request-Id"] == "req_[redacted]"
+
+    monkeypatch.setattr(core, "OUT", tmp_path / "hosted")
+    monkeypatch.setattr(core, "PRIVATE", tmp_path / "hosted" / "_private")
+    pcm = b"\x00\x05" * 1200
+    client = _Client(
+        _Resp(
+            headers={
+                "content-type": "audio/pcm;rate=24000;channels=1",
+                "x-model": "spero-v1",
+                "x-voice": "spero-f1",
+                "x-disclosure": f"echo {key}",
+            },
+            chunks=[pcm],
+        )
+    )
+    res = core.run_cell(client, ad, "default", 1, "en", "Hello.", 1)
+    assert res["status"] == "ok"
+    sidecar = (tmp_path / "hosted" / "spero_v1" / "default" / "p1_t1.json").read_text(
+        encoding="utf-8"
+    )
+    assert key not in sidecar
+    assert "[redacted]" in sidecar
+
+
+def test_spero_v1_run_cell_errors_on_identity_mismatch_without_writing_wav(tmp_path, monkeypatch):
+    key = "sp_live_secret_0123456789abcdef"
+    ad = SperoV1(key)
+    monkeypatch.setattr(core, "OUT", tmp_path / "hosted")
+    monkeypatch.setattr(core, "PRIVATE", tmp_path / "hosted" / "_private")
+    pcm = b"\x00\x05" * 1200
+    client = _Client(
+        _Resp(
+            headers={
+                "content-type": "audio/pcm;rate=24000;channels=1",
+                "x-model": f"spero-other-{key}",
+                "x-voice": "spero-m1",
+            },
+            chunks=[pcm],
+        )
+    )
+    res = core.run_cell(client, ad, "default", 1, "en", "Hello.", 1)
+    assert res["status"] == "error"
+    assert key not in res["error"]
+    assert not (tmp_path / "hosted" / "spero_v1" / "default" / "p1_t1.wav").exists()
 
 
 def test_spero_v1_error_scrubs_key():
