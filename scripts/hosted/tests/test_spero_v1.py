@@ -137,10 +137,10 @@ class _Resp:
         self.status_code = status_code
         self.headers = headers or {}
         self.http_version = "HTTP/1.1"
-        self._chunks = list(chunks)
+        self._chunks = chunks
 
     def iter_bytes(self):
-        yield from self._chunks
+        yield from self._chunks() if callable(self._chunks) else self._chunks
 
     def __enter__(self):
         return self
@@ -190,10 +190,86 @@ def test_spero_v1_rejects_containers_labeled_audio_pcm(payload):
     with pytest.raises(RuntimeError, match="container"):
         core.synth(_Client(_Resp(headers=headers, chunks=[payload[:44], payload[44:]])), ad, "Hi", "en")
 
-    # Also catch containers delivered in 1-byte chunks before any audio byte is yielded.
+    # Also catch containers delivered in 1-byte chunks before synth completes.
     one_byte_chunks = [payload[i : i + 1] for i in range(min(len(payload), 64))]
     with pytest.raises(RuntimeError, match="container"):
         core.synth(_Client(_Resp(headers=headers, chunks=one_byte_chunks)), ad, "Hi", "en")
+
+
+def test_spero_v1_preserves_small_first_chunk_arrival_timing(monkeypatch):
+    clock = {"t": 0.0}
+    monkeypatch.setattr(core.time, "perf_counter", lambda: clock["t"])
+
+    first = b"\x00\x20" * 4  # 8 bytes = 4 audible PCM16 samples (> -40 dBFS)
+    rest = b"\x00\x20" * 1200
+
+    def timed_chunks():
+        clock["t"] = 0.120
+        yield first
+        clock["t"] = 0.470
+        yield rest
+
+    class _TimedClient:
+        def stream(self, *a, **k):
+            clock["t"] = 0.115
+            return _Resp(
+                headers={"content-type": "audio/pcm;rate=24000;channels=1"},
+                chunks=timed_chunks,
+            )
+
+    ad = SperoV1("sp_live_testkey123456")
+    res = core.synth(_TimedClient(), ad, "Hello.", "en")
+    assert res["data"] == first + rest
+    assert res["ttfa_ms"] == 120.0
+    assert res["ttfa_speech_ms"] == 120.0
+
+
+@pytest.mark.parametrize(
+    "mp3_bytes",
+    [
+        # MPEG-1 Layer III, 128 kbps, 44.1 kHz (417-byte frames)
+        pytest.param((b"\xff\xfb\x90\x64" + b"\x00" * 413) * 40, id="mpeg1_l3"),
+        # MPEG-2 Layer III, 64 kbps, 24 kHz (192-byte frames)
+        pytest.param((b"\xff\xf3\x84\x64" + b"\x00" * 188) * 40, id="mpeg2_l3"),
+        # Free-format MPEG-1 Layer III, 44.1 kHz
+        pytest.param((b"\xff\xfb\x00\x64" + b"\x11" * 496) * 12, id="mpeg_free"),
+    ],
+)
+def test_spero_v1_rejects_tagless_mp3_labeled_audio_pcm(tmp_path, monkeypatch, mp3_bytes):
+    monkeypatch.setattr(core, "OUT", tmp_path / "hosted")
+    monkeypatch.setattr(core, "PRIVATE", tmp_path / "hosted" / "_private")
+    ad = SperoV1("sp_live_testkey123456")
+    chunks = [mp3_bytes[i : i + 1024] for i in range(0, len(mp3_bytes), 1024)]
+    client = _Client(
+        _Resp(
+            headers={
+                "content-type": "audio/pcm;rate=24000;channels=1",
+                "x-model": "spero-v1",
+                "x-voice": "spero-f1",
+            },
+            chunks=chunks,
+        )
+    )
+    res = core.run_cell(client, ad, "default", 1, "en", "Hello.", 1)
+    assert res["status"] == "error"
+    assert "container" in res["error"]
+    assert not (tmp_path / "hosted" / "spero_v1" / "default" / "p1_t1.wav").exists()
+
+
+def test_spero_v1_keeps_single_mpeg_sync_header_in_pcm(tmp_path, monkeypatch):
+    monkeypatch.setattr(core, "OUT", tmp_path / "hosted")
+    monkeypatch.setattr(core, "PRIVATE", tmp_path / "hosted" / "_private")
+    pcm = (b"\xff\xfb\x90\x64" + b"\x00" * 412) + b"\x05\x00" * 1200
+    ad = SperoV1("sp_live_testkey123456")
+    client = _Client(
+        _Resp(
+            headers={"content-type": "audio/pcm;rate=24000;channels=1"},
+            chunks=[pcm[:8], pcm[8:]],
+        )
+    )
+    res = core.run_cell(client, ad, "default", 1, "en", "Hello.", 1)
+    assert res["status"] == "ok"
+    assert (tmp_path / "hosted" / "spero_v1" / "default" / "p1_t1.wav").exists()
 
 
 def test_spero_v1_preserves_riff_prefixed_raw_pcm_and_rejects_mislabeled_wav():

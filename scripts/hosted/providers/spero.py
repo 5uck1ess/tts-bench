@@ -14,7 +14,8 @@
   little-endian mono PCM at 24 kHz (`Content-Type: audio/pcm;rate=24000;channels=1`), raw
   headerless PCM (`raw_pcm = True` so legitimate PCM starting with `b"RIFF"` is preserved,
   while `on_headers` enforces `audio/pcm` at 24 kHz mono and matching `X-Model`/`X-Voice`,
-  `audio_chunks` rejects recognised audio container headers before yielding bytes, and
+  `audio_chunks` yields incoming chunks immediately to preserve true arrival timing while
+  sniffing the stream prefix to reject recognised audio containers including tagless MP3, and
   `echo()` redacts `self.key` from any echoed response header).
   Streaming input limits: 1 paragraph, max 600 chars; `speed` and `sample_rate` cannot be
   combined with `stream: true`.
@@ -25,8 +26,10 @@
 """
 
 from ..core import Adapter, scrub_key
+from .phonic import _FREE, MAX_BODY, _is_mpeg, _mpeg_frame_len
 
 _W64_RIFF = bytes.fromhex("726966662e91cf11a5d628db04c10000")
+_SNIFF_BYTES = 16384  # >= 16-byte headers and >= 3 max-size standard MPEG frames
 
 
 def _has_container_header(b):
@@ -132,28 +135,34 @@ class SperoV1(Adapter):
 
     def audio_chunks(self, raw_iter):
         head = bytearray()
-        checked = False
+        free_mpeg = False
+        header_checked = False
         for chunk in raw_iter:
             if not chunk:
                 continue
-            if not checked:
-                head += chunk
-                if len(head) < 16:
-                    continue
+            limit = MAX_BODY if free_mpeg else _SNIFF_BYTES
+            added = 0
+            if len(head) < limit:
+                take = chunk[: limit - len(head)]
+                head += take
+                added = len(take)
+            if not free_mpeg and len(head) >= 4 and _mpeg_frame_len(head, 0) == _FREE:
+                free_mpeg = True
+                if added < len(chunk) and len(head) < MAX_BODY:
+                    head += chunk[added : added + (MAX_BODY - len(head))]
+            if not header_checked and len(head) >= 16:
                 if _has_container_header(head):
                     raise RuntimeError(
                         f"{self.slug}: got an audio container, expected headerless PCM16"
                     )
-                checked = True
-                yield bytes(head)
-            else:
-                yield chunk
-        if not checked and head:
-            if _has_container_header(head):
+                header_checked = True
+            yield chunk
+        if head:
+            sample = bytes(head)
+            if _has_container_header(sample) or _is_mpeg(sample):
                 raise RuntimeError(
                     f"{self.slug}: got an audio container, expected headerless PCM16"
                 )
-            yield bytes(head)
 
     def request(self, text, lang, voice):
         return dict(
