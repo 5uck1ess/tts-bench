@@ -59,6 +59,7 @@ NO_CLONE = {
     "mai_voice21": "needs Microsoft Limited Access approval",
     "minimax_speech28hd": "no cloning through OpenRouter (our route)",
     "phonic_merritt": "no self-serve cloning; custom voices are provisioned by Phonic",
+    "spero_v1": "no voice cloning (catalog voices only: spero-f1, spero-m1)",
 }
 
 STYLE = """<style>

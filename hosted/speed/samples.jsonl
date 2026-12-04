@@ -1326,3 +1326,6 @@
 {"pass": "20261203T144949Z", "ts": "2026-12-03T14:50:07+00:00", "slug": "boson_higgs31", "transport": "websocket", "call": 2, "ttfa_speech_ms": 223.5, "ttfa_ms": 223.5, "total_ms": 5454.8, "cold": false, "error": null}
 {"pass": "20261203T144949Z", "ts": "2026-12-03T14:50:10+00:00", "slug": "boson_higgs31", "transport": "http", "call": 3, "ttfa_speech_ms": 214.4, "ttfa_ms": 214.4, "total_ms": 3203.3, "cold": false, "error": null}
 {"pass": "20261203T144949Z", "ts": "2026-12-03T14:50:15+00:00", "slug": "boson_higgs31", "transport": "websocket", "call": 3, "ttfa_speech_ms": 218.5, "ttfa_ms": 218.5, "total_ms": 5021.7, "cold": false, "error": null}
+{"pass": "20261204T201225Z", "ts": "2026-12-04T20:12:27+00:00", "slug": "spero_v1", "transport": "http", "call": 1, "ttfa_speech_ms": 221.7, "ttfa_ms": 221.6, "total_ms": 1257.3, "cold": false, "error": null}
+{"pass": "20261204T201225Z", "ts": "2026-12-04T20:12:28+00:00", "slug": "spero_v1", "transport": "http", "call": 2, "ttfa_speech_ms": 151.4, "ttfa_ms": 151.4, "total_ms": 1177.9, "cold": false, "error": null}
+{"pass": "20261204T201225Z", "ts": "2026-12-04T20:12:29+00:00", "slug": "spero_v1", "transport": "http", "call": 3, "ttfa_speech_ms": 228.2, "ttfa_ms": 228.1, "total_ms": 1250.0, "cold": false, "error": null}
