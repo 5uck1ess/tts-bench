@@ -42,6 +42,7 @@ CATALOG = {
     "phonic_merritt": ("Phonic Merritt", "—",
                        "TTS not priced on its own; Phonic bills speech-to-speech minutes ($0.07/min)"),
     "boson_higgs31": ("Boson AI Higgs TTS 3.1", "$14", ""),
+    "spero_v1": ("Spero TTS", "$20", ""),
 }
 
 
@@ -81,6 +82,7 @@ MODEL_ID = {
     "voicefinder_voyager1": "voyager-1",
     "phonic_merritt": "merritt",
     "boson_higgs31": "higgs-tts-3.1",
+    "spero_v1": "spero-v1",
 }
 
 
