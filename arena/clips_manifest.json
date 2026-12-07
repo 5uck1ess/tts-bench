@@ -1061,6 +1061,26 @@
           "url": "https://5uck1ess.github.io/tts-bench/windows-es-default/pocket_cpu_p6.wav"
         },
         {
+          "model": "pocket_18m",
+          "prompt": 1,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-default/pocket_18m_cpu_p1.wav"
+        },
+        {
+          "model": "pocket_18m",
+          "prompt": 2,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-default/pocket_18m_cpu_p2.wav"
+        },
+        {
+          "model": "pocket_18m",
+          "prompt": 3,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-default/pocket_18m_cpu_p3.wav"
+        },
+        {
+          "model": "pocket_18m",
+          "prompt": 4,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-default/pocket_18m_cpu_p4.wav"
+        },
+        {
           "model": "qwentts_06b_custom",
           "prompt": 1,
           "url": "https://5uck1ess.github.io/tts-bench/windows-default/qwentts_06b_custom_cuda_p1.wav"
@@ -1419,6 +1439,26 @@
           "model": "vaniq",
           "prompt": 4,
           "url": "https://5uck1ess.github.io/tts-bench/windows-default/vaniq_cuda_p4.wav"
+        },
+        {
+          "model": "velvet_small",
+          "prompt": 1,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-default/velvet_small_cuda_p1.wav"
+        },
+        {
+          "model": "velvet_small",
+          "prompt": 2,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-default/velvet_small_cuda_p2.wav"
+        },
+        {
+          "model": "velvet_small",
+          "prompt": 3,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-default/velvet_small_cuda_p3.wav"
+        },
+        {
+          "model": "velvet_small",
+          "prompt": 4,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-default/velvet_small_cuda_p4.wav"
         },
         {
           "model": "vibevoice",
@@ -2621,6 +2661,26 @@
           "url": "https://5uck1ess.github.io/tts-bench/windows-es-cloning/pocket_cpu_p6.wav"
         },
         {
+          "model": "pocket_18m",
+          "prompt": 1,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-cloning/pocket_18m_cpu_p1.wav"
+        },
+        {
+          "model": "pocket_18m",
+          "prompt": 2,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-cloning/pocket_18m_cpu_p2.wav"
+        },
+        {
+          "model": "pocket_18m",
+          "prompt": 3,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-cloning/pocket_18m_cpu_p3.wav"
+        },
+        {
+          "model": "pocket_18m",
+          "prompt": 4,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-cloning/pocket_18m_cpu_p4.wav"
+        },
+        {
           "model": "qwentts_fast",
           "prompt": 1,
           "url": "https://5uck1ess.github.io/tts-bench/windows-cloning/qwentts_fast_cuda_p1.wav"
@@ -2879,6 +2939,26 @@
           "model": "tontaube",
           "prompt": 6,
           "url": "https://5uck1ess.github.io/tts-bench/linux-cloning/tontaube_cuda_p6.wav"
+        },
+        {
+          "model": "velvet_small",
+          "prompt": 1,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-cloning/velvet_small_cuda_p1.wav"
+        },
+        {
+          "model": "velvet_small",
+          "prompt": 2,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-cloning/velvet_small_cuda_p2.wav"
+        },
+        {
+          "model": "velvet_small",
+          "prompt": 3,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-cloning/velvet_small_cuda_p3.wav"
+        },
+        {
+          "model": "velvet_small",
+          "prompt": 4,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-cloning/velvet_small_cuda_p4.wav"
         },
         {
           "model": "vibevoice_15b",
@@ -3894,6 +3974,26 @@
           "model": "hosted:speechify_simba35",
           "prompt": 6,
           "url": "https://5uck1ess.github.io/tts-bench/hosted/speechify_simba35/default/p6_t1.wav"
+        },
+        {
+          "model": "hosted:spero_v1",
+          "prompt": 1,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/spero_v1/default/p1_t1.wav"
+        },
+        {
+          "model": "hosted:spero_v1",
+          "prompt": 2,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/spero_v1/default/p2_t1.wav"
+        },
+        {
+          "model": "hosted:spero_v1",
+          "prompt": 3,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/spero_v1/default/p3_t1.wav"
+        },
+        {
+          "model": "hosted:spero_v1",
+          "prompt": 4,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/spero_v1/default/p4_t1.wav"
         },
         {
           "model": "hosted:stepaudio3_tts",
@@ -4931,6 +5031,10 @@
       "name": "Speechify SIMBA 3.5",
       "url": null
     },
+    "hosted:spero_v1": {
+      "name": "Spero TTS",
+      "url": null
+    },
     "hosted:stepaudio3_tts": {
       "name": "StepFun Step-Audio 3 TTS",
       "url": null
@@ -5115,6 +5219,10 @@
       "name": "Pocket-TTS v4",
       "url": "https://github.com/kyutai-labs/pocket-tts"
     },
+    "pocket_18m": {
+      "name": "Pocket-TTS 18M",
+      "url": "https://github.com/kyutai-labs/pocket-tts"
+    },
     "qwentts_06b_custom": {
       "name": "Qwen3-TTS 0.6B CustomVoice",
       "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice"
@@ -5194,6 +5302,10 @@
     "vaniq": {
       "name": "Vaniq-Edge",
       "url": "https://huggingface.co/Abiray/Vaniq-Edge"
+    },
+    "velvet_small": {
+      "name": "VelvetVoice Small",
+      "url": "https://huggingface.co/YatharthS/VelvetVoice"
     },
     "vibevoice": {
       "name": "VibeVoice Realtime 0.5B",
