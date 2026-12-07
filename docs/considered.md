@@ -163,6 +163,74 @@ _Implemented & live (no longer queued):_ **Kokoro-Turbo** (`kokoro_turbo`, [`kir
   by-ear quality, adds working zero-shot cloning, or the bench adds a conversational/dialogue
   prompt lens where spontaneous fillers are actually tested.
 
+> **Surfaced 2026-12-07 (Tym asked: "is lure tts a new model to add to our bench?").** Triaged from
+> HF metadata, the `Tesslate/Lure-TTS-0.6B` / `Tesslate/Lure-TTS-Turbo` cards, and the
+> `smirki/lure-tts` and `smirki/lure-train` sources — nothing installed. Tym called skip.
+
+- **[Lure TTS 0.6B & Lure TTS Turbo](https://huggingface.co/Tesslate/Lure-TTS-0.6B)** (Tesslate,
+  [`Tesslate/Lure-TTS-0.6B`](https://huggingface.co/Tesslate/Lure-TTS-0.6B) and
+  [`Tesslate/Lure-TTS-Turbo`](https://huggingface.co/Tesslate/Lure-TTS-Turbo); runtime
+  [`smirki/lure-tts`](https://github.com/smirki/lure-tts), training
+  [`smirki/lure-train`](https://github.com/smirki/lure-train); released 2026-10-24; Apache-2.0
+  declared on cards and repos). **Skipped 2026-12-07 as a dormant research preview with thin scope.**
+  `Lure-TTS-0.6B` is an SFT + voice-fidelity Dr.GRPO (step 150) post-training of
+  `Qwen/Qwen3-TTS-12Hz-0.6B-Base` (24 kHz mono, 12.5 Hz 16-codebook codec); `Lure-TTS-Turbo` adds
+  a 3-group V2s code-predictor head (`turbo_head.safetensors`, **112,239,872** params, replacing
+  the 15 sequential code-predictor passes per frame with 3 grouped passes plus a small add-on MLP)
+  and runs on-policy distillation (OPD) updating **both the talker (`model.safetensors`) and the
+  grouped head** against frozen Lure. Card headlines "0.6B", while safetensors headers total
+  **914,643,008** bf16 params in `model.safetensors` (matching `Qwen/Qwen3-TTS-12Hz-0.6B-Base`)
+  plus **170,557,441** params in `speech_tokenizer/model.safetensors` (~1.085B full stack). Passes the protocol bar cleanly
+  via single-process Python (`tts = Lure.load("/path/to/lure")`,
+  `voice = tts.make_voice("ref.wav", "Transcript of ref.wav.", name="me")`,
+  `tts.speak(text, voice, out="out.wav")` or streaming `tts.stream(text, voice)`). Base also loads
+  in `qwen-tts`, while Turbo requires `lure-tts` (and `qwen-tts` disables `instruct` on 0.6B
+  checkpoints).
+  **Why skipped:**
+  1. **Thin single-lens scope and 24 kHz output.** Pure zero-shot cloner (`NO_PRESET_VOICE` →
+     Cloning lens only), **24 kHz** output (below our 48 kHz preference), and **English-only
+     upstream-validated scope** (`langs={"en"}` for our bench: both checkpoints retain Qwen3-TTS's
+     10 `codec_language_id` entries in `config.json` and accept those language names at runtime,
+     but upstream only trains and validates English — *"Other languages have not been tested"*).
+  2. **Main pitch is unmeasured here, and plain cloning SIM lags the field.** Its headline
+     differentiator is 36 round-bracket inline tags (`(sigh)`, `(laugh)`, `(sharp inhale)`) plus
+     optional free-text acting directions (`instruct`), which our plain canonical prompts do not
+     exercise. While the card reports strong naturalness and intelligibility (LibriSpeech-PC UTMOS
+     4.43 / Turbo 4.38; Seed-TTS WER 1.51 / Turbo 1.59), its own comparison table puts
+     **Seed-TTS SIM at 0.653 (Turbo 0.654)** and **LibriSpeech-PC SIM at 0.638 (Turbo 0.641)** —
+     below Qwen3-TTS (0.704), OmniVoice (0.729), CosyVoice3 (0.694 / 0.720), Ming 3.0 0.5B
+     (0.691), IndexTTS2 (0.706), VoxCPM2 (0.753), dots.tts (0.770), and FireRedTTS3 (0.772).
+  3. **Broken C++/CPU backend and untested Windows path.** The `lure-cuda` backend (forked from
+     `faster-qwen3-tts` CUDA graphs; wheel-only deps, `transformers>=5.15.1,<6`,
+     `qwen-tts-hf==0.1.1.post1`, no vLLM or flash-attn) is intact in the repo, but upstream
+     explicitly marks Windows as untested. Meanwhile `backends/cpp` (the CPU/C++ path) cannot build
+     from a public clone because `src/models/qwen3_tts/` (including lure-specific `turbo_head.cpp`
+     and `prompt_segment.cpp`) was never committed (`smirki/lure-tts`
+     [issue #2](https://github.com/smirki/lure-tts/issues/2), open since 2026-10-28), leaving Turbo
+     CUDA-only on Windows and Linux.
+  4. **Early, dormant research preview with open licensing hygiene.** Low traction as of 2026-12-07
+     (309 downloads / 16 likes for `Lure-TTS-0.6B`, 175 / 6 for `Lure-TTS-Turbo`, 6 GitHub stars),
+     no commits to `smirki/lure-tts` since 2026-10-25, cards warn *"Research preview. Weights,
+     behaviour and this card can change between releases,"* and both
+     [issue #2](https://github.com/smirki/lure-tts/issues/2) and
+     [issue #3](https://github.com/smirki/lure-tts/issues/3) (open since 2026-11-08: no standalone
+     `LICENSE` file in the HF weight repos and ambiguity around "research preview") remain
+     unanswered.
+  **Why it stays on the radar:** Our stock `qwentts_06b` row is held out in `publish.py` for decode
+  runaways (only 1.7B `qwentts_fast` is live on Cloning), and pairing `lure` + `lure_turbo` on one
+  engine would capture the **end-to-end release difference** between the two checkpoints (upstream
+  reports L4 non-streaming `cuda` RTF 0.45 → 0.26 end to end, and 28.8 → 50.6 frames/s engine-only
+  without codec decode when swapping the predictor on a fixed talker). Because `Lure.load()` loads
+  each checkpoint's own talker weights and Turbo's OPD also updates the talker, timing the two
+  releases does not isolate the 15-pass → 3-pass predictor speedup by itself — isolating the
+  predictor requires holding the talker fixed (`turbo=0` vs `turbo=1` on one folder, as upstream
+  did for its engine-only A/B).
+  **Revisit if** (a) Tesslate ships a post-preview release with a `LICENSE` file in the weight
+  repos and active maintenance; (b) `smirki/lure-tts` restores the missing `backends/cpp` sources
+  or confirms Windows CUDA support and we want the `lure` + `lure_turbo` release pair (or a live
+  0.6B Qwen3-TTS cloning row); or (c) the bench adds an expressive-tag / acting-direction lens that
+  exercises its main differentiator.
+
 ## Runtime / tooling references (not bench models — watch list)
 
 These aren't models to add; they're native **C++/ggml runtimes** (a "llama.cpp for audio") that reimplement several models we already track. Relevance to the bench is narrow and singular: a future **native-backend speed ceiling** for the Speed lens (the same weights running Nx faster than the Python reference path we currently time), and a possible way to cut per-model Python-env install pain. They do **not** add new models and do **not** change quality scores (same weights, no quant by default), so adopting one is a methodology call, not a new row. Both are also early/solo-maintained on a forked ggml. Revisit when streaming + a real server + stable CUDA land. Logged 2026-06-26 from an r/LocalLLaMA thread.
