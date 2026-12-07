@@ -173,12 +173,14 @@ _Implemented & live (no longer queued):_ **Kokoro-Turbo** (`kokoro_turbo`, [`kir
   [`smirki/lure-tts`](https://github.com/smirki/lure-tts), training
   [`smirki/lure-train`](https://github.com/smirki/lure-train); released 2026-10-24; Apache-2.0
   declared on cards and repos). **Skipped 2026-12-07 as a dormant research preview with thin scope.**
-  An SFT + Dr.GRPO + OPD post-training of `Qwen/Qwen3-TTS-12Hz-0.6B-Base` (24 kHz mono, 12.5 Hz
-  16-codebook codec). Card headlines "0.6B", while safetensors headers total **914,643,008** bf16
-  params in `model.safetensors` (matching `Qwen/Qwen3-TTS-12Hz-0.6B-Base`) plus **170,557,441**
-  params in `speech_tokenizer/model.safetensors` (~1.085B full stack); `Lure-TTS-Turbo` adds
-  `turbo_head.safetensors` (**112,239,872** params) to replace the 15 sequential code-predictor
-  passes per frame with 3 grouped passes plus a small add-on MLP. Passes the protocol bar cleanly
+  `Lure-TTS-0.6B` is an SFT + voice-fidelity Dr.GRPO (step 150) post-training of
+  `Qwen/Qwen3-TTS-12Hz-0.6B-Base` (24 kHz mono, 12.5 Hz 16-codebook codec); `Lure-TTS-Turbo` adds
+  a 3-group V2s code-predictor head (`turbo_head.safetensors`, **112,239,872** params, replacing
+  the 15 sequential code-predictor passes per frame with 3 grouped passes plus a small add-on MLP)
+  and runs on-policy distillation (OPD) updating **both the talker (`model.safetensors`) and the
+  grouped head** against frozen Lure. Card headlines "0.6B", while safetensors headers total
+  **914,643,008** bf16 params in `model.safetensors` (matching `Qwen/Qwen3-TTS-12Hz-0.6B-Base`)
+  plus **170,557,441** params in `speech_tokenizer/model.safetensors` (~1.085B full stack). Passes the protocol bar cleanly
   via single-process Python (`tts = Lure.load("/path/to/lure")`,
   `voice = tts.make_voice("ref.wav", "Transcript of ref.wav.", name="me")`,
   `tts.speak(text, voice, out="out.wav")` or streaming `tts.stream(text, voice)`). Base also loads
@@ -186,8 +188,10 @@ _Implemented & live (no longer queued):_ **Kokoro-Turbo** (`kokoro_turbo`, [`kir
   checkpoints).
   **Why skipped:**
   1. **Thin single-lens scope and 24 kHz output.** Pure zero-shot cloner (`NO_PRESET_VOICE` →
-     Cloning lens only), **English-only** (`langs={"en"}`, dropping Qwen3-TTS's other 9 languages),
-     and **24 kHz** output (below our 48 kHz preference).
+     Cloning lens only), **24 kHz** output (below our 48 kHz preference), and **English-only
+     upstream-validated scope** (`langs={"en"}` for our bench: both checkpoints retain Qwen3-TTS's
+     10 `codec_language_id` entries in `config.json` and accept those language names at runtime,
+     but upstream only trains and validates English — *"Other languages have not been tested"*).
   2. **Main pitch is unmeasured here, and plain cloning SIM lags the field.** Its headline
      differentiator is 36 round-bracket inline tags (`(sigh)`, `(laugh)`, `(sharp inhale)`) plus
      optional free-text acting directions (`instruct`), which our plain canonical prompts do not
@@ -214,13 +218,18 @@ _Implemented & live (no longer queued):_ **Kokoro-Turbo** (`kokoro_turbo`, [`kir
      unanswered.
   **Why it stays on the radar:** Our stock `qwentts_06b` row is held out in `publish.py` for decode
   runaways (only 1.7B `qwentts_fast` is live on Cloning), and pairing `lure` + `lure_turbo` on one
-  engine would cleanly attribute the 15-pass → 3-pass code-predictor speed delta (card claims
-  2.3× → 4.0× real time single-stream on a 24 GB GPU).
+  engine would capture the **end-to-end release difference** between the two checkpoints (upstream
+  reports L4 non-streaming `cuda` RTF 0.45 → 0.26 end to end, and 28.8 → 50.6 frames/s engine-only
+  without codec decode when swapping the predictor on a fixed talker). Because `Lure.load()` loads
+  each checkpoint's own talker weights and Turbo's OPD also updates the talker, timing the two
+  releases does not isolate the 15-pass → 3-pass predictor speedup by itself — isolating the
+  predictor requires holding the talker fixed (`turbo=0` vs `turbo=1` on one folder, as upstream
+  did for its engine-only A/B).
   **Revisit if** (a) Tesslate ships a post-preview release with a `LICENSE` file in the weight
   repos and active maintenance; (b) `smirki/lure-tts` restores the missing `backends/cpp` sources
-  or confirms Windows CUDA support and we want the `lure` + `lure_turbo` code-predictor pairing (or
-  a live 0.6B Qwen3-TTS cloning row); or (c) the bench adds an expressive-tag / acting-direction
-  lens that exercises its main differentiator.
+  or confirms Windows CUDA support and we want the `lure` + `lure_turbo` release pair (or a live
+  0.6B Qwen3-TTS cloning row); or (c) the bench adds an expressive-tag / acting-direction lens that
+  exercises its main differentiator.
 
 ## Runtime / tooling references (not bench models — watch list)
 
