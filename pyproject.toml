@@ -1,5 +1,5 @@
 [tool.pytest.ini_options]
-testpaths = ["arena/tests", "scoring/tests"]
+testpaths = ["arena/tests", "scoring/tests", "runners/tests"]
 markers = [
     "asyncio: coroutine test executed by arena/tests/conftest.py",
 ]

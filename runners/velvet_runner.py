@@ -19,8 +19,13 @@ Pinned upstream commit & HF revision:
 Engine & options chosen for comparability against `pocket_18m`:
   - Uses `VelvetTTS(bundle=..., codec="48k", flow_gain=1.0, batch_size=1, capacity=capacity)`.
     `capacity` starts at `512` (sufficient for presets and 15 s refs like the house
-    reference) and scales up to the next power of two when a longer `--reference` WAV
-    needs more KV positions (`ceil(dur * 12.5) + 4 + 312 > 512`).
+    reference) and scales up to the next power of two (up to `MAX_CAPACITY = 2048`) when
+    a longer `--reference` WAV needs more KV positions (`ceil(dur * 12.5) + 4 + 312 > 512`).
+    Reference paths are expanded via `Path(reference).expanduser().resolve()` before
+    sizing and loading so home-relative paths (`~/...`) match Velvet's path resolution,
+    and references above 90 s or 128 MiB are rejected before decoding/encoding (Mimi's
+    200 Hz encoder otherwise allocates unbounded attention memory — empirically ~4.7 GB
+    CPU RAM / ~3.9 GB CUDA VRAM at 90 s).
     `flow_gain=1.0` matches the README / CLI / `VelvetTTS` / `tests/performance.json`
     default (pipeline `VelvetVoice` defaults to `1.1`, which scales `cond_embed` away
     from unmodified Pocket-18M). `batch_size=1` explicitly disables `VelvetVoice`'s
@@ -43,8 +48,10 @@ consecutive runs are bit-identical (`0.00e+00` max abs diff on CPU and CUDA).
 import argparse
 import json
 import math
+import stat
 import sys
 import time
+import wave
 from pathlib import Path
 
 import _meminfo
@@ -61,26 +68,74 @@ DEFAULT_VARIANT = "small"
 DEFAULT_VOICE = "anna"
 SEED = 101
 BASE_CAPACITY = 512
+MAX_CAPACITY = 2048
+MAX_REFERENCE_SECONDS = 90.0
+MAX_REFERENCE_BYTES = 128 * 1024 * 1024
 CHUNK_KV_BUDGET = 312  # 50-tok text chunk + _estimate_max_gen_len(50)=234 + 4 graph steps + margin
 
 
-def _compute_capacity(reference: str | None) -> int:
-    if not reference:
-        return BASE_CAPACITY
-    ref_path = Path(reference)
-    if not ref_path.is_file():
-        return BASE_CAPACITY
+def _reference_duration_seconds(ref_path: Path) -> float:
+    """Return duration in seconds using soundfile (in-venv) or stdlib wave for WAVs."""
     try:
         import soundfile as sf
+    except ImportError:
+        sf = None
+    if sf is not None:
+        try:
+            return float(sf.info(str(ref_path)).duration)
+        except Exception as e:
+            raise ValueError(
+                f"Could not read reference audio header ({type(e).__name__}: {e}): {ref_path}"
+            ) from e
+    if ref_path.suffix.lower() in (".wav", ".wave"):
+        try:
+            with wave.open(str(ref_path), "rb") as wf:
+                rate = wf.getframerate()
+                frames = wf.getnframes()
+        except Exception as e:
+            raise ValueError(
+                f"Could not read reference audio header ({type(e).__name__}: {e}): {ref_path}"
+            ) from e
+        if rate <= 0:
+            raise ValueError(f"Reference WAV has invalid sample rate {rate}: {ref_path}")
+        return float(frames / rate)
+    raise ValueError(
+        f"Could not inspect reference audio duration (soundfile unavailable): {ref_path}"
+    )
 
-        ref_dur = float(sf.info(str(ref_path)).duration)
-    except Exception:
-        return 2048
+
+def _resolve_reference(reference: str | None) -> tuple[Path | str, int]:
+    """Expand/validate --reference before model load and compute bounded KV capacity."""
+    if not reference:
+        return DEFAULT_VOICE, BASE_CAPACITY
+    raw_path = Path(reference).expanduser()
+    if not raw_path.exists():
+        raise FileNotFoundError(f"Voice reference not found: {reference}")
+    ref_path = raw_path.resolve(strict=True)
+    st = ref_path.stat()
+    if not stat.S_ISREG(st.st_mode):
+        raise ValueError(f"Voice reference is not a regular file: {reference}")
+    if st.st_size <= 0:
+        raise ValueError(f"Voice reference is empty: {reference}")
+    if st.st_size > MAX_REFERENCE_BYTES:
+        raise ValueError(
+            f"Voice reference too large ({st.st_size} B > {MAX_REFERENCE_BYTES} B): {reference}"
+        )
+    ref_dur = _reference_duration_seconds(ref_path)
+    if not math.isfinite(ref_dur) or ref_dur <= 0:
+        raise ValueError(f"Voice reference has invalid duration ({ref_dur!r}s): {reference}")
+    if ref_dur > MAX_REFERENCE_SECONDS:
+        raise ValueError(
+            f"Voice reference too long ({ref_dur:.1f}s > {MAX_REFERENCE_SECONDS:.0f}s max): {reference}"
+        )
     est_voice_frames = math.ceil(ref_dur * 12.5) + 4
     needed = est_voice_frames + CHUNK_KV_BUDGET
-    if needed <= BASE_CAPACITY:
-        return BASE_CAPACITY
-    return 1 << (needed - 1).bit_length()
+    if needed > MAX_CAPACITY:
+        raise ValueError(
+            f"Voice reference exceeds KV capacity budget ({needed} > {MAX_CAPACITY}): {reference}"
+        )
+    capacity = BASE_CAPACITY if needed <= BASE_CAPACITY else 1 << (needed - 1).bit_length()
+    return ref_path, capacity
 
 
 def main() -> int:
@@ -114,14 +169,13 @@ def main() -> int:
     variant = args.variant or DEFAULT_VARIANT
 
     try:
+        voice, capacity = _resolve_reference(args.reference)
         import soundfile as sf
         import torch
         from huggingface_hub import hf_hub_download
         from velvet_tts import VelvetTTS
 
         bundle_path = hf_hub_download(REPO_ID, BUNDLES[variant], revision=REVISION)
-        voice = Path(args.reference) if args.reference else DEFAULT_VOICE
-        capacity = _compute_capacity(args.reference)
         tts = VelvetTTS(
             bundle=bundle_path,
             device=args.device,
