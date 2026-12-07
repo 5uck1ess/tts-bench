@@ -59,7 +59,7 @@ python bench.py
 python bench.py
 ```
 
-Pass model names to install only those (names = the `venvs/<name>` slugs, which match the tables below — lowercase, e.g. `kokoro`, `f5tts`, `chatterbox`, `miso`). A few share one install: `kokoro` covers Kokoro + Kokoro-Turbo, `neutts` covers NeuTTS Air + Nano, `chatterbox` both ChatterBox variants, `vibevoice` the 0.5B/1.5B, `moss_tts` both MOSS checkpoints, `inflect` both Inflect v2 sizes, `hojo` both Hojo-TTS-Light sizes, `qwentts` the 1.7B Base + both 0.6B checkpoints, `fish` is Fish Speech 1.5. Add `scoring` (plus `scoring_sim` on Linux) for the objective-metrics venv. `bench.py` only runs models whose venv exists, so a partial install benches cleanly — install more models later by re-running with new names.
+Pass model names to install only those (names = the `venvs/<name>` slugs, which match the tables below — lowercase, e.g. `kokoro`, `f5tts`, `chatterbox`, `miso`). A few share one install: `kokoro` covers Kokoro + Kokoro-Turbo, `pocket` covers Pocket-TTS v4 + Pocket-TTS 18M, `neutts` covers NeuTTS Air + Nano, `chatterbox` both ChatterBox variants, `vibevoice` the 0.5B/1.5B, `moss_tts` both MOSS checkpoints, `inflect` both Inflect v2 sizes, `hojo` both Hojo-TTS-Light sizes, `qwentts` the 1.7B Base + both 0.6B checkpoints, `fish` is Fish Speech 1.5. Add `scoring` (plus `scoring_sim` on Linux) for the objective-metrics venv. `bench.py` only runs models whose venv exists, so a partial install benches cleanly — install more models later by re-running with new names.
 
 Interactive feel-test: `python speak.py kokoro`. One-shot A/B comparison: `python compare.py "your phrase"`. See [docs/architecture.md](docs/architecture.md) for the runner protocol and how to add a model.
 
@@ -85,7 +85,7 @@ This is one listener's ranking, not a vote count. For crowd preference see the l
 
 ---
 
-## Models tracked (105)
+## Models tracked (107)
 
 #### Predefined voices
 
@@ -124,6 +124,7 @@ This is one listener's ranking, not a vote count. For crowd preference see the l
 | [Phonon 40m](https://huggingface.co/gradium/phonon-40m-en) | 50.5M (40.2M LM + Mimi) | Oct 2026 | ✓ (1) | — | ✓ (5) | 24k | knob | CC BY-NC 4.0 |
 | [Piper](https://github.com/OHF-Voice/piper1-gpl) | ~15M | Jan 2023 | ✓ | — | ✓ | 22.05k | — | GPL-3.0 |
 | [PiVo-1.4M](https://huggingface.co/empero-ai/PiVo-1.4M) | 1.40M (585K acoustic + 817K vocoder) | Nov 2026 | ✓ (2) | — | — (en) | 16k | knob | Apache 2.0 + BSD (vocoder) |
+| [Pocket-TTS 18M](https://github.com/kyutai-labs/pocket-tts) | 27.9M (15.6M LM + 2.6M dec + 9.7M enc) | Oct 2026 | ✓ (27) | ✓ | — (en) | 24k | — | MIT code / CC-BY-4.0 weights |
 | [Qwen3-TTS 0.6B CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) | 0.6B | Jan 2026 | ✓ (9) | — | ✓ (10) | 24k | — | Apache 2.0 |
 | [Reverb-TTS](https://huggingface.co/software-mansion/Reverb-TTS) | 297M | Nov 2026 | ✓ (16) | ✓ | ✓ (7) | 24k | — | Apache 2.0 code / CC-BY-NC 4.0 weights |
 | [ribt](https://huggingface.co/municipal-robotics/ribt) | 54M (18.65M acoustic + 21.88M flow + 13.5M vocoder) | Nov 2026 | ✓ (1) | ✓ | — (en) | 24k | — | MIT |
@@ -139,6 +140,7 @@ This is one listener's ranking, not a vote count. For crowd preference see the l
 | [TontaubeV1.1 (int4)](https://huggingface.co/TontaubeAI/TontaubeV1.1-int4) | 2.90B (4 predictors; GPTQ int4) | Nov 2026 | ✓ (46) | ✓ | ✓ (7) | **48k** | 5 knobs + style | Tontaube Community 1.0 (free < €200K revenue) |
 | [Underdog Woof](https://huggingface.co/ConwayResearch/Underdog-Woof) | 38.2M (23.0M LM + 15.3M decoder) | Nov 2026 | ✓ (2) | — | — (en) | 24k | — | Underdog Non-Commercial 1.0 |
 | [Vaniq-Edge](https://huggingface.co/Abiray/Vaniq-Edge) | 8.91M | Aug 2026 | ✓ (1) | — | — (en) | 24k | knob | MIT |
+| [VelvetVoice Small](https://huggingface.co/YatharthS/VelvetVoice) | 42.0M (27.9M Pocket-18M + 14.1M LavaSR) | Nov 2026 | ✓ (27) | ✓ | — (en) | **48k** | desc + knob\* | Apache 2.0 code / CC-BY-4.0 weights |
 | [VibeVoice Realtime 0.5B](https://huggingface.co/microsoft/VibeVoice-Realtime-0.5B) | 0.5B | Dec 2025 | ✓ | — | — | 24k | — | MIT |
 | [Voxtral 4B TTS](https://huggingface.co/mistralai/Voxtral-4B-TTS-2603) | 4B | Nov 2025 | ✓ (20) | ✓ | ✓ | 24k | — | CC-BY-NC 4.0 |
 | [ZONOS3-Mini (ggml Q4)](https://huggingface.co/Zyphra/ZONOS3-Mini) | 800M (MoE, ~100M active; Q4/Q8 GGUF) | Nov 2026 | ✓ (27) | ✓ | ✓ | **44.1k** | steer + 3 knobs | Apache 2.0 |
@@ -215,7 +217,7 @@ Full per-model gotchas + license details: **[docs/known-issues.md](docs/known-is
 
 ## Voice cloning
 
-**66 of the 105 tracked models can clone** a voice from a reference clip. Three reference formats supported (wav only / wav + transcript / HF-gated wav). Drop a reference into `reference/`, then `python bench.py --reference reference/myvoice.wav`.
+**68 of the 107 tracked models can clone** a voice from a reference clip. Three reference formats supported (wav only / wav + transcript / HF-gated wav). Drop a reference into `reference/`, then `python bench.py --reference reference/myvoice.wav`.
 
 Reference-format docs + the blind-vote cloning ranking (28 cloning models, human-preference A/B, frozen at 397 votes; the [live arena](https://5uck1ess-tts-arena.hf.space) board now has 2,094 cloning votes): **[docs/cloning.md](docs/cloning.md)**.
 

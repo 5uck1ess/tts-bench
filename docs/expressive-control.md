@@ -45,6 +45,7 @@ Legend (matches the **Expressive** column in the README tables):
 | Step-Audio-EditX | `--edit-type emotion --edit-info happy` — emotions: Angry, Happy, Sad, Excited, Fearful, Surprised, Disgusted; styles: Whisper, Serious, Generous, Child, Older, Act_coy, Exaggerated. Plain TTS mode also accepts a style-instruction prompt. |
 | Maya1 | `<description="…">` voice-design wrapper (see tags section). |
 | IndexTTS-2 | `use_emo_text=True` infers emotion guidance from text via a fine-tuned Qwen3 (see emo-ref section). |
+| VelvetVoice Small | **Caveat:** `generate_voice(description, emotion=..., emotion_strength=..., gender=..., gender_strength=..., speed=..., pitch=...)` is *retrieval + embedding-edit cloning*, not a generative voice-design model — Granite embeds the description to retrieve the closest LAION/TTS-AGI MioCodec global vector, applies linear emotion/gender transforms + Pedalboard time-stretch/pitch-shift, decodes a reference WAV via MioCodec, and clones it through Pocket-18M. |
 
 ## Emotion reference / vector (`emo-ref`) and knobs
 
@@ -57,6 +58,7 @@ Legend (matches the **Expressive** column in the README tables):
 | StyleTTS 2 | Style vector from reference audio (`compute_style()`), `embedding_scale` (classifier-free guidance — higher = more emotional), `alpha`/`beta` timbre-vs-prosody blend. Numeric API only. |
 | MiraTTS | Spark-TTS-inherited discrete pitch/speed levels (`very_low → very_high`) + reference clip. Inferred from the Spark-TTS base — the MiraTTS card is sparse. |
 | Magpie-TTS | Emotion-variant voice names (`…Aria.Happy`, `…Pascal.Calm`; Angry/Calm/Disgusted/Fearful/Happy/Neutral/Sad). **Caveat:** documented in NVIDIA's NIM docs; unverified whether the raw HF checkpoint exposes them outside the NIM API. |
+| VelvetVoice Small | `flow_gain` (recommended `0.8–1.2`; scales `flow_net.cond_embed.weight` at load — `VelvetVoice` defaults to `1.1`, while `VelvetTTS` / bench runner uses `1.0`), plus `generate_voice()` retrieval + emotion/gender/speed/pitch wrapper (see instructions table above). |
 
 ## No explicit control
 

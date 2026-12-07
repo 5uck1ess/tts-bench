@@ -33,6 +33,8 @@ REPO = Path(__file__).resolve().parent
 MODELS = [
     # Zero-shot voice cloning candidates
     ("pocket",      "pocket",     "runners/pocket_runner.py",     {"en", "fr", "es"}, ["cpu"],                None,   "gated"),
+    ("pocket_18m",  "pocket",     "runners/pocket_runner.py",     {"en"},        ["cpu"],                "18m",   "gated"),
+    ("velvet_small","velvet",     "runners/velvet_runner.py",     {"en"},        ["cpu", "cuda"],        "small", True),
     ("neutts_air",  "neutts",     "runners/neutts_runner.py",     {"en"},        ["cpu", "cuda", "mps"], "air",  True),
     ("neutts_nano", "neutts",     "runners/neutts_runner.py",     {"en", "fr", "es"}, ["cpu", "cuda", "mps"], "nano", True),
     ("luxtts",      "luxtts",     "runners/luxtts_runner.py",     {"en"},        ["cpu", "cuda", "mps"], None,   True),
