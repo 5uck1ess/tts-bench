@@ -515,6 +515,8 @@ MODEL_DISPLAY_NAMES = {
     "voxcpm":        "VoxCPM2 2B",
     "mars5":         "Mars5-TTS",
     "pocket":        "Pocket-TTS v4",
+    "pocket_18m":    "Pocket-TTS 18M",
+    "velvet_small":  "VelvetVoice Small",
     "magpie":        "Magpie-TTS",
     "indextts":      "IndexTTS-2",
     "indextts25":    "IndexTTS-2.5",
@@ -596,6 +598,8 @@ def _display_name(model):
 
 MODEL_SIZE = {
     "pocket":        "100M",
+    "pocket_18m":    "27.9M (15.6M LM + 2.6M dec + 9.7M enc)",  # counted from english_18m_2026-10 state_dict (27,923,058 total)
+    "velvet_small":  "42.0M (27.9M Pocket-18M + 14.1M LavaSR)",  # 27,923,058 Pocket-18M + 14,071,378 LavaSR v2 (41,994,436 total)
     "neutts_air":    "748M",
     "neutts_nano":   "229M",
     "luxtts":        "123M",
@@ -718,6 +722,8 @@ MODEL_SIZE = {
 _HF = "https://huggingface.co/"
 MODEL_URL = {
     "pocket":        "https://github.com/kyutai-labs/pocket-tts",
+    "pocket_18m":    "https://github.com/kyutai-labs/pocket-tts",
+    "velvet_small":  _HF + "YatharthS/VelvetVoice",
     "neutts_air":    _HF + "neuphonic/neutts-air",
     "neutts_nano":   _HF + "neuphonic/neutts-nano-q4-gguf",
     "luxtts":        "https://github.com/ysharma3501/LuxTTS",
@@ -853,6 +859,8 @@ MODEL_KIND = {
     "supertonic":    "predefined",
     "luxtts":        "predefined",
     "pocket":        "cloning",
+    "pocket_18m":    "cloning",     # 27 Kyutai preset voices (default anna) + zero-shot cloning; _PRESET_AND_CLONE
+    "velvet_small":  "cloning",     # same 27 bundled preset states (default anna) + zero-shot cloning; _PRESET_AND_CLONE
     "chatterbox":       "cloning",
     "chatterbox_turbo": "cloning",
     "f5tts":         "cloning",
@@ -947,6 +955,8 @@ MODEL_KIND = {
 # points at the later piper1-gpl GPL re-home (2025), which would misdate a classic.
 MODEL_RELEASE = {
     "pocket":        "2026-01",
+    "pocket_18m":    "2026-10",
+    "velvet_small":  "2026-11",
     "neutts_air":    "2025-09",
     "neutts_nano":   "2025-12",
     "luxtts":        "2026-01",
@@ -1142,7 +1152,7 @@ MODEL_SR = {
     "miotts_01b": "44.1k", "miotts_06b": "44.1k", "miratts": "48k", "miso": "24k", "ming": "44.1k", "ming_tiny": "44.1k",
     "moss_tts": "24k", "moss_tts_v15": "24k", "moss_tts_nano": "48k",
     "neutts_air": "24k", "neutts_nano": "24k", "omnivoice": "24k", "reverb": "24k", "tontaube": "48k", "openvoice": "22.05k",
-    "pocket": "24k", "qwentts": "24k", "qwentts_06b": "24k", "qwentts_06b_custom": "24k",
+    "pocket": "24k", "pocket_18m": "24k", "velvet_small": "48k", "qwentts": "24k", "qwentts_06b": "24k", "qwentts_06b_custom": "24k",
     "qwentts_fast": "24k", "sopro": "24k", "sopro_streaming": "24k",
     "audio8": "44.1k", "audio8_fast": "44.1k", "audio8_01b": "44.1k", "audio8_realistic": "44.1k", "sesame": "24k",
     "step_editx": "24k", "styletts2": "24k", "vibevoice_15b": "24k", "vibevoice_7b": "24k",
@@ -1188,7 +1198,7 @@ MODEL_EXPRESSIVE = {
     "ming": "tags + desc",
     "ming_tiny": "tags + desc",
     "moss_tts": "—", "moss_tts_v15": "tags (pause)", "moss_tts_nano": "—", "neutts_air": "—",
-    "neutts_nano": "—", "omnivoice": "tags*", "reverb": "—", "tontaube": "5 knobs + style", "openvoice": "knob", "pocket": "—",
+    "neutts_nano": "—", "omnivoice": "tags*", "reverb": "—", "tontaube": "5 knobs + style", "openvoice": "knob", "pocket": "—", "pocket_18m": "—", "velvet_small": "desc + knob*",
     "qwentts": "—", "qwentts_06b": "—",
     # CustomVoice instruct control is unverified pending a runtime check (card/table conflict).
     "qwentts_06b_custom": "—", "qwentts_fast": "—",
@@ -1240,7 +1250,7 @@ MODEL_LICENSE = {
     "omnivoice": "Apache 2.0 code / CC-BY-NC weights",
     "reverb": "Apache 2.0 code / CC-BY-NC 4.0 weights",
     "tontaube": "Tontaube Community 1.0 (free < €200K revenue)",
-    "openvoice": "MIT", "pocket": "Apache 2.0", "qwentts": "Apache 2.0",
+    "openvoice": "MIT", "pocket": "Apache 2.0", "pocket_18m": "MIT code / CC-BY-4.0 weights", "velvet_small": "Apache 2.0 code / CC-BY-4.0 weights", "qwentts": "Apache 2.0",
     "qwentts_06b": "Apache 2.0", "qwentts_06b_custom": "Apache 2.0", "qwentts_fast": "Apache 2.0 weights / MIT wrapper",
     "sopro": "Apache 2.0", "sopro_streaming": "Apache 2.0",
     "audio8": "Apache 2.0", "audio8_fast": "Apache 2.0", "audio8_realistic": "Apache 2.0",
@@ -1279,7 +1289,7 @@ MODEL_LANGS = {
     "miotts_01b": "✓ (en+ja)", "miotts_06b": "✓ (en+ja)", "miratts": "—", "miso": "— (en)", "ming": "✓ (7)", "ming_tiny": "✓ (7)",
     "moss_tts": "✓ (20)", "moss_tts_v15": "✓ (31)", "moss_tts_nano": "✓ (zh+en)",
     "neutts_air": "—", "neutts_nano": "✓ (4)", "omnivoice": "✓ (600+)", "reverb": "✓ (7)", "tontaube": "✓ (7)", "openvoice": "✓",
-    "pocket": "✓ (7)", "qwentts": "✓ (10)", "qwentts_06b": "✓ (10)", "qwentts_06b_custom": "✓ (10)",
+    "pocket": "✓ (7)", "pocket_18m": "— (en)", "velvet_small": "— (en)", "qwentts": "✓ (10)", "qwentts_06b": "✓ (10)", "qwentts_06b_custom": "✓ (10)",
     "qwentts_fast": "✓ (10)", "sopro": "✓ (4)", "sopro_streaming": "✓ (4)",
     "audio8": "✓ (11)", "audio8_fast": "✓ (11)", "audio8_01b": "✓ (11)", "audio8_realistic": "✓ (23)",
     "sesame": "—", "step_editx": "—",

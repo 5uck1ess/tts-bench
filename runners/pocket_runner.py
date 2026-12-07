@@ -1,8 +1,10 @@
 """Pocket-TTS runner.
 
-Benched on **pocket-tts v4.0.0** (re-benched 2026-10-20 from v3.1.0, which was
-itself re-benched 2026-09-05 from v2.1.0; install.sh / install.ps1 clone
-`--branch v4.0.0`).
+Benched on **pocket-tts v4.0.1** (v4.0.1 fixes sub-20m models / #390 and updates
+`english_18m_2026-10` to `@db04f0e6` while leaving `english_2026-09_2`, `french_24l`,
+and `spanish_24l` weights untouched from v4.0.0, which was re-benched 2026-10-20
+from v3.1.0, itself re-benched 2026-09-05 from v2.1.0; install.sh / install.ps1
+clone `--branch v4.0.1`).
 
 ⚠ The pin only protects a **fresh** install. Both installers short-circuit on an
 existing `venvs/pocket/` ("pocket: already installed") and never re-clone, and even
@@ -16,6 +18,8 @@ record of what a row was actually measured on:
     pocket (live)  english_2026-09_2   @7f364c05d1be3faf2b234cdbe4cbb68a026d4218
                    french_24l          @3e82814a68665eec246ff649b14c71331f955c06
                    spanish_24l         @2dd944b099d06bb9edbd221fef138685711d9bf0
+    --variant 18m  english_18m_2026-10 @db04f0e653473e5c7333c69686ac92b7460b0c1d
+                   (without-cloning    @a7056f505a4a8ca72d8b5fb1440071d6f1a35739)
     --variant 24l  english_2026-04_24l @492522650173a0653b7575cdc25ae09810e5d741
     (v3.1.0 rows were english @39592ff2; fr/es _24l @39592ff2 — all superseded)
 
@@ -80,8 +84,11 @@ LANGUAGE_CONFIG = {
 # variant is meaningful for English only.
 VARIANT_EN_CONFIG = {
     None:  LANGUAGE_CONFIG["en"],
+    "18m": "english_18m_2026-10",
     "24l": "english_2026-04_24l",
 }
+
+EXPECTED_18M_REV = "db04f0e653473e5c7333c69686ac92b7460b0c1d"
 
 
 DEFAULT_VOICE = {
@@ -134,7 +141,17 @@ def main() -> int:
                     f"unknown --variant {args.variant!r}; expected "
                     f"{sorted(k for k in VARIANT_EN_CONFIG if k)} or omitted")
             lang_cfg = VARIANT_EN_CONFIG[args.variant]
+            if args.variant == "18m":
+                import importlib.resources as _res
+                cfg_text = (_res.files("pocket_tts") / "config" / f"{lang_cfg}.yaml").read_text(encoding="utf-8")
+                if EXPECTED_18M_REV not in cfg_text:
+                    raise RuntimeError(
+                        f"pocket_18m requires pocket-tts >= v4.0.1 (@{EXPECTED_18M_REV[:8]}); "
+                        "update venvs/pocket/src to v4.0.1")
         else:
+            if args.variant is not None:
+                raise ValueError(
+                    f"--variant {args.variant!r} is English-only, got --language {args.language!r}")
             if args.language not in LANGUAGE_CONFIG:
                 raise ValueError(
                     f"unsupported --language {args.language!r}; expected "

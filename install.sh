@@ -59,8 +59,9 @@ elif [ ! -x venvs/pocket/bin/python ]; then
         # Pinned: an unpinned clone silently drifted the live row from v2.1.0 to
         # whatever HEAD was on install day. v3.1.0 sets default_temperature 0.3
         # (v2.1.0 fell back to 0.7); v4.0.0 re-points `english` to a new checkpoint
-        # and retrains fr/es, which changes the audio again.
-        git clone --branch v4.0.0 --depth 1 https://github.com/kyutai-labs/pocket-tts venvs/pocket/src \
+        # and retrains fr/es; v4.0.1 fixes sub-20m models (english_18m_2026-10
+        # @db04f0e6) and Windows UTF-8 config loading without changing english_2026-09_2/fr/es.
+        git clone --branch v4.0.1 --depth 1 https://github.com/kyutai-labs/pocket-tts venvs/pocket/src \
             || die "git clone pocket-tts"
     fi
     uv pip install --python venvs/pocket/bin/python -e venvs/pocket/src \
@@ -70,6 +71,21 @@ elif [ ! -x venvs/pocket/bin/python ]; then
     green "pocket: ok"
 else
     echo "pocket: already installed"
+fi
+
+# --- VelvetVoice (Pocket-TTS 18M/7M runtime + LavaSR v2 48kHz) ---
+echo; cyan "=== VelvetVoice (Pocket-TTS 18M/7M runtime + LavaSR v2 48kHz) ==="
+if ! want velvet; then echo "velvet: skipped (not in install filter)"
+elif ! { [ -x venvs/velvet/bin/python ] && venvs/velvet/bin/python -c "import velvet_tts, vocos, soundfile, torch, torchaudio; from torchaudio.transforms import Resample" 2>/dev/null; }; then
+    [ -x venvs/velvet/bin/python ] || uv venv venvs/velvet --python 3.12 || die "uv venv velvet"
+    # PyPI torch on Linux is already CUDA-enabled.
+    uv pip install --python venvs/velvet/bin/python \
+        "velvet_tts @ git+https://github.com/ysharma3501/VelvetVoice.git@5207936520146cd2501cfb238fc994652a57f8fc" \
+        soundfile numpy \
+        || die "uv pip install velvet_tts"
+    green "velvet: ok (Pocket-TTS 18M/7M + LavaSR v2 48kHz, weights auto-download from HF on first use)"
+else
+    echo "velvet: already installed"
 fi
 
 # --- NeuTTS (Air + Nano share this venv) ---
