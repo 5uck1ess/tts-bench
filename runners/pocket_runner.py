@@ -6,12 +6,21 @@ and `spanish_24l` weights untouched from v4.0.0, which was re-benched 2026-10-20
 from v3.1.0, itself re-benched 2026-09-05 from v2.1.0; install.sh / install.ps1
 clone `--branch v4.0.1`).
 
-⚠ The pin only protects a **fresh** install. Both installers short-circuit on an
-existing `venvs/pocket/` ("pocket: already installed") and never re-clone, and even
-inside that branch the clone is guarded by `[ ! -d venvs/pocket/src ]`. A rig that
-already has the venv therefore stays on whatever commit it installed — it must be
-updated by hand. Verify with `git -C venvs/pocket/src describe --tags` before
-trusting a row's version.
+⚠ Fresh and existing installs: both `install.ps1` and `install.sh` now gate
+`venvs/pocket/` on the `v4.0.1` `@db04f0e6` revision in `english_18m_2026-10.yaml`
+and automatically fetch/checkout `v4.0.1` when upgrading an older `v4.0.0` venv.
+Verify with `git -C venvs/pocket/src describe --tags` before trusting a row's
+version.
+
+Offline preset cache compatibility: `v4.0.1` moved `get_predefined_voice()`'s
+Hub revision from `@a3055dcb` (`v4.0.0`) to `@a7056f50` even though the stock
+`pocket` preset `.safetensors` files are byte-identical across both commits.
+When running offline against a pre-`v4.0.1` cache, stock preset loading falls
+back to `@a3055dcb`.
+
+Seeding: `--variant 18m` pins `torch.manual_seed(101)` before each generation
+call so reruns are bit-identical (matching `velvet_runner.py`). The base `pocket`
+path keeps upstream's unseeded sampling for continuity with prior published rows.
 
 Resolved checkpoints — nothing here passes `revision=`, so these SHAs are the only
 record of what a row was actually measured on:
@@ -89,6 +98,8 @@ VARIANT_EN_CONFIG = {
 }
 
 EXPECTED_18M_REV = "db04f0e653473e5c7333c69686ac92b7460b0c1d"
+LEGACY_PRESET_REV = "a3055dcb533cf2ec90458008a01e7cef550bae2a"
+SEED_18M = 101
 
 
 DEFAULT_VOICE = {
@@ -131,6 +142,8 @@ def main() -> int:
         _pocket_config.open = functools.partial(open, encoding="utf-8")
         import numpy as np
         import soundfile as sf
+        import torch
+        from huggingface_hub.errors import LocalEntryNotFoundError
 
         # Fail loudly rather than silently substituting English: a bench row
         # that runs fine under the wrong config is mislabeled data, which is
@@ -164,7 +177,17 @@ def main() -> int:
         # a wav for cloning. Cloning requires HF auth on the gated kyutai/pocket-tts
         # repo; named voices work without auth.
         voice = args.reference or DEFAULT_VOICE.get(args.language, "anna")
-        state = model.get_state_for_audio_prompt(voice)
+        try:
+            state = model.get_state_for_audio_prompt(voice)
+        except (OSError, LocalEntryNotFoundError):
+            if args.reference is None and args.variant is None:
+                legacy_url = (
+                    f"hf://kyutai/pocket-tts-without-voice-cloning/"
+                    f"languages/{lang_cfg}/embeddings/{voice}.safetensors@{LEGACY_PRESET_REV}"
+                )
+                state = model.get_state_for_audio_prompt(legacy_url)
+            else:
+                raise
     except Exception as e:
         print(json.dumps({"ok": False, "run_index": 0,
                           "error": f"load failed: {type(e).__name__}: {e}"}))
@@ -173,6 +196,8 @@ def main() -> int:
     def _one(text, out_path, run_index, write_wav):
         try:
             _meminfo.reset_peak(args.device)
+            if args.variant == "18m":
+                torch.manual_seed(SEED_18M)
             t0 = time.perf_counter()
             first = None
             chunks = []

@@ -17,7 +17,10 @@ Pinned upstream commit & HF revision:
     weights  YatharthS/VelvetVoice   @ 6f00ac82c9e6035f69c069e7031ad3013116f39a
 
 Engine & options chosen for comparability against `pocket_18m`:
-  - Uses `VelvetTTS(bundle=..., codec="48k", flow_gain=1.0, batch_size=1, capacity=512)`.
+  - Uses `VelvetTTS(bundle=..., codec="48k", flow_gain=1.0, batch_size=1, capacity=capacity)`.
+    `capacity` starts at `512` (sufficient for presets and 15 s refs like the house
+    reference) and scales up to the next power of two when a longer `--reference` WAV
+    needs more KV positions (`ceil(dur * 12.5) + 4 + 312 > 512`).
     `flow_gain=1.0` matches the README / CLI / `VelvetTTS` / `tests/performance.json`
     default (pipeline `VelvetVoice` defaults to `1.1`, which scales `cond_embed` away
     from unmodified Pocket-18M). `batch_size=1` explicitly disables `VelvetVoice`'s
@@ -39,6 +42,7 @@ consecutive runs are bit-identical (`0.00e+00` max abs diff on CPU and CUDA).
 
 import argparse
 import json
+import math
 import sys
 import time
 from pathlib import Path
@@ -56,6 +60,27 @@ BUNDLES = {
 DEFAULT_VARIANT = "small"
 DEFAULT_VOICE = "anna"
 SEED = 101
+BASE_CAPACITY = 512
+CHUNK_KV_BUDGET = 312  # 50-tok text chunk + _estimate_max_gen_len(50)=234 + 4 graph steps + margin
+
+
+def _compute_capacity(reference: str | None) -> int:
+    if not reference:
+        return BASE_CAPACITY
+    ref_path = Path(reference)
+    if not ref_path.is_file():
+        return BASE_CAPACITY
+    try:
+        import soundfile as sf
+
+        ref_dur = float(sf.info(str(ref_path)).duration)
+    except Exception:
+        return 2048
+    est_voice_frames = math.ceil(ref_dur * 12.5) + 4
+    needed = est_voice_frames + CHUNK_KV_BUDGET
+    if needed <= BASE_CAPACITY:
+        return BASE_CAPACITY
+    return 1 << (needed - 1).bit_length()
 
 
 def main() -> int:
@@ -96,6 +121,7 @@ def main() -> int:
 
         bundle_path = hf_hub_download(REPO_ID, BUNDLES[variant], revision=REVISION)
         voice = Path(args.reference) if args.reference else DEFAULT_VOICE
+        capacity = _compute_capacity(args.reference)
         tts = VelvetTTS(
             bundle=bundle_path,
             device=args.device,
@@ -103,7 +129,7 @@ def main() -> int:
             voice=voice,
             codec="48k",
             flow_gain=1.0,
-            capacity=512,
+            capacity=capacity,
         )
         samplerate = int(tts.sample_rate)
     except Exception as e:

@@ -53,8 +53,8 @@ fi
 # --- Pocket-TTS ---
 echo; cyan "=== Pocket-TTS ==="
 if ! want pocket; then echo "pocket: skipped (not in install filter)"
-elif [ ! -x venvs/pocket/bin/python ]; then
-    uv venv venvs/pocket --python 3.11 || die "uv venv pocket"
+elif ! { [ -x venvs/pocket/bin/python ] && venvs/pocket/bin/python -c "import importlib.resources as r, pocket_tts; assert 'db04f0e653473e5c7333c69686ac92b7460b0c1d' in (r.files('pocket_tts') / 'config' / 'english_18m_2026-10.yaml').read_text(encoding='utf-8')" 2>/dev/null; }; then
+    [ -x venvs/pocket/bin/python ] || uv venv venvs/pocket --python 3.11 || die "uv venv pocket"
     if [ ! -d venvs/pocket/src ]; then
         # Pinned: an unpinned clone silently drifted the live row from v2.1.0 to
         # whatever HEAD was on install day. v3.1.0 sets default_temperature 0.3
@@ -63,6 +63,9 @@ elif [ ! -x venvs/pocket/bin/python ]; then
         # @db04f0e6) and Windows UTF-8 config loading without changing english_2026-09_2/fr/es.
         git clone --branch v4.0.1 --depth 1 https://github.com/kyutai-labs/pocket-tts venvs/pocket/src \
             || die "git clone pocket-tts"
+    else
+        git -C venvs/pocket/src fetch --depth 1 origin tag v4.0.1 || die "git fetch pocket-tts v4.0.1"
+        git -C venvs/pocket/src checkout v4.0.1 || die "git checkout pocket-tts v4.0.1"
     fi
     uv pip install --python venvs/pocket/bin/python -e venvs/pocket/src \
         || die "uv pip install pocket-tts"
