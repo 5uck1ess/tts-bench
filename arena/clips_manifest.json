@@ -3066,6 +3066,36 @@
           "url": "https://5uck1ess.github.io/tts-bench/windows-cloning/voxmel_06b_cuda_p4.wav"
         },
         {
+          "model": "voxtream3",
+          "prompt": 1,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-cloning/voxtream3_cuda_p1.wav"
+        },
+        {
+          "model": "voxtream3",
+          "prompt": 2,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-cloning/voxtream3_cuda_p2.wav"
+        },
+        {
+          "model": "voxtream3",
+          "prompt": 3,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-cloning/voxtream3_cuda_p3.wav"
+        },
+        {
+          "model": "voxtream3",
+          "prompt": 4,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-cloning/voxtream3_cuda_p4.wav"
+        },
+        {
+          "model": "voxtream3",
+          "prompt": 5,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-cloning/voxtream3_cuda_p5.wav"
+        },
+        {
+          "model": "voxtream3",
+          "prompt": 6,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-es-cloning/voxtream3_cuda_p6.wav"
+        },
+        {
           "model": "wavtts",
           "prompt": 1,
           "url": "https://5uck1ess.github.io/tts-bench/windows-cloning/wavtts_cuda_p1.wav"
@@ -5334,6 +5364,10 @@
     "voxtral": {
       "name": "Voxtral 4B TTS",
       "url": "https://huggingface.co/mistralai/Voxtral-4B-TTS-2603"
+    },
+    "voxtream3": {
+      "name": "VoXtream3",
+      "url": "https://huggingface.co/herimor/voxtream3"
     },
     "wavtts": {
       "name": "WavTTS 0.67B",
