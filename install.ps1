@@ -89,28 +89,39 @@ if (-not (Want "voxtream")) { Write-Host "voxtream: skipped (not in install filt
         if (-not (Test-Path "venvs\voxtream\espeak-ng\espeak-ng.exe")) {
             # voxtream's English ESpeak phonemizer shells out to `espeak-ng --version` at import time.
             # Admin-extract the official MSI into venvs\voxtream\espeak-ng (no system install, no UAC).
-            $msi = Join-Path $env:TEMP "espeak-ng-1.52.0.msi"
-            if (-not (Test-Path $msi)) {
-                Invoke-Checked "download espeak-ng msi" { Invoke-WebRequest "https://github.com/espeak-ng/espeak-ng/releases/download/1.52.0/espeak-ng.msi" -OutFile $msi -ErrorAction Stop }
-            }
+            # Always fetch a fresh MSI and clean up on exit so a partial download never blocks retries.
+            $msi = Join-Path $env:TEMP "espeak-ng-1.52.0-voxtream.msi"
             $stage = Join-Path $env:TEMP "espeak-ng-extract-voxtream"
-            if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
-            $msiProc = Start-Process msiexec -ArgumentList "/a `"$msi`" /qn TARGETDIR=`"$stage`"" -Wait -PassThru
-            if ($null -eq $msiProc -or $msiProc.ExitCode -ne 0) {
-                $code = if ($msiProc) { $msiProc.ExitCode } else { "unknown" }
-                if (Test-Path $stage) { Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue }
-                Write-Host "FAILED: extract espeak-ng msi (exit $code)" -ForegroundColor Red
-                throw "extract espeak-ng msi failed (exit $code)"
+            try {
+                Remove-Item -Force $msi -ErrorAction SilentlyContinue
+                Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
+                try {
+                    Invoke-WebRequest "https://github.com/espeak-ng/espeak-ng/releases/download/1.52.0/espeak-ng.msi" -OutFile $msi -ErrorAction Stop
+                } catch {
+                    Write-Host "FAILED: download espeak-ng msi ($($_.Exception.Message))" -ForegroundColor Red
+                    throw
+                }
+                if (-not (Test-Path $msi)) {
+                    Write-Host "FAILED: espeak-ng msi missing after download" -ForegroundColor Red
+                    throw "espeak-ng msi missing after download"
+                }
+                $msiProc = Start-Process msiexec -ArgumentList "/a `"$msi`" /qn TARGETDIR=`"$stage`"" -Wait -PassThru
+                if ($null -eq $msiProc -or $msiProc.ExitCode -ne 0) {
+                    $code = if ($msiProc) { $msiProc.ExitCode } else { "unknown" }
+                    Write-Host "FAILED: extract espeak-ng msi (exit $code)" -ForegroundColor Red
+                    throw "extract espeak-ng msi failed (exit $code)"
+                }
+                $extracted = Join-Path $stage "eSpeak NG"
+                if (-not (Test-Path (Join-Path $extracted "espeak-ng.exe"))) {
+                    Write-Host "FAILED: portable espeak-ng extraction missing espeak-ng.exe" -ForegroundColor Red
+                    throw "portable espeak-ng extraction missing espeak-ng.exe"
+                }
+                if (Test-Path "venvs\voxtream\espeak-ng") { Remove-Item -Recurse -Force "venvs\voxtream\espeak-ng" }
+                Move-Item $extracted "venvs\voxtream\espeak-ng" -ErrorAction Stop
+            } finally {
+                Remove-Item -Force $msi -ErrorAction SilentlyContinue
+                Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
             }
-            $extracted = Join-Path $stage "eSpeak NG"
-            if (-not (Test-Path (Join-Path $extracted "espeak-ng.exe"))) {
-                if (Test-Path $stage) { Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue }
-                Write-Host "FAILED: portable espeak-ng extraction missing espeak-ng.exe" -ForegroundColor Red
-                throw "portable espeak-ng extraction missing espeak-ng.exe"
-            }
-            if (Test-Path "venvs\voxtream\espeak-ng") { Remove-Item -Recurse -Force "venvs\voxtream\espeak-ng" }
-            Move-Item $extracted "venvs\voxtream\espeak-ng" -ErrorAction Stop
-            Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
         }
         if (-not (Test-Path "venvs\voxtream\espeak-ng\espeak-ng.exe")) {
             Write-Host "FAILED: venvs\voxtream\espeak-ng\espeak-ng.exe missing after install" -ForegroundColor Red

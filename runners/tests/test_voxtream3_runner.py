@@ -356,6 +356,54 @@ def test_ensure_verified_redimnet2_weights(tmp_path, monkeypatch):
         )
 
 
+def test_ensure_verified_redimnet2_weights_connection_failure_leaves_no_fd_or_tmp(
+    tmp_path, monkeypatch
+):
+    cache_dir = tmp_path / "hub" / "checkpoints"
+    opened_fds: list[int] = []
+    real_mkstemp = voxtream3_runner.tempfile.mkstemp
+
+    def tracking_mkstemp(*args, **kwargs):
+        fd, name = real_mkstemp(*args, **kwargs)
+        opened_fds.append(fd)
+        return fd, name
+
+    monkeypatch.setenv("HF_HUB_OFFLINE", "0")
+    monkeypatch.setattr(voxtream3_runner.tempfile, "mkstemp", tracking_mkstemp)
+
+    def dns_failure(url):
+        raise OSError("DNS lookup failed")
+
+    with pytest.raises(OSError, match="DNS lookup failed"):
+        voxtream3_runner._ensure_verified_redimnet2_weights(
+            cache_dir, expected_bytes=16, expected_sha256="0" * 64, opener=dns_failure
+        )
+
+    assert opened_fds == []
+    assert not cache_dir.exists()
+
+    # Also confirm that an error after mkstemp closes its fd before unlinking.
+    class _ReadBoom:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            pass
+
+        def read(self, n):
+            raise OSError("connection reset mid-stream")
+
+    with pytest.raises(OSError, match="connection reset mid-stream"):
+        voxtream3_runner._ensure_verified_redimnet2_weights(
+            cache_dir, expected_bytes=16, expected_sha256="0" * 64, opener=lambda url: _ReadBoom()
+        )
+
+    assert len(opened_fds) == 1
+    with pytest.raises(OSError):
+        os.fstat(opened_fds[0])
+    assert list(cache_dir.glob("*")) == []
+
+
 def test_load_pinned_speaker_encoder_uses_verified_bytes_and_weights_only(tmp_path, monkeypatch):
     redim_dir = tmp_path / "redim"
     pkg_dir = redim_dir / "redimnet2"

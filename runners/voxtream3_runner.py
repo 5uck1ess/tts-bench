@@ -421,41 +421,49 @@ def _ensure_verified_redimnet2_weights(
             f"ReDimNet2 checkpoint not cached at {ckpt_path} and HF_HUB_OFFLINE is set"
         )
 
-    ckpt_dir.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(dir=ckpt_dir, prefix=f".{REDIMNET2_WEIGHT_NAME}.", suffix=".tmp")
-    tmp_path = Path(tmp_name)
+    resp_ctx = opener(url) if opener is not None else urllib.request.urlopen(url, timeout=120)
     hasher = hashlib.sha256()
     buf = bytearray()
-    try:
-        resp_ctx = opener(url) if opener is not None else urllib.request.urlopen(url, timeout=120)
-        with os.fdopen(fd, "wb") as tmp_file, resp_ctx as resp:
-            while True:
-                remaining = expected_bytes - len(buf)
-                chunk = resp.read(min(1024 * 1024, remaining + 1))
-                if not chunk:
-                    break
-                if len(buf) + len(chunk) > expected_bytes:
-                    raise RuntimeError(
-                        f"Downloaded ReDimNet2 checkpoint exceeded {expected_bytes} B"
-                    )
-                hasher.update(chunk)
-                buf.extend(chunk)
-                tmp_file.write(chunk)
-            tmp_file.flush()
-        if len(buf) != expected_bytes:
-            raise RuntimeError(
-                f"Downloaded ReDimNet2 checkpoint truncated: got {len(buf)} B, expected {expected_bytes} B"
-            )
-        digest = hasher.hexdigest()
-        if digest != expected_sha256:
-            raise RuntimeError(
-                f"Downloaded ReDimNet2 checkpoint SHA-256 mismatch: got {digest}, expected {expected_sha256}"
-            )
-        os.replace(tmp_path, ckpt_path)
-        return bytes(buf)
-    except BaseException:
-        tmp_path.unlink(missing_ok=True)
-        raise
+    with resp_ctx as resp:
+        ckpt_dir.mkdir(parents=True, exist_ok=True)
+        fd, tmp_name = tempfile.mkstemp(
+            dir=ckpt_dir, prefix=f".{REDIMNET2_WEIGHT_NAME}.", suffix=".tmp"
+        )
+        tmp_path = Path(tmp_name)
+        try:
+            try:
+                tmp_file = os.fdopen(fd, "wb")
+            except BaseException:
+                os.close(fd)
+                raise
+            with tmp_file:
+                while True:
+                    remaining = expected_bytes - len(buf)
+                    chunk = resp.read(min(1024 * 1024, remaining + 1))
+                    if not chunk:
+                        break
+                    if len(buf) + len(chunk) > expected_bytes:
+                        raise RuntimeError(
+                            f"Downloaded ReDimNet2 checkpoint exceeded {expected_bytes} B"
+                        )
+                    hasher.update(chunk)
+                    buf.extend(chunk)
+                    tmp_file.write(chunk)
+                tmp_file.flush()
+            if len(buf) != expected_bytes:
+                raise RuntimeError(
+                    f"Downloaded ReDimNet2 checkpoint truncated: got {len(buf)} B, expected {expected_bytes} B"
+                )
+            digest = hasher.hexdigest()
+            if digest != expected_sha256:
+                raise RuntimeError(
+                    f"Downloaded ReDimNet2 checkpoint SHA-256 mismatch: got {digest}, expected {expected_sha256}"
+                )
+            os.replace(tmp_path, ckpt_path)
+            return bytes(buf)
+        except BaseException:
+            tmp_path.unlink(missing_ok=True)
+            raise
 
 
 def _load_pinned_speaker_encoder(
