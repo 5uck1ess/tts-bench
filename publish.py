@@ -120,6 +120,9 @@ NO_PRESET_VOICE = {
     # wavtts: pure zero-shot cloner (ref wav + sibling .txt), no model-native preset —
     # its "default" lens clones the house ref, like cosyvoice. Cloning board only.
     "wavtts",
+    # voxtream3: pure zero-shot cloner (wav only), no model-native preset —
+    # its "default" lens clones the house ref. Cloning board only.
+    "voxtream3",
 }
 
 # Speed-only models: they carry a real speed row on the per-rig leaderboard but

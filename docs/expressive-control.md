@@ -59,6 +59,7 @@ Legend (matches the **Expressive** column in the README tables):
 | MiraTTS | Spark-TTS-inherited discrete pitch/speed levels (`very_low → very_high`) + reference clip. Inferred from the Spark-TTS base — the MiraTTS card is sparse. |
 | Magpie-TTS | Emotion-variant voice names (`…Aria.Happy`, `…Pascal.Calm`; Angry/Calm/Disgusted/Fearful/Happy/Neutral/Sad). **Caveat:** documented in NVIDIA's NIM docs; unverified whether the raw HF checkpoint exposes them outside the NIM API. |
 | VelvetVoice Small | `flow_gain` (recommended `0.8–1.2`; scales `flow_net.cond_embed.weight` at load — `VelvetVoice` defaults to `1.1`, while `VelvetTTS` / bench runner uses `1.0`), plus `generate_voice()` retrieval + emotion/gender/speed/pitch wrapper (see instructions table above). |
+| VoXtream3 | `speaking_rate` iterator (target `2–6` syllables/sec, sampled once per 80 ms Mimi frame so rate can shift mid-utterance); no emotion tags or acting directions — expression follows the reference clip. |
 
 ## No explicit control
 

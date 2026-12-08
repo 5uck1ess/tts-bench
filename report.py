@@ -497,6 +497,7 @@ MODEL_DISPLAY_NAMES = {
     "miotts_01b":    "MioTTS 0.1B",
     "miotts_06b":    "MioTTS 0.6B",
     "wavtts":        "WavTTS 0.67B",
+    "voxtream3":     "VoXtream3",
     "coqui":         "Coqui XTTS-v2",
     "vibevoice":     "VibeVoice Realtime 0.5B",
     "vibevoice_15b": "VibeVoice 1.5B",
@@ -660,6 +661,7 @@ MODEL_SIZE = {
     "miotts_01b":    "0.1B",   # Falcon-H1-Tiny-Multilingual-100M backbone
     "miotts_06b":    "0.6B",   # Qwen3-0.6B-Base backbone
     "wavtts":        "0.67B",  # WavTTS_Large DiT (1152x28), 673M from checkpoint
+    "voxtream3":     "573M (473M gen + 96M Mimi + 4.5M spk)",  # 472.70M generator + 96.15M Mimi + 4.51M ReDimNet2-B3 (~573.4M tensors)
     "mars5":         "1.2B",
     "dia":           "1.6B",
     "kokoro":        "82M",
@@ -829,6 +831,7 @@ MODEL_URL = {
     "dramabox":      "https://github.com/resemble-ai/DramaBox",
     "dots_tts":      _HF + "rednote-hilab/dots.tts-soar",
     "wavtts":        "https://github.com/cwx-worst-one/WavTTS",
+    "voxtream3":     _HF + "herimor/voxtream3",
 }
 
 # Whether a model supports zero-shot voice cloning at runtime.
@@ -944,6 +947,7 @@ MODEL_KIND = {
     "dramabox":      "cloning",   # 10s+ wav cloning; no-reference run = prompt-described voice
     "dots_tts":      "cloning",   # zero-shot cloning (+ ref transcript); no-reference run = bundled chris clip
     "wavtts":        "cloning",   # no preset voice — zero-shot clones from ref wav + sibling .txt
+    "voxtream3":     "cloning",   # no preset voice — pure zero-shot cloner; NO_PRESET_VOICE
 }
 
 
@@ -1061,6 +1065,7 @@ MODEL_RELEASE = {
     "dramabox":      "2026-04",
     "dots_tts":      "2026-06",
     "wavtts":        "2026-05",
+    "voxtream3":     "2026-12",  # HF repo created 2026-12-06
 }
 
 _MONTHS = ("", "Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -1156,7 +1161,7 @@ MODEL_SR = {
     "qwentts_fast": "24k", "sopro": "24k", "sopro_streaming": "24k",
     "audio8": "44.1k", "audio8_fast": "44.1k", "audio8_01b": "44.1k", "audio8_realistic": "44.1k", "sesame": "24k",
     "step_editx": "24k", "styletts2": "24k", "vibevoice_15b": "24k", "vibevoice_7b": "24k",
-    "voxcpm": "48k", "wavtts": "16k", "zipvoice": "24k", "zonos": "44.1k", "zonos2": "44.1k", "zonos3_mini": "44.1k",
+    "voxcpm": "48k", "wavtts": "16k", "voxtream3": "24k", "zipvoice": "24k", "zonos": "44.1k", "zonos2": "44.1k", "zonos3_mini": "44.1k",
 }
 
 # Explicit emotion/delivery control offered (tags / desc / knob / emo-ref / —);
@@ -1207,7 +1212,7 @@ MODEL_EXPRESSIVE = {
     "audio8": "—", "audio8_fast": "—", "audio8_01b": "—", "audio8_realistic": "—",
     "sesame": "—", "step_editx": "tags + desc",
     "styletts2": "knob", "vibevoice_15b": "—", "vibevoice_7b": "—", "voxcpm": "desc",
-    "wavtts": "—", "zipvoice": "—", "zonos": "emo-ref + knob", "zonos2": "knob", "zonos3_mini": "steer + 3 knobs",  # emotion/accent/voice-design steering + loudness/fmax/rate buckets
+    "wavtts": "—", "voxtream3": "knob", "zipvoice": "—", "zonos": "emo-ref + knob", "zonos2": "knob", "zonos3_mini": "steer + 3 knobs",  # emotion/accent/voice-design steering + loudness/fmax/rate buckets
 }
 
 # License string as shown in the README (the precise truth; the commercial-OK
@@ -1258,7 +1263,7 @@ MODEL_LICENSE = {
     # (commercial use permitted only under US$2M annual revenue).
     "audio8_01b": "Audio8 Community v1.0",
     "sesame": "Apache 2.0", "step_editx": "Apache 2.0", "styletts2": "MIT", "vibevoice_15b": "MIT",
-    "vibevoice_7b": "MIT", "voxcpm": "Apache 2.0", "wavtts": "MIT code / CC-BY-NC 4.0 weights",
+    "vibevoice_7b": "MIT", "voxcpm": "Apache 2.0", "wavtts": "MIT code / CC-BY-NC 4.0 weights", "voxtream3": "MIT + Apache 2.0 code / CC-BY-NC 4.0 weights",
     "zipvoice": "Apache 2.0", "zonos": "Apache 2.0", "zonos2": "Apache 2.0", "zonos3_mini": "Apache 2.0",
 }
 
@@ -1294,7 +1299,7 @@ MODEL_LANGS = {
     "audio8": "✓ (11)", "audio8_fast": "✓ (11)", "audio8_01b": "✓ (11)", "audio8_realistic": "✓ (23)",
     "sesame": "—", "step_editx": "—",
     "styletts2": "—", "vibevoice_15b": "—", "vibevoice_7b": "—", "voxcpm": "✓ (30)",
-    "wavtts": "✓ (zh+en)", "zipvoice": "✓ (zh+en)", "zonos": "✓", "zonos2": "—", "zonos3_mini": "✓",
+    "wavtts": "✓ (zh+en)", "voxtream3": "✓ (80)", "zipvoice": "✓ (zh+en)", "zonos": "✓", "zonos2": "—", "zonos3_mini": "✓",
 }
 
 # --- Registry-drift guard -------------------------------------------------
@@ -1390,7 +1395,7 @@ MODEL_CROSSLINGUAL = {
     "auk_base", "auk_flash",
     "coqui", "cosyvoice", "dots_tts", "f5tts", "higgs_v3", "indextts", "indextts25", "moss_tts",
     "ming", "ming_tiny", "moss_tts_v15", "omnivoice", "openvoice", "outetts", "qwentts", "qwentts_06b",
-    "qwentts_fast", "reverb", "tontaube", "zonos",
+    "qwentts_fast", "reverb", "tontaube", "voxtream3", "zonos",
 }
 
 

@@ -85,7 +85,7 @@ This is one listener's ranking, not a vote count. For crowd preference see the l
 
 ---
 
-## Models tracked (107)
+## Models tracked (108)
 
 #### Predefined voices
 
@@ -198,6 +198,7 @@ This is one listener's ranking, not a vote count. For crowd preference see the l
 | [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) | 2B | Apr 2026 | — | ✓ | ✓ (30) | **48k** | desc | Apache 2.0 |
 | [VoxMel 0.3B](https://huggingface.co/VoxDance-Lab/VoxMel-0.3B) | 441M (428M model + 13.5M Vocos) | Nov 2026 | — | ✓ | ✓ (zh+en) | 24k | — | Apache 2.0 |
 | [VoxMel 0.6B](https://huggingface.co/VoxDance-Lab/VoxMel-0.6B) | 704M (690M model + 13.5M Vocos) | Nov 2026 | — | ✓ | ✓ (zh+en) | 24k | — | Apache 2.0 |
+| [VoXtream3](https://huggingface.co/herimor/voxtream3) | 573M (473M gen + 96M Mimi + 4.5M spk) | Dec 2026 | — | ✓ | ✓ (80) | 24k | knob | MIT + Apache 2.0 code / CC-BY-NC 4.0 weights |
 | [WavTTS](https://github.com/cwx-worst-one/WavTTS) | 0.67B | May 2026 | — | ✓ | ✓ (zh+en) | **16k** | — | MIT code / CC-BY-NC 4.0 weights |
 | [ZipVoice](https://huggingface.co/k2-fsa/ZipVoice) | 123M | Jun 2025 | — | ✓ | ✓ (zh+en) | 24k | — | Apache 2.0 |
 | [Zonos v0.1](https://huggingface.co/Zyphra/Zonos-v0.1-transformer) | 1.6B | Feb 2025 | — | ✓ | ✓ | **44.1k** | emo-ref + knob | Apache 2.0 |
@@ -217,7 +218,7 @@ Full per-model gotchas + license details: **[docs/known-issues.md](docs/known-is
 
 ## Voice cloning
 
-**68 of the 107 tracked models can clone** a voice from a reference clip. Three reference formats supported (wav only / wav + transcript / HF-gated wav). Drop a reference into `reference/`, then `python bench.py --reference reference/myvoice.wav`.
+**69 of the 108 tracked models can clone** a voice from a reference clip. Three reference formats supported (wav only / wav + transcript / HF-gated wav). Drop a reference into `reference/`, then `python bench.py --reference reference/myvoice.wav`.
 
 Reference-format docs + the blind-vote cloning ranking (28 cloning models, human-preference A/B, frozen at 397 votes; the [live arena](https://5uck1ess-tts-arena.hf.space) board now has 2,094 cloning votes): **[docs/cloning.md](docs/cloning.md)**.
 

@@ -401,6 +401,14 @@ MODELS = [
     # cached_path-downloads from HF on first run. CUDA-only (NFE-50 DiT diffusion);
     # torchaudio.load is monkey-patched to soundfile so torchcodec stays dormant (f5tts trick).
     ("wavtts",      "wavtts",     "runners/wavtts_runner.py",     {"en"},        ["cuda"],  None,   True),
+    # VoXtream3 (herimor/voxtream3, MIT + Apache-2.0 code / CC-BY-NC-4.0 weights) — full-stream
+    # zero-shot multilingual cloner over 24 kHz Kyutai Mimi (32 codebooks) with decomposed IPA
+    # phonemes, hybrid AR+MoG head, and ReDimNet2-B3 speaker encoder (~573M full stack). PURE
+    # CLONING (wav-only, no transcript, no preset voice -> NO_PRESET_VOICE; default lens clones
+    # house chris_hemsworth_15s.wav). 80 languages; en->fr and en->es both measured 0.000 WER in
+    # Windows smoke -> langs={"en", "fr", "es"}. CUDA + CPU GGUF q8_0 (>1.5x RTFx on CPU -> not
+    # in GPU_CLASS).
+    ("voxtream3",   "voxtream",   "runners/voxtream3_runner.py", {"en", "fr", "es"}, ["cpu", "cuda"], None, True),
 ]
 
 
