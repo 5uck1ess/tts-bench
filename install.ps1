@@ -62,6 +62,82 @@ if (-not (Want "velvet")) { Write-Host "velvet: skipped (not in install filter)"
     Write-Host "velvet: already installed" -ForegroundColor Gray
 }
 
+Step "VoXtream3 (full-stream multilingual zero-shot cloner, 24kHz Mimi, CUDA + CPU GGUF)"
+if (-not (Want "voxtream")) { Write-Host "voxtream: skipped (not in install filter)" -ForegroundColor DarkGray
+} else {
+    $vtRedimnetCommit = "c5bbe0b76e37df698c403f8844e41304ceab6307"
+    $vtInstalled = (Test-Path "venvs\voxtream\Scripts\python.exe") `
+        -and (Test-Path "venvs\voxtream\espeak-ng\espeak-ng.exe") `
+        -and (Test-Path "venvs\voxtream\redimnet2\redimnet2\redimnet2.py") `
+        -and ((& git -C "venvs\voxtream\redimnet2" rev-parse HEAD 2>$null) -eq $vtRedimnetCommit) `
+        -and $(& "venvs\voxtream\Scripts\python.exe" -c "import importlib.metadata as m, voxtream, torch, torchaudio, llama_cpp, soundfile, espeakng_loader; assert m.version('voxtream') == '0.3.0' and torch.version.cuda" 2>$null; $LASTEXITCODE -eq 0)
+    if (-not $vtInstalled) {
+        # Python 3.12 required (renikud-onnx>=0.1.1 fails resolution on 3.11).
+        if (-not (Test-Path "venvs\voxtream\Scripts\python.exe")) { Invoke-Checked "uv venv voxtream" { uv venv venvs\voxtream --python 3.12 } }
+        # Prebuilt llama-cpp-python CPU wheel avoids Windows MinGW sdist compile failures;
+        # cu128 torch + torchaudio installed LAST (Blackwell sm_120).
+        Invoke-Checked "uv pip install voxtream" { uv pip install --python venvs\voxtream\Scripts\python.exe "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.38/llama_cpp_python-0.3.38-py3-none-win_amd64.whl" "voxtream==0.3.0" psutil }
+        Invoke-Checked "torch cu128 for voxtream" { uv pip install --python venvs\voxtream\Scripts\python.exe --reinstall-package torch --reinstall-package torchaudio torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cu128 }
+        if (-not (Test-Path "venvs\voxtream\redimnet2\.git")) {
+            if (Test-Path "venvs\voxtream\redimnet2") { Remove-Item -Recurse -Force "venvs\voxtream\redimnet2" }
+            Invoke-Checked "git clone redimnet2" { git clone -q https://github.com/PalabraAI/redimnet2 venvs\voxtream\redimnet2 }
+        }
+        if ((& git -C "venvs\voxtream\redimnet2" rev-parse HEAD 2>$null) -ne $vtRedimnetCommit) {
+            Invoke-Checked "git fetch redimnet2" { git -C venvs\voxtream\redimnet2 fetch -q origin }
+            Invoke-Checked "git checkout redimnet2" { git -C venvs\voxtream\redimnet2 checkout -q $vtRedimnetCommit }
+        }
+        if (-not (Test-Path "venvs\voxtream\espeak-ng\espeak-ng.exe")) {
+            # voxtream's English ESpeak phonemizer shells out to `espeak-ng --version` at import time.
+            # Admin-extract the official MSI into venvs\voxtream\espeak-ng (no system install, no UAC).
+            # Always fetch a fresh MSI and clean up on exit so a partial download never blocks retries.
+            $msi = Join-Path $env:TEMP "espeak-ng-1.52.0-voxtream.msi"
+            $stage = Join-Path $env:TEMP "espeak-ng-extract-voxtream"
+            try {
+                Remove-Item -Force $msi -ErrorAction SilentlyContinue
+                Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
+                try {
+                    Invoke-WebRequest "https://github.com/espeak-ng/espeak-ng/releases/download/1.52.0/espeak-ng.msi" -OutFile $msi -ErrorAction Stop
+                } catch {
+                    Write-Host "FAILED: download espeak-ng msi ($($_.Exception.Message))" -ForegroundColor Red
+                    throw
+                }
+                if (-not (Test-Path $msi)) {
+                    Write-Host "FAILED: espeak-ng msi missing after download" -ForegroundColor Red
+                    throw "espeak-ng msi missing after download"
+                }
+                $msiProc = Start-Process msiexec -ArgumentList "/a `"$msi`" /qn TARGETDIR=`"$stage`"" -Wait -PassThru
+                if ($null -eq $msiProc -or $msiProc.ExitCode -ne 0) {
+                    $code = if ($msiProc) { $msiProc.ExitCode } else { "unknown" }
+                    Write-Host "FAILED: extract espeak-ng msi (exit $code)" -ForegroundColor Red
+                    throw "extract espeak-ng msi failed (exit $code)"
+                }
+                $extracted = Join-Path $stage "eSpeak NG"
+                if (-not (Test-Path (Join-Path $extracted "espeak-ng.exe"))) {
+                    Write-Host "FAILED: portable espeak-ng extraction missing espeak-ng.exe" -ForegroundColor Red
+                    throw "portable espeak-ng extraction missing espeak-ng.exe"
+                }
+                if (Test-Path "venvs\voxtream\espeak-ng") { Remove-Item -Recurse -Force "venvs\voxtream\espeak-ng" }
+                Move-Item $extracted "venvs\voxtream\espeak-ng" -ErrorAction Stop
+            } finally {
+                Remove-Item -Force $msi -ErrorAction SilentlyContinue
+                Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
+            }
+        }
+        if (-not (Test-Path "venvs\voxtream\espeak-ng\espeak-ng.exe")) {
+            Write-Host "FAILED: venvs\voxtream\espeak-ng\espeak-ng.exe missing after install" -ForegroundColor Red
+            throw "voxtream portable espeak-ng missing"
+        }
+        if ((-not (Test-Path "venvs\voxtream\redimnet2\redimnet2\redimnet2.py")) -or ((& git -C "venvs\voxtream\redimnet2" rev-parse HEAD 2>$null) -ne $vtRedimnetCommit)) {
+            Write-Host "FAILED: venvs\voxtream\redimnet2 missing or not at commit $vtRedimnetCommit" -ForegroundColor Red
+            throw "voxtream redimnet2 pin check failed"
+        }
+        Invoke-Checked "verify voxtream install" { & "venvs\voxtream\Scripts\python.exe" -c "import importlib.metadata as m, voxtream, torch, torchaudio, llama_cpp, soundfile, espeakng_loader; assert m.version('voxtream') == '0.3.0' and torch.version.cuda" }
+        Write-Host "voxtream: ok (herimor/voxtream3 + Mimi + ReDimNet2 weights auto-download on first use)" -ForegroundColor Green
+    } else {
+        Write-Host "voxtream: already installed" -ForegroundColor Gray
+    }
+}
+
 Step "NeuTTS (Air + Nano share this venv)"
 if (-not (Want "neutts")) { Write-Host "neutts: skipped (not in install filter)" -ForegroundColor DarkGray
 } elseif (-not (Test-Path "venvs\neutts\Scripts\python.exe")) {

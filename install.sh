@@ -91,6 +91,46 @@ else
     echo "velvet: already installed"
 fi
 
+# --- VoXtream3 (full-stream multilingual zero-shot cloner, 24kHz Mimi, CUDA + CPU GGUF) ---
+echo; cyan "=== VoXtream3 (full-stream multilingual zero-shot cloner, 24kHz Mimi) ==="
+REDIMNET2_COMMIT="c5bbe0b76e37df698c403f8844e41304ceab6307"
+if ! want voxtream; then echo "voxtream: skipped (not in install filter)"
+elif ! { command -v espeak-ng >/dev/null 2>&1 || command -v espeak >/dev/null 2>&1; }; then
+    die "voxtream needs espeak-ng on PATH: apt install espeak-ng / brew install espeak-ng"
+elif ! { [ -x venvs/voxtream/bin/python ] && [ -f venvs/voxtream/redimnet2/redimnet2/redimnet2.py ] && [ "$(git -C venvs/voxtream/redimnet2 rev-parse HEAD 2>/dev/null)" = "$REDIMNET2_COMMIT" ] && venvs/voxtream/bin/python -c "import importlib.metadata as m, voxtream, torch, torchaudio, llama_cpp, soundfile, espeakng_loader; assert m.version('voxtream') == '0.3.0'" 2>/dev/null; }; then
+    # Python 3.12 required (renikud-onnx>=0.1.1 fails resolution on 3.11).
+    # Requires system espeak-ng (`apt install espeak-ng` on Debian/Ubuntu, `brew install espeak-ng` on macOS).
+    [ -x venvs/voxtream/bin/python ] || uv venv venvs/voxtream --python 3.12 || die "uv venv voxtream"
+    LLAMA_CPP_PKG="llama-cpp-python==0.3.38"
+    if [ "$(uname -s)" = "Linux" ] && [ "$(uname -m)" = "x86_64" ]; then
+        LLAMA_CPP_PKG="https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.38/llama_cpp_python-0.3.38-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
+    elif [ "$(uname -s)" = "Darwin" ] && [ "$(uname -m)" = "arm64" ]; then
+        LLAMA_CPP_PKG="https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.38/llama_cpp_python-0.3.38-py3-none-macosx_11_0_arm64.whl"
+    fi
+    # PyPI torch on Linux already ships CUDA + matching triton.
+    uv pip install --python venvs/voxtream/bin/python \
+        "$LLAMA_CPP_PKG" "voxtream==0.3.0" psutil \
+        || die "uv pip install voxtream"
+    if [ ! -d venvs/voxtream/redimnet2/.git ]; then
+        rm -rf venvs/voxtream/redimnet2
+        git clone -q https://github.com/PalabraAI/redimnet2 venvs/voxtream/redimnet2 \
+            || die "git clone redimnet2"
+    fi
+    if [ "$(git -C venvs/voxtream/redimnet2 rev-parse HEAD 2>/dev/null)" != "$REDIMNET2_COMMIT" ]; then
+        git -C venvs/voxtream/redimnet2 fetch -q origin || die "git fetch redimnet2"
+        git -C venvs/voxtream/redimnet2 checkout -q "$REDIMNET2_COMMIT" || die "git checkout redimnet2"
+    fi
+    [ -f venvs/voxtream/redimnet2/redimnet2/redimnet2.py ] || die "voxtream: redimnet2 missing"
+    [ "$(git -C venvs/voxtream/redimnet2 rev-parse HEAD 2>/dev/null)" = "$REDIMNET2_COMMIT" ] || die "voxtream: redimnet2 commit mismatch"
+    venvs/voxtream/bin/python -c "import importlib.metadata as m, voxtream, torch, torchaudio, llama_cpp, soundfile, espeakng_loader; assert m.version('voxtream') == '0.3.0'" \
+        || die "voxtream: import verify failed"
+    { command -v espeak-ng >/dev/null 2>&1 || command -v espeak >/dev/null 2>&1; } \
+        || die "voxtream needs espeak-ng on PATH"
+    green "voxtream: ok (herimor/voxtream3 + Mimi + ReDimNet2 weights auto-download on first use)"
+else
+    echo "voxtream: already installed"
+fi
+
 # --- NeuTTS (Air + Nano share this venv) ---
 echo; cyan "=== NeuTTS (Air + Nano share this venv) ==="
 if ! want neutts; then echo "neutts: skipped (not in install filter)"

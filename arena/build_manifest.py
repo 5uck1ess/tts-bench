@@ -33,6 +33,7 @@ NO_PRESET_VOICE = {
     "cosyvoice",  # pure zero-shot cloning, no model-native preset (mirrors publish.py)
     "miotts_01b", "miotts_06b",  # MioTTS: pure zero-shot cloner, cloning board only
     "wavtts",  # WavTTS: pure zero-shot cloner (ref wav + .txt), cloning board only
+    "voxtream3",  # VoXtream3: pure zero-shot cloner (wav only), cloning board only
     # Qwen3-TTS *Base* (both runtimes): reference-only, no model-native preset voice.
     # CustomVoice (qwentts_06b_custom) is the Qwen row with real preset timbres.
     "qwentts", "qwentts_06b", "qwentts_fast",
