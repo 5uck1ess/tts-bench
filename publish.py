@@ -23,6 +23,7 @@ import json
 import shutil
 import subprocess
 import sys
+from functools import cache
 from html import escape
 from pathlib import Path
 
@@ -37,7 +38,7 @@ from report import (
     STYLE, CONTROLS, SCRIPT, PROMPT_INFO, MODEL_SIZE, MODEL_KIND, MODEL_URL,
     MODEL_SR, MODEL_EXPRESSIVE, MODEL_LICENSE, MODEL_LANGS,
     _ds, _read_csv, _read_meta, _rig_summary, _sort_prompt_ids, build_report,
-    _build_context, _speed_table_html, _display_name, _release_label, _release_td, _size_td,
+    _build_context, _speed_table_html, _run_model_name, _display_name, _release_label, _release_td, _size_td,
     _is_multilingual, _is_commercial, _sr_hz, _is_crosslingual, MODEL_LANGS,
     HOUSE_REF_LABEL, display_ref,
 )
@@ -276,12 +277,9 @@ NAQ_SCORES_CSV = REPO / "scoring" / "naq_scores.csv"
 
 
 def _read_scores_csv():
-    """Index scoring/scores.csv as {(dir, wav): {metric: float|None}}.
-    Empty dict if the file is absent (Scores page then renders empty)."""
+    """Join the two independent score files by (directory, WAV filename)."""
     look = {}
-    if not SCORES_CSV.exists():
-        return look
-    for row in _plain_rows(SCORES_CSV):
+    for row in _plain_rows(SCORES_CSV) if SCORES_CSV.exists() else ():
         vals = {}
         for k in ("utmos", "wer", "sim"):
             v = row.get(k, "")
@@ -309,20 +307,36 @@ def _hosted_naq(mode="default"):
     return {s: sum(v) / len(v) for s, v in acc.items()}
 
 
-def _model_scores(model, prompt_ids, dirs, look):
-    """Mean of each metric over the canonical picked clip per prompt for one model.
-    Returns {'utmos','wer','sim','naq': float|None, 'n': int}. Blanks are skipped per
-    metric; n = number of prompts that had a picked clip present in scores.csv."""
-    acc = {"utmos": [], "wer": [], "sim": [], "naq": []}
-    health_flags = []                         # [(prompt_id, "gap"), ...] over picked clips
+NAQ_PROMPTS = ("1", "2", "3", "4")  # English, local default voice only
+
+
+def _model_scores(model, prompt_ids, dirs, look, *, check_naq=None):
+    """Aggregate the exact Listen picks. Count eligible WAVs before the score join."""
+    acc = {"utmos": [], "wer": [], "sim": []}
+    health_flags = []
+    sources = set()
+    if check_naq is None:
+        check_naq = dirs == LISTEN_DEFAULT_DIRS
+    naq_values, pending = [], []
+    unavailable = set(NAQ_PROMPTS) if check_naq else set()
     n = 0
     for pid in prompt_ids:
         picked = _pick_clip(dirs, model, pid)
+        eligible = check_naq and pid in NAQ_PROMPTS
         if not picked:
             continue
-        rel = picked[0]                       # "<dir>/<wav>"
+        rel = picked[0]
         dname, wav = rel.split("/", 1)
         row = look.get((dname, wav))
+        if row is not None or eligible:
+            sources.add(dname)
+        if eligible:
+            unavailable.discard(pid)
+            value = row.get("naq") if row else None
+            if value is not None and 0 <= value <= 100:
+                naq_values.append(value)
+            else:
+                pending.append(rel)
         if row is None:
             continue
         n += 1
@@ -333,6 +347,12 @@ def _model_scores(model, prompt_ids, dirs, look):
             if flag:
                 health_flags.append((pid, flag))
     out = {k: (sum(v) / len(v) if v else None) for k, v in acc.items()}
+    # Never let a partial mean participate in sorting or the chart.
+    out["naq"] = sum(naq_values) / len(naq_values) if naq_values and not pending else None
+    out["naq_count"] = len(naq_values)
+    out["pending"] = pending
+    out["unavailable"] = sorted(unavailable)
+    out["sources"] = sources
     out["health_flags"] = health_flags
     out["n"] = n
     return out
@@ -660,6 +680,17 @@ _LISTEN_SCRIPT = '''<script>
 </script>'''
 
 
+def _audio_name(model, sources):
+    """Use the picked WAV directories, including Linux fallbacks, for audio labels."""
+    if model != "pocket":
+        return _display_name(model)
+    names = {_run_model_name(model, WORKTREE / d, _read_meta(WORKTREE / d), "audio")
+             for d in sources}
+    if len(names) == 1:
+        return names.pop()
+    return "Pocket-TTS (mixed sources)" if names else "Pocket-TTS"
+
+
 def build_listen():
     """Build listen.html — one consolidated gallery: every model on every prompt,
     default voice + cloning, one clip per model sourced from the best rig."""
@@ -710,6 +741,10 @@ def build_listen():
     default_clips = _clips_for(LISTEN_DEFAULT_DIRS, default_models)
     cloning_clips = _cloning_clips(cloning_models)
 
+    @cache  # Only for this build. A later build may pick up replacement WAVs.
+    def _clip_name(model, directory):
+        return _audio_name(model, [directory])
+
     def _audio(src):
         return f'<audio controls preload="none" src="{escape(src)}"></audio>'
 
@@ -743,7 +778,7 @@ def build_listen():
                  '<th>Source</th><th>Audio</th></tr></thead><tbody>')
         for (m, (src, rig_short, dev)) in rows:
             b.append('<tr>'
-                     f'<td>{escape(_display_name(m))}{_issue_badge(m, mode)}</td>'
+                     f'<td>{escape(_clip_name(m, src.split("/", 1)[0]))}{_issue_badge(m, mode)}</td>'
                      f'<td class="muted">{escape(MODEL_SIZE.get(m, "—"))}</td>'
                      f'{_src_cell(rig_short, dev)}'
                      f'<td>{_audio(src)}</td></tr>')
@@ -770,7 +805,7 @@ def build_listen():
     bp.append('</div>')
 
     # ---- VIEW 2: by model (audition one model across prompts) ----
-    def _model_section(title, pid_clips, model, mode, accent=False, ref_src=None):
+    def _model_section(title, pid_clips, model, mode, group_name, accent=False, ref_src=None):
         if not pid_clips:
             return ""
         b = [f'<div class="subsection{" cloning" if accent else ""}">',
@@ -784,9 +819,12 @@ def build_listen():
             if pid not in pid_clips:
                 continue
             src, rig_short, dev = pid_clips[pid]
+            # Show the source version per clip when the group spans releases.
+            name = _clip_name(model, src.split("/", 1)[0])
+            detail = f' · {escape(name)}' if name != group_name else ""
             # Hidden model name so the shared text filter matches by-model rows.
             b.append(f'<tr><td>P{escape(pid)}<span hidden> {escape(model)} '
-                     f'{escape(_display_name(model))}</span></td>'
+                     f'{escape(name)}</span>{detail}</td>'
                      f'{_src_cell(rig_short, dev)}<td>{_audio(src)}</td></tr>')
         b.append('</tbody></table></div>')
         return "".join(b)
@@ -795,11 +833,14 @@ def build_listen():
     for m in _by_name(set(default_clips) | set(cloning_clips)):
         rel = _release_label(m)
         meta = escape(MODEL_SIZE.get(m, "—")) + (f' · {escape(rel)}' if rel else "")
-        bm.append(f'<details class="panel" id="m-{escape(m)}"><summary>{escape(_display_name(m))} '
+        sources = {clip[0].split("/", 1)[0] for group in (default_clips, cloning_clips)
+                   for clip in group.get(m, {}).values()}
+        group_name = _audio_name(m, sources)
+        bm.append(f'<details class="panel" id="m-{escape(m)}"><summary>{escape(group_name)} '
                   f'<span class="summary-meta">{meta}</span> '
                   f'{_badges(m)}{_issue_badge(m, "default")}{_issue_badge(m, "cloning")}</summary>')
-        bm.append(_model_section("Default voice", default_clips.get(m, {}), m, "default"))
-        bm.append(_model_section(f"Cloning — {HOUSE_REF_LABEL}", cloning_clips.get(m, {}), m, "cloning",
+        bm.append(_model_section("Default voice", default_clips.get(m, {}), m, "default", group_name))
+        bm.append(_model_section(f"Cloning — {HOUSE_REF_LABEL}", cloning_clips.get(m, {}), m, "cloning", group_name,
                                  accent=True, ref_src=cloning_ref))
         bm.append('</details>')
     bm.append('</div>')
@@ -963,11 +1004,12 @@ def build_speed_hub():
 
 
 _SCORES_GUIDE = (
-    '<div class="reading-guide">Objective scores over the same 5 prompts. '
+    '<div class="reading-guide">Objective scores over the available bench clips. '
     '<strong>NAQ</strong> (default voice) = how natural it sounds to people: the chance, '
     '0–100, that a listener picks this model over a typical bench model in a blind A/B. '
-    'It comes from a model trained on our arena votes, and on held-out blind votes it '
-    'agreed with listeners far more often than UTMOS; the model itself is not published; '
+    'Local NAQ covers English prompts 1–4. Pending shows scored / available clips. '
+    'Unavailable means no eligible WAV. Only complete averages are ranked. '
+    'The private model agreed with held-out blind arena votes more often than UTMOS. '
     '<strong>UTMOS</strong> = predicted naturalness, mostly how clean the audio is (higher better); '
     '<strong>WER</strong> = ASR word-error rate vs the intended text — a '
     '<em>failure-detector</em>, not a fine ranking (lower better); '
@@ -983,6 +1025,22 @@ _SCORES_GUIDE = (
     'prompt. Human votes are the preference ground truth; '
     'these objective metrics are backstops.</div>'
 )
+
+
+def _naq_cell(agg):
+    """Only a complete local average gets a numeric key for sorting and charts."""
+    count = agg["naq_count"]
+    total = count + len(agg["pending"])
+    note = f"{count}/{total} scored"
+    if agg["unavailable"]:
+        note += ". No WAV for prompts " + ", ".join(agg["unavailable"])
+    value = agg["naq"]
+    if value is None:
+        label = f"Pending ({count}/{total})" if total else "Unavailable"
+        return (f'<td class="num muted" data-metric="naq" title="{escape(note)}" '
+                f'data-sort="">{label}</td>')
+    return (f'<td class="num" data-metric="naq" title="{escape(note)}" '
+            f'data-sort="{value:.4f}">{value:.0f}</td>')
 
 
 def _health_cell(flags):
@@ -1020,12 +1078,20 @@ def _scores_table(models, dirs, look, columns, fallback_dirs=None, fallback_mode
         head += '<th class="num">Health</th>'
     body = []
     aggs = []
+    check_naq = any(k == "naq" for k, _, _ in columns)
+    prompt_ids = _all_prompt_ids(dirs)
     for m in sorted(models, key=lambda x: _display_name(x).lower()):
         eff_dirs = dirs
         if fallback_dirs and m in fallback_models:
             eff_dirs = tuple(dirs) + tuple(fallback_dirs)
-        agg = _model_scores(m, _all_prompt_ids(eff_dirs), eff_dirs, look)
-        if agg["n"] == 0:
+        ids = prompt_ids if eff_dirs == dirs else _all_prompt_ids(eff_dirs)
+        agg = _model_scores(m, ids, eff_dirs, look, check_naq=check_naq)
+        if agg["pending"]:
+            print(f"WARNING: {m} NAQ pending for {', '.join(agg['pending'])}", file=sys.stderr)
+        if agg["unavailable"]:
+            print(f"{m} NAQ unavailable (no WAV) for prompts {', '.join(agg['unavailable'])}",
+                  file=sys.stderr)
+        if agg["n"] == 0 and not check_naq:
             continue
         aggs.append((m, agg))
     rows = [(m, agg, "local") for m, agg in aggs]
@@ -1042,10 +1108,13 @@ def _scores_table(models, dirs, look, columns, fallback_dirs=None, fallback_mode
                      '<span class="src-tag">hosted</span></td>',
                      '<td class="muted" data-sort="">API</td>', '<td class="muted" data-sort="">—</td>']
         else:
-            cells = [f'<td>{escape(_display_name(m))}</td>',
+            cells = [f'<td>{escape(_audio_name(m, agg["sources"]))}</td>',
                      _size_td(m), _release_td(m)]
         for (k, _h, _up) in columns:
             v = agg.get(k)
+            if k == "naq" and src == "local":
+                cells.append(_naq_cell(agg))
+                continue
             if v is None:
                 cells.append(f'<td class="num muted" data-metric="{escape(k)}" '
                              'data-sort="">—</td>')
@@ -1054,7 +1123,10 @@ def _scores_table(models, dirs, look, columns, fallback_dirs=None, fallback_mode
                 cells.append(f'<td class="num" data-metric="{escape(k)}" '
                              f'data-sort="{v:.4f}">{shown}</td>')
         if show_health:
-            cells.append(_health_cell(agg.get("health_flags", [])))
+            if src == "local" and not agg["n"]:
+                cells.append('<td class="num muted" data-sort="">—</td>')
+            else:
+                cells.append(_health_cell(agg.get("health_flags", [])))
         body.append(f'<tr{cls}>' + "".join(cells) + '</tr>')
     if not body:
         return '<p class="mode-empty muted">No scored models yet.</p>'
@@ -1300,7 +1372,7 @@ def build_scores():
     default_chart = score_chart([("naq", "NAQ ↑"), ("utmos", "UTMOS ↑")]) if "<table" in default_tbl else ""
     cloning_chart = score_chart([("sim", "SIM ↑"), ("utmos", "UTMOS ↑")]) if "<table" in cloning_tbl else ""
     foot = (
-        '<div class="scores-foot">Scored over the 5 bench prompts (thin — WER is a '
+        '<div class="scores-foot">The prompt set is small (WER is a '
         'failure-detector, not a fine ranking). Checkpoints: UTMOS '
         '<code>utmos22_strong</code> (SpeechMOS), SIM canonical UniSpeech-SAT '
         '<code>wavlm_large_finetune</code>, WER Whisper-large-v3. Method follows '
