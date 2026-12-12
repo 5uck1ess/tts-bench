@@ -12,7 +12,25 @@ Open TTS models advertise speed numbers from cherry-picked hardware, often confu
 
 **A new Scores column has to beat UTMOS at predicting held-out arena votes**, with models held out of training. Agreement on the votes it was fit to doesn't count. That's why there is no prosody column: when the F0 features were tested against the arena votes on 2026-11-10, none of them cleared that bar. With this few prompts, UTMOS and SIM rank models usefully, but WER only flags failures (truncation, runaways, wrong language). It can't rank the clean models; a rough estimate is that separating a 0.04 WER gap would take about 40 prompts.
 
-NAQ is not computed during a run. It is scored offline over the saved wavs by a private model trained on the arena's blind votes, and only the per-clip scores are published (`scoring/naq_scores.csv`, default voice, English prompts 1–4). `naq` = the chance (0–100) that a listener prefers the clip over a typical bench clip. Models added after the last NAQ scoring pass show a blank until the next one.
+NAQ is not computed during a run. It is scored offline over the saved wavs by a private model trained on the arena's blind votes, and only the per-clip scores are published (`scoring/naq_scores.csv`, default voice, English prompts 1–4). `naq` = the chance (0–100) that a listener prefers the clip over a typical bench clip. The local Default board checks the exact Listen selection for each English prompt, keyed by directory and WAV filename. A selected clip without a valid NAQ score counts as **Pending**. The table shows the number scored out of the number available, and the build warns with the missing filenames. A pending row has no NAQ mean, sort value or chart bar.
+
+A prompt with no selected WAV is **unavailable** and does not enter the denominator. For example, if prompt 3 failed synthesis, scores for prompts 1, 2 and 4 give complete coverage of 3/3. The build lists unavailable prompts separately. Hover over the NAQ cell for coverage details. This check excludes cloning, other languages, alternative renders and hosted takes.
+
+## Pocket-TTS version labels
+
+Record the release used for each artifact in the run's `meta.json`. For example, a Linux timing refresh that retained earlier WAVs has this entry.
+
+```json
+{
+  "model_versions": {
+    "pocket": {"speed": "4.0.0", "audio": "3.1.0"}
+  }
+}
+```
+
+Update the corresponding field whenever replacing timings or clips. Keep the other field if those artifacts are unchanged. Speed tables, charts and winners read `speed`. Samples, Listen and Scores read `audio` from the selected source. Use `null` for an explicitly unknown version.
+
+For historical runs without a field, `report.py` matches the canonical directory and the corresponding Pocket data at Pages commit `aa7ec98`. Speed uses a fingerprint of the parsed Pocket measurements. Audio uses a separate fingerprint of the Pocket WAV filenames and bytes. An unrecognized artifact displays simply as **Pocket-TTS**. The installed package and the directory's capture date cannot identify a model within a merged run.
 
 ## Speed is per-rig; samples are single-source
 

@@ -22,6 +22,7 @@ Usage:
 
 import argparse
 import csv
+import hashlib
 import json
 import re
 import sys
@@ -595,6 +596,51 @@ MODEL_DISPLAY_NAMES = {
 def _display_name(model):
     """Return display name for a model venv key; falls back to raw key."""
     return MODEL_DISPLAY_NAMES.get(model, model)
+
+
+# The canonical directories at aa7ec98 predate model_versions. Match only
+# the exact Pocket measurements or audio documented in docs/known-issues.md.
+# Each pair is (SHA-256 prefix, version), speed first, then audio.
+_POCKET_HISTORY = {
+    "mac-default":        (("696fec825643c97f3b6c9185", "2.1.0"), None),
+    "mac-cloning":        (("489bc698110ac2f5d1cfb8d3", "2.1.0"), None),
+    "windows-default":    (("17f6a118b34ed6fe7b0ca90e", "4.0.0"), ("9fd8661b98ba7e524a0614d0", "4.0.0")),
+    "windows-cloning":    (("a046f166e760e812be2a546b", "4.0.0"), ("651b86a1827bb16fc7c3ab74", "4.0.0")),
+    "windows-es-default": (("6365dc2078c7fb04db7243dd", "4.0.0"), ("8c721d2fa7dfbabb41710431", "4.0.0")),
+    "windows-es-cloning": (("8da218a43a5e7078ba143500", "4.0.0"), ("085a8bfa38ac2a98242d2409", "4.0.0")),
+    "linux-default":      (("b02ba423f03bb8441685e6e5", "4.0.0"), ("2a8f94145b70f2d85068171a", "3.1.0")),
+    "linux-cloning":      (("257d6cc5680e2fd6c123e394", "4.0.0"), ("8a94e902384dafe46280c173", "3.1.0")),
+}
+
+
+def _pocket_fingerprint(run_dir, kind, rows=None):
+    digest = hashlib.sha256()
+    if kind == "speed":
+        # Ignore unrelated models, CSV line endings and row ordering.
+        keys = ("prompt_id", "device", "run_index", "is_cold", "ok", "ttfa_ms",
+                "gen_s", "audio_s", "peak_mem_mb", "peak_vram_mb")
+        data = [tuple(r.get(k) for k in keys) for r in rows if r["model"] == "pocket"]
+        digest.update(json.dumps(sorted(data, key=lambda row: row[:3])).encode())
+    else:
+        for wav in sorted(run_dir.glob("pocket_*_p*.wav")):
+            if re.fullmatch(r"pocket_[a-z0-9]+_p\d+\.wav", wav.name):
+                digest.update(wav.name.encode())
+                digest.update(wav.read_bytes())
+    return digest.hexdigest()[:24]
+
+
+def _run_model_name(model, run_dir, meta, kind, rows=None):
+    """Resolve Pocket speed and audio independently of the current catalog."""
+    if model != "pocket":
+        return _display_name(model)
+    versions = (meta or {}).get("model_versions", {}).get(model, {})
+    version = versions.get(kind)
+    if kind not in versions and run_dir.name in _POCKET_HISTORY:
+        speed, audio = _POCKET_HISTORY[run_dir.name]
+        legacy = speed if kind == "speed" else audio
+        if legacy and _pocket_fingerprint(run_dir, kind, rows) == legacy[0]:
+            version = legacy[1]
+    return f"Pocket-TTS v{version.removeprefix('v')}" if version else "Pocket-TTS"
 
 
 MODEL_SIZE = {
@@ -1596,6 +1642,7 @@ def _build_context(rows, run_dir, meta):
         },
         "prompts_seen": prompts_seen,
         "models_seen": models_seen,
+        "speed_names": {m: _run_model_name(m, run_dir, meta, "speed", rows) for m in models_seen},
         "devices_seen": devices_seen,
         "runs_per_cell": runs_per_cell,
         "meta": meta,
@@ -1738,6 +1785,7 @@ def _speed_table_html(ctx):
     )
     for (model, dev) in keys_sorted:
         a = ctx["per_model"][(model, dev)]
+        name = escape(ctx["speed_names"][model])
         row_id = f"speed-{model}-{dev}".lower().replace("/", "-")
         dev_class = f"dev-{dev}"
         n_ok = a["n_ok"]; n_total = a["n_total"]
@@ -1752,7 +1800,7 @@ def _speed_table_html(ctx):
             )
             err = (err_row.get("error") if err_row else "") or "no successful run"
             out.append(f'<tr id="{escape(row_id)}">'
-                       f'<td>{escape(_display_name(model))}</td>'
+                       f'<td>{name}</td>'
                        f'<td class="{dev_class}">{escape(dev)}</td>'
                        f'<td colspan="{len(cols)-2}" class="fail">{escape(_humanize_error(err))}</td>'
                        '</tr>')
@@ -1760,8 +1808,8 @@ def _speed_table_html(ctx):
         out.append(f'<tr id="{escape(row_id)}">')
         # data-name / data-metric feed the speed hub's bar chart (publish.SCORE_CHART_SCRIPT);
         # the device goes in the name because a model can have a cpu and a cuda row.
-        out.append(f'<td data-name="{escape(_display_name(model))} · {escape(dev)}">'
-                   f'{escape(_display_name(model))}{partial_tag}</td>'
+        out.append(f'<td data-name="{name} · {escape(dev)}">'
+                   f'{name}{partial_tag}</td>'
                    f'<td class="{dev_class}">{escape(dev)}</td>')
         out.append(f'<td class="num"{_ds(a["ttfa_cold"])}>{_fmt_ttfa(a["ttfa_cold"])}</td>')
         out.append(f'<td class="num" data-metric="ttfa"{_ds(a["ttfa_warm"])}>'
@@ -1809,7 +1857,7 @@ def _render_speed(ctx):
         if not entry:
             return f'<p>{label}: <span class="muted">no data</span></p>'
         model, dev, rtf, ttfa = entry
-        return (f'<p>{label}: <strong>{escape(_display_name(model))}</strong> ({escape(dev)}) — '
+        return (f'<p>{label}: <strong>{escape(ctx["speed_names"][model])}</strong> ({escape(dev)}) — '
                 f'{_fmt_rtf(rtf)} warm RTFx, {_fmt_ttfa(ttfa)} warm TTFA</p>')
     if has_ref:
         # Cloning-only run; collapse to single line
@@ -1834,6 +1882,7 @@ def _render_speed(ctx):
 def _render_samples(ctx):
     """Render samples.html — by-prompt gallery, successful rows only, ordered by warm TTFA."""
     meta = ctx["meta"]
+    names = {m: _run_model_name(m, ctx["run_dir"], meta, "audio") for m in ctx["models_seen"]}
     prompts = ctx["prompts_seen"]
     out = ['<!doctype html>',
            '<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
@@ -1910,7 +1959,7 @@ def _render_samples(ctx):
             )
             out.append(f'<tr id="{escape(row_id)}">')
             out.append(f'<td class="num" data-sort="{rank}">{rank}</td>')
-            out.append(f'<td>{escape(_display_name(it["model"]))}</td>')
+            out.append(f'<td>{escape(names[it["model"]])}</td>')
             out.append(f'<td class="{dev_class}">{escape(it["device"])}</td>')
             out.append(f'<td class="num pill"{_ds(it["ttfa_warm"])}>{_fmt_ttfa(it["ttfa_warm"])}</td>')
             out.append(f'<td>{audio_html}</td>')
