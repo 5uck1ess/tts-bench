@@ -1,12 +1,12 @@
 """API keys for the hosted collector.
 
-Source of truth is 1Password (item "TTS API Keys"). Each new `op` process asks Tym to approve,
-so the first run fetches every field once and caches it DPAPI-encrypted to his Windows account
+Source of truth is a 1Password item named by TTS_BENCH_OP_ITEM (an item name, or an
+`op://<vault>/<item>` reference); TTS_BENCH_OP_VAULT and TTS_BENCH_OP_ACCOUNT are optional and are
+passed to `op` only when set. Each new `op` process may ask for approval, so the first run fetches
+every field once and caches it DPAPI-encrypted to the Windows account
 (%LOCALAPPDATA%/tts-bench/hosted_keys.dpapi, 12 h TTL). Later runs read the cache and never touch
 1Password. Keys are never printed, logged or written in plaintext; sidecars carry an 8-char
 sha256 fingerprint at most. `--refresh-keys` (or deleting the file) forces a new fetch.
-
-Tym has two 1Password accounts on the Windows box, so every `op` call needs --account.
 """
 
 import ctypes
@@ -18,13 +18,11 @@ import subprocess
 import time
 from pathlib import Path
 
-OP_ACCOUNT = "my.1password.com"
-OP_ITEM = "TTS API Keys"
-OP_VAULT = "Home"
+ENV_ITEM, ENV_VAULT, ENV_ACCOUNT = "TTS_BENCH_OP_ITEM", "TTS_BENCH_OP_VAULT", "TTS_BENCH_OP_ACCOUNT"
 CACHE = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "tts-bench" / "hosted_keys.dpapi"
 TTL_S = 12 * 3600
 
-# provider slug -> field label in the item, where Tym's label differs from the slug.
+# provider slug -> field label in the item, where the label differs from the slug.
 FIELD = {"soniox": "sonioux", "openrouter": "minimaxOPENROUTER", "boson": "higgs"}
 
 _cache = None
@@ -47,11 +45,36 @@ def _dpapi(data, protect):
         ctypes.windll.kernel32.LocalFree(dst.pbData)
 
 
+def _op_location(env=None):
+    """(item, vault, account) from the environment; vault and account are "" when unset."""
+    env = os.environ if env is None else env
+    item = env.get(ENV_ITEM, "").strip()
+    vault = env.get(ENV_VAULT, "").strip()
+    account = env.get(ENV_ACCOUNT, "").strip()
+    if not item:
+        raise SystemExit(
+            f"set {ENV_ITEM} to the 1Password item that holds the hosted API keys (its name, or "
+            f"op://<vault>/<item>); optionally {ENV_VAULT} and {ENV_ACCOUNT}")
+    if item.startswith("op://"):
+        parts = item[len("op://"):].split("/")
+        if len(parts) != 2 or not all(p.strip() for p in parts):
+            raise SystemExit(f"{ENV_ITEM} must be an item name or op://<vault>/<item>")
+        vault, item = parts[0].strip(), parts[1].strip()
+    return item, vault, account
+
+
+def _op_cmd(env=None):
+    item, vault, account = _op_location(env)
+    cmd = ["op", "item", "get", item, "--format", "json"]
+    if vault:
+        cmd += ["--vault", vault]
+    if account:
+        cmd += ["--account", account]
+    return cmd
+
+
 def _fetch_op():
-    out = subprocess.run(
-        ["op", "item", "get", OP_ITEM, "--vault", OP_VAULT, "--account", OP_ACCOUNT,
-         "--format", "json"],
-        capture_output=True, text=True, check=False)
+    out = subprocess.run(_op_cmd(), capture_output=True, text=True, check=False)
     if out.returncode != 0:
         raise SystemExit(f"op item get failed: {out.stderr.strip()[:300]}")
     fields = json.loads(out.stdout)["fields"]
@@ -93,7 +116,7 @@ def get(provider, stale_ok=False):
     label = FIELD.get(provider, provider)
     key = _load(stale_ok=stale_ok).get(label)
     if not key:
-        raise MissingKey(f"no '{label}' field in 1Password item '{OP_ITEM}'")
+        raise MissingKey(f"no '{label}' field in the 1Password item named by {ENV_ITEM}")
     return key.strip()
 
 
