@@ -2007,14 +2007,14 @@ BENCH_CSV_COLUMNS = {"prompt_id", "model", "device", "ok"}
 
 def _is_bench_csv(csv_path) -> bool:
     """False for a missing CSV or one whose readable header lacks bench.py's columns (an older
-    scripts/spanish_longform.py run wrote such a results.csv). A CSV that exists but cannot be decoded counts as a
+    scripts/spanish_longform.py run wrote such a results.csv). A CSV that exists but cannot be opened or decoded counts as a
     bench CSV, so the per-run handlers still see it and warn, as they did before this check."""
     try:
         with open(csv_path, newline="", encoding="utf-8") as f:
             header = next(csv.reader(f), [])
-    except OSError:
+    except FileNotFoundError:
         return False
-    except (UnicodeError, csv.Error):
+    except (OSError, UnicodeError, csv.Error):  # unreadable (permissions, bad encoding): let the handlers warn
         return True
     return BENCH_CSV_COLUMNS.issubset(header)
 

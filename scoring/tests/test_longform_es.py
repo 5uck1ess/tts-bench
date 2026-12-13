@@ -159,6 +159,7 @@ def test_startup_rejection_and_reply_timeout_become_failure_rows(stub, tmp_path)
 def test_failed_model_keeps_completed_models_in_manifest(stub, tmp_path, monkeypatch):
     plans = {"good": stub("ok"), "bad": stub("reject")}
     monkeypatch.setattr(spanish_longform, "runner_argv", lambda m, v: plans[m])
+    monkeypatch.setattr(spanish_longform, "check_argv_voice", lambda m, v, a: None)
     monkeypatch.setattr(spanish_longform, "MODELS", {m: (None, None, [], None, "builtin", None) for m in plans})
     spanish_longform.main(["--models", "good,bad", "--passages", "pd_galdos", "--out", str(tmp_path / "o")])
     rows = list(csv.DictReader(open(tmp_path / "o" / spanish_longform.MANIFEST, encoding="utf-8")))
@@ -170,6 +171,7 @@ def test_failed_model_keeps_completed_models_in_manifest(stub, tmp_path, monkeyp
 def test_relative_out_is_resolved_for_the_runner(stub, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(spanish_longform, "runner_argv", lambda m, v: stub("ok"))
+    monkeypatch.setattr(spanish_longform, "check_argv_voice", lambda m, v, a: None)
     monkeypatch.setattr(spanish_longform, "MODELS", {"good": (None, None, [], None, "builtin", None)})
     spanish_longform.main(["--models", "good", "--passages", "pd_galdos", "--out", "rel/out"])
     rows = list(csv.DictReader(open(tmp_path / "rel" / "out" / spanish_longform.MANIFEST, encoding="utf-8")))
@@ -520,3 +522,65 @@ def test_wer_failure_keeps_the_health_flag(stub, tmp_path):
     row = list(csv.DictReader(open(path, encoding="utf-8")))[0]
     assert row["wer"] == "" and row["health_flags"] == "silent" and "wer" in row["error"]
     assert "| m | builtin | 1 | 1 | n/a | 1 |" in spanish_longform.render_table(path)
+
+
+# ---------------------------------------------------------------- round-5 review fixes
+
+def test_permission_denied_canonical_csv_still_warns_in_publish(tmp_path, monkeypatch, capsys):
+    publish = importlib.import_module("publish")
+    d = tmp_path / "mac-default"
+    d.mkdir()
+    (d / "results.csv").write_text("prompt_id,model\n", encoding="utf-8")
+    real_open, real_path_open = open, Path.open
+
+    def deny(path, *a, **k):
+        if str(path).endswith("results.csv"):
+            raise PermissionError(13, "denied")
+        return real_open(path, *a, **k)
+
+    def deny_path(self, *a, **k):
+        if self.name == "results.csv":
+            raise PermissionError(13, "denied")
+        return real_path_open(self, *a, **k)
+    monkeypatch.setattr("builtins.open", deny)
+    monkeypatch.setattr(Path, "open", deny_path)
+    monkeypatch.setattr(publish, "WORKTREE", tmp_path)
+    assert report._is_bench_csv(d / "results.csv") is True
+    assert publish._ok_models("mac-default") == set()
+    assert "WARNING: failed to read" in capsys.readouterr().err
+    assert report._is_bench_csv(d / "missing.csv") is False
+
+
+def test_interrupted_score_keeps_the_saved_metrics(stub, tmp_path):
+    path = _one_row(stub, tmp_path)
+    spanish_longform.score(path, wer=_Wer(["Uno."]), health=_Health())
+    before = list(csv.DictReader(open(path, encoding="utf-8")))[0]
+
+    class Ctrl:
+        def transcribe(self, wav, lang):
+            raise KeyboardInterrupt
+    with pytest.raises(KeyboardInterrupt):
+        spanish_longform.score(path, wer=Ctrl(), health=_Health())
+    after = list(csv.DictReader(open(path, encoding="utf-8")))[0]
+    assert after == before and after["wer"] == "0.0000"
+
+
+def test_argv_without_language_es_is_rejected():
+    argv = spanish_longform.runner_argv("paradee", "builtin")
+    spanish_longform.check_argv_voice("paradee", "builtin", argv)
+    bare = [argv[0], "runners/paradee_runner.py", "--stdin", "--device", "cpu"]
+    with pytest.raises(SystemExit):
+        spanish_longform.check_argv_voice("paradee", "builtin", bare)
+
+
+def test_partial_model_is_listed_last_and_marked(tmp_path):
+    def row(m, seq, wer):
+        return {"model": m, "voice": "v", "passage_id": "p", "chunk_seq": seq, "ok": True, "audio_s": "1.0",
+                "gen_s": "1.0", "edits": 0, "ref_words": 10, "wer": wer, "health_flags": ""}
+    rows = [row("full", 0, "0.5"), row("full", 1, "0.5"), row("part", 0, "0.0")]
+    rows[0]["edits"] = rows[1]["edits"] = 5
+    path = tmp_path / "es_longform.csv"
+    spanish_longform.write_rows(path, rows)
+    lines = spanish_longform.render_table(path).splitlines()[2:]
+    assert lines[0].startswith("| full |") and lines[1].startswith("| part |")
+    assert "1/2 chunks, not comparable" in lines[1]

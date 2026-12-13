@@ -181,6 +181,8 @@ def check_argv_voice(model, voice, argv):
     for other in ("--reference", "--speaker"):
         if other != flag and _values(tail, other):
             raise SystemExit(f"{model}: {voice!r} is recorded but the runner argv selects a {other[2:]}")
+    if _values(tail, "--language") != ["es"]:  # a runner that defaults to English would record English as Spanish
+        raise SystemExit(f"{model}: the runner argv must apply --language es, got {_values(tail, '--language') or 'none'}")
     if "--variant" in fixed:
         want = fixed[fixed.index("--variant") + 1]
         if _values(tail, "--variant") != [want]:
@@ -346,28 +348,39 @@ def score(csv_path, wer=None, health=None):
                     r.update(hyp="", edits="", ref_words="", wer="", health_flags="",
                              error=f"score: {type(e).__name__}: {e}"[:300])
                     continue
+                saved = {k: r[k] for k in ("hyp", "edits", "ref_words", "wer", "health_flags", "error")}
                 r.update(hyp="", edits="", ref_words="", wer="", health_flags="", error="")
-                if dur > MAX_AUDIO_S:  # Whisper sees only the first 30 s: never score a longer take as complete
-                    notes.append(f"audio {dur:.1f}s over {MAX_AUDIO_S:.0f}s, WER left unscored")
-                else:
-                    try:
-                        ref = normalize_intl(join_letter_runs(
-                            Path(r["wav"]).with_suffix(".txt").read_text(encoding="utf-8")))
-                        hyp = wer.transcribe(r["wav"], "es")
-                        m = jiwer.process_words(ref, normalize_intl(join_letter_runs(spell_digits(hyp))))
-                        edits = m.substitutions + m.deletions + m.insertions
-                        r.update(hyp=hyp, edits=edits, ref_words=len(ref.split()),
-                                 wer=f"{edits / max(1, len(ref.split())):.4f}")
-                    except Exception as e:  # a WER failure must not cost the Health result, and vice versa
-                        notes.append(f"wer: {type(e).__name__}: {e}")
                 try:
-                    r["health_flags"] = health.score(r["wav"])
-                except Exception as e:
-                    notes.append(f"health: {type(e).__name__}: {e}")
+                    _score_row(r, dur, wer, health, notes)
+                except BaseException:  # Ctrl-C mid-row: keep the scores this row already had
+                    r.update(saved)
+                    raise
                 if notes:
                     r["error"] = ("score: " + "; ".join(notes))[:300]
         finally:
             write_rows(csv_path, rows)
+
+
+def _score_row(r, dur, wer, health, notes):
+    """Fill WER and Health for one row; each scorer's failure is noted without costing the other's result."""
+    from scoring.wer import normalize_intl
+    import jiwer
+    if dur > MAX_AUDIO_S:  # Whisper sees only the first 30 s: never score a longer take as complete
+        notes.append(f"audio {dur:.1f}s over {MAX_AUDIO_S:.0f}s, WER left unscored")
+    else:
+        try:
+            ref = normalize_intl(join_letter_runs(Path(r["wav"]).with_suffix(".txt").read_text(encoding="utf-8")))
+            hyp = wer.transcribe(r["wav"], "es")
+            m = jiwer.process_words(ref, normalize_intl(join_letter_runs(spell_digits(hyp))))
+            edits = m.substitutions + m.deletions + m.insertions
+            r.update(hyp=hyp, edits=edits, ref_words=len(ref.split()),
+                     wer=f"{edits / max(1, len(ref.split())):.4f}")
+        except Exception as e:
+            notes.append(f"wer: {type(e).__name__}: {e}")
+    try:
+        r["health_flags"] = health.score(r["wav"])
+    except Exception as e:
+        notes.append(f"health: {type(e).__name__}: {e}")
 
 
 def render_table(csv_path):
@@ -377,7 +390,7 @@ def render_table(csv_path):
         if "stage" in r and r["stage"] != "2":
             continue
         a = agg.setdefault((r["model"], r["voice"]), {"e": 0, "w": 0, "flag": 0, "audio": 0.0, "gen": 0.0,
-                                                      "chunks": 0, "failed": 0})
+                                                      "chunks": 0, "failed": 0, "scored": 0})
         a["chunks"] += 1
         if r["ok"] != "True":
             a["failed"] += 1
@@ -388,16 +401,24 @@ def render_table(csv_path):
         if r.get("wer", "") == "":
             a["failed"] += 1  # synthesized but could not be scored: kept out of WER only
             continue
+        a["scored"] += 1
         a["e"] += int(r["edits"])
         a["w"] += int(r["ref_words"])
     lines = ["| model | voice | chunks | failed | WER | Health-flagged chunks | audio (s) | RTFx |",
              "|---|---|---:|---:|---:|---:|---:|---:|"]
 
+    full = max((a["scored"] for a in agg.values()), default=0)
+
+    def partial(a):  # scored on fewer chunks than the text has: its WER covers different text, so it is not ranked
+        return 0 < a["scored"] < full
+
     def key(kv):
         a = kv[1]
-        return (a["e"] / a["w"] if a["w"] else 9, -(a["audio"] / a["gen"] if a["gen"] else 0))
+        return (partial(a), a["e"] / a["w"] if a["w"] else 9, -(a["audio"] / a["gen"] if a["gen"] else 0))
     for (m, v), a in sorted(agg.items(), key=key):
         wer = f"{a['e'] / a['w']:.4f}" if a["w"] else "n/a"
+        if partial(a):
+            wer += f" ({a['scored']}/{full} chunks, not comparable)"
         rtfx = f"{a['audio'] / a['gen']:.2f}" if a["gen"] else "n/a"
         lines.append(f"| {m} | {v} | {a['chunks']} | {a['failed']} | {wer} | {a['flag']} | {a['audio']:.1f} | {rtfx} |")
     return "\n".join(lines) + "\n"

@@ -66,14 +66,18 @@ Measured 2026-11-22 with `scripts/spanish_longform.py` on all seven models, then
 | model | voice | chunks | failed | WER | Health-flagged chunks | audio (s) | RTFx |
 |---|---|---:|---:|---:|---:|---:|---:|
 | qwentts_06b_custom | aiden | 19 | 0 | 0.0275 | 0 | 262.1 | 0.50 |
-| zonos3_mini | builtin | 14 | 2 | 0.0307 | 0 | 130.6 | 0.20 |
 | kokoro_mlx | em_alex | 19 | 0 | 0.0344 | 0 | 191.0 | 43.51 |
 | paradee | builtin | 19 | 0 | 0.0413 | 0 | 196.2 | 62.84 |
 | lfm3_audio | male | 19 | 0 | 0.0448 | 0 | 191.7 | 0.06 |
 | supertonic | M4 | 19 | 0 | 0.0740 | 0 | 227.2 | 6.16 |
 | reverb | builtin | 19 | 0 | 0.0757 | 0 | 189.1 | 4.85 |
+| zonos3_mini | builtin | 14 | 2 | 0.0307 (12/19 chunks, not comparable) | 0 | 130.6 | 0.20 |
 
 Read the WER column with these notes:
+
+- **`zonos3_mini` is listed last and not ranked.** It scored 12 of 19 chunks, so its 0.0307 leaves out the rest of
+  `pd_cervantes` and all of `pd_cadiz`, including the chunk that costs `reverb` and `supertonic` 22 edits each.
+  `render_table` places any model with fewer scored chunks than the longest run below the ranked rows.
 
 - **One chunk accounts for half of the `reverb` and `supertonic` totals.** This is `pd_cadiz` chunk 1.
   - For both models Whisper returned only "Artículo 4º", the last two words of a 24-word chunk. That costs 22 edits.
@@ -96,6 +100,13 @@ Read the WER column with these notes:
   from "drops or garbles some". Naturalness is not measured here. UTMOS was computed during this work but is
   left out on purpose, because it is English-trained and marks non-English speech down (see `docs/tasks.md`).
 - **Preset voices only.** No cloning lens.
+- **macOS and Linux only.** The collector uses `os.set_blocking` and `select()` on a pipe, neither of which works
+  on Windows (15 of the tests in `scoring/tests` fail there with `AttributeError`). CI runs on Linux only.
+- **Reference texts keep their old spelling** ("fué", "véis", "récia", "subia", "qué sobre"), and
+  `normalize_intl` does not strip accents. Whisper writes the modern forms, so every model loses a few edits on
+  those words. The Galdós passage also reads "firme de andadur" where the novel has "andadura", frozen as-is from
+  the source page. Changing the reference would change every Galdós score, so it is left until the rows are
+  re-scored.
 
 ## What failed or degraded on macOS ARM
 
