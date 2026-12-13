@@ -201,7 +201,9 @@ gates, nonce and Turnstile as the local pools. Pairs are drawn only within a poo
 - `scripts/collect_hosted.py` → a provider-adapter layout: one small `synth()` per provider returning
   `(audio, request_logged, headers, ttfa, total)`, sharing `save()` / the sidecar / the CLI. Add `--stream`
   for TTFA and `--runs`.
-- `scripts/hosted/keys.py` → API keys come from 1Password, cached DPAPI-encrypted (12 h for interactive runs; the unattended speed sampler accepts any age), and are
+- `scripts/hosted/keys.py` → API keys come from a 1Password item named by `TTS_BENCH_OP_ITEM` (the item
+  name, or `op://<vault>/<item>`; `TTS_BENCH_OP_VAULT` and `TTS_BENCH_OP_ACCOUNT` are optional and are passed
+  to `op` only when set), cached DPAPI-encrypted (12 h for interactive runs; the unattended speed sampler accepts any age), and are
   never printed or written in plaintext. Sidecars carry an 8-char fingerprint at most. Never ask for a
   key in chat. (`scripts/run_hosted.ps1` is the older Fish-only DPAPI path.)
 - `hosted/<model>/<lens>/p<N>_t<take>.wav` (+ `.json`). Results go to a separate `results_hosted/` CSV
