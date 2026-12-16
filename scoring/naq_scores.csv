@@ -658,3 +658,7 @@ windows-default,velvet_small_cuda_p1.wav,velvet_small,1,60.3
 windows-default,velvet_small_cuda_p2.wav,velvet_small,2,68.8
 windows-default,velvet_small_cuda_p3.wav,velvet_small,3,55.6
 windows-default,velvet_small_cuda_p4.wav,velvet_small,4,60.6
+windows-default,chotu_cpu_p1.wav,chotu,1,72.4
+windows-default,chotu_cpu_p2.wav,chotu,2,49.0
+windows-default,chotu_cpu_p3.wav,chotu,3,32.3
+windows-default,chotu_cpu_p4.wav,chotu,4,48.4
