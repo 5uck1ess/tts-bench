@@ -211,6 +211,26 @@
           "url": "https://5uck1ess.github.io/tts-bench/windows-default/chatterbox_turbo_cuda_p4.wav"
         },
         {
+          "model": "chotu",
+          "prompt": 1,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-default/chotu_cpu_p1.wav"
+        },
+        {
+          "model": "chotu",
+          "prompt": 2,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-default/chotu_cpu_p2.wav"
+        },
+        {
+          "model": "chotu",
+          "prompt": 3,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-default/chotu_cpu_p3.wav"
+        },
+        {
+          "model": "chotu",
+          "prompt": 4,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-default/chotu_cpu_p4.wav"
+        },
+        {
           "model": "coqui",
           "prompt": 1,
           "url": "https://5uck1ess.github.io/tts-bench/windows-default/coqui_cuda_p1.wav"
@@ -4888,6 +4908,10 @@
     "chatterbox_turbo": {
       "name": "Chatterbox Turbo",
       "url": "https://huggingface.co/ResembleAI/chatterbox-turbo"
+    },
+    "chotu": {
+      "name": "Chotu-TTS v0.3",
+      "url": "https://huggingface.co/KingNish/Chotu-TTS-v0.3"
     },
     "coqui": {
       "name": "Coqui XTTS-v2",
