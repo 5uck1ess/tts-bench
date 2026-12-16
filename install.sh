@@ -323,6 +323,24 @@ else
     echo "pivo: already installed"
 fi
 
+# --- Chotu-TTS v0.3 (ONNX Runtime CPU, no torch) ---
+echo; cyan "=== Chotu-TTS v0.3 (ONNX Runtime CPU, no torch) ==="
+if ! want chotu; then echo "chotu: skipped (not in install filter)"
+elif [ ! -x venvs/chotu/bin/python ]; then
+    # misaki 0.9.x needs Python < 3.13; omit misaki[en] so spacy-curated-transformers
+    # does not pull torch; install en_core_web_sm up front (uv venvs have no pip).
+    uv venv venvs/chotu --python 3.11 || die "uv venv chotu"
+    uv pip install --python venvs/chotu/bin/python \
+        "numpy>=1.26,<3" "onnxruntime>=1.20,<2" "misaki>=0.9.4,<1" "spacy>=3.7" \
+        "num2words>=0.5.14" "phonemizer-fork>=3.3" "espeakng-loader>=0.2.4" \
+        "en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" \
+        soundfile psutil "huggingface-hub>=0.36" \
+        || die "uv pip install chotu deps"
+    green "chotu: ok"
+else
+    echo "chotu: already installed"
+fi
+
 # --- Scylla's Band ---
 echo; cyan "=== Scylla's Band ==="
 if ! want scyllasband; then echo "scyllasband: skipped (not in install filter)"

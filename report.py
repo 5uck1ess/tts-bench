@@ -534,6 +534,7 @@ MODEL_DISPLAY_NAMES = {
     "woof":          "Underdog Woof",
     "paradee":       "Paradee-8M v1.3",
     "pivo":          "PiVo-1.4M",
+    "chotu":         "Chotu-TTS v0.3",
     "ribt":          "ribt",
     "hojo_40m":      "Hojo-TTS-Light 40M",
     "hojo_80m":      "Hojo-TTS-Light 80M",
@@ -687,6 +688,7 @@ MODEL_SIZE = {
     "woof":          "38.2M (23.0M LM + 15.3M decoder)",   # card: 22.95M speech model + 15.3M Mimi-derived decoder
     "paradee":       "7.88M (4.23M text + 3.65M decoder)",   # card v1.3: same shape as v1.2
     "pivo":          "1.40M (585K acoustic + 817K vocoder)",   # card: 1,401,562 learned params incl. FARGAN-derived vocoder
+    "chotu":         "806K",   # config.json v0.3.4-s15: 806,015 total params (0.99 MB int8_all ONNX); card says 792K
     "ribt":          "54M (18.65M acoustic + 21.88M flow + 13.5M vocoder)",   # card stage sizes
     "hojo_40m":      "84.5M (40.4M LM + 13.3M fine + 30.8M decoder)",   # ONNX initializers + npz token embedding
     "hojo_80m":      "167M (89.4M LM + 20.3M codec enc + 45.0M dec + 12.0M spk)",   # same method; card's "80M" excludes input embeddings
@@ -813,6 +815,7 @@ MODEL_URL = {
     "woof":          _HF + "ConwayResearch/Underdog-Woof",
     "paradee":       _HF + "sahilmahendrakar/Paradee-8M-v1.3",
     "pivo":          _HF + "empero-ai/PiVo-1.4M",
+    "chotu":         _HF + "KingNish/Chotu-TTS-v0.3",
     "ribt":          _HF + "municipal-robotics/ribt",
     "hojo_40m":      _HF + "HojoAI/Hojo-TTS-Light-40M",
     "hojo_80m":      _HF + "HojoAI/Hojo-TTS-Light",
@@ -927,6 +930,7 @@ MODEL_KIND = {
     "woof":          "predefined",  # 2 built-in voices (juno, mira); no voice encoder shipped
     "paradee":       "predefined",  # 8 Kokoro voices (4 en, 2 hi, 1 fr, 1 es); no cloning
     "pivo":          "predefined",  # 2 synthetic voices (Pi, Vo); no speaker encoder
+    "chotu":         "predefined",  # 8 Kokoro English voices (runner uses af_heart); no cloning
     "ribt":          "cloning",     # af_heart default via bundled ref.wav + a reference encoder; _PRESET_AND_CLONE
     "hojo_40m":      "predefined",  # 15 voices, no cloning
     "hojo_80m":      "cloning",     # no preset voice; no-reference path clones the house ref
@@ -1047,6 +1051,7 @@ MODEL_RELEASE = {
     "woof":          "2026-11",   # HF repo created 2026-11-05
     "paradee":       "2026-11",   # v1.3 posted 2026-11-09 (v1.0 was 2026-10)
     "pivo":          "2026-11",   # HF repo + tech report Nov 2026
+    "chotu":         "2026-11",   # HF repo created 2026-11-26; v0.3.4-s15 weights updated 2026-12-15
     "ribt":          "2026-11",   # code + weights public 2026-11-05 (release.toml dated 2026-10-17)
     "hojo_40m":      "2026-08",   # v2 weights benched (HF 2026-08-19); first 40M release 2026-06
     "hojo_80m":      "2026-08",   # v2 weights benched (HF 2026-08-21); v1 released 2026-05
@@ -1190,7 +1195,7 @@ MODEL_SR = {
     "steertts": "24k", "steertts_noflow": "24k", "phonon_31m": "24k", "phonon_40m": "24k",
     "auroratts": "22.05k", "tinyvoca": "24k", "linnet": "24k", "flock_junco": "24k", "flock_goldfinch": "24k",
     "woof": "24k", "ribt": "24k",
-    "paradee": "24k", "pivo": "16k",
+    "paradee": "24k", "pivo": "16k", "chotu": "24k",
     "hojo_40m": "24k", "hojo_80m": "24k",
     "supertonic": "24k", "vibevoice": "24k", "voxtral": "24k", "chatterbox": "24k",
     "chatterbox_turbo": "24k", "coqui": "24k", "cosyvoice": "24k", "dia": "44.1k",
@@ -1230,6 +1235,7 @@ MODEL_EXPRESSIVE = {
     "linnet": "—",  # temp/cfg/seed are sampling knobs, not style control
     "woof": "—",  # temp/seed only
     "paradee": "knob", "pivo": "knob",  # speed only
+    "chotu": "—",
     "ribt": "—",  # pitch/rate/accent are global offsets, not style control
     "hojo_40m": "—", "hojo_80m": "—",  # pinyin override only; style control is on the roadmap
     # length_scale only; noise scales are hardcoded in upstream's synthesize().
@@ -1280,6 +1286,7 @@ MODEL_LICENSE = {
     "linnet": "Apache 2.0 code / Linnet Weights License",
     "woof": "Underdog Non-Commercial 1.0",
     "paradee": "Apache 2.0", "pivo": "Apache 2.0 + BSD (vocoder)",
+    "chotu": "Apache 2.0",
     "ribt": "MIT",
     "hojo_40m": "Apache 2.0", "hojo_80m": "Apache 2.0",
     "supertonic": "MIT + OpenRAIL-M",
@@ -1326,7 +1333,7 @@ MODEL_LANGS = {
     "steertts": "— (en)", "steertts_noflow": "— (en)", "phonon_31m": "— (en)", "phonon_40m": "✓ (5)",
     "auroratts": "— (en)", "tinyvoca": "— (en)", "linnet": "— (en)", "flock_junco": "— (en)", "flock_goldfinch": "— (en)",
     "woof": "— (en)", "ribt": "— (en)",
-    "paradee": "✓ (4)", "pivo": "— (en)",
+    "paradee": "✓ (4)", "pivo": "— (en)", "chotu": "— (en)",
     "hojo_40m": "✓ (zh+en)", "hojo_80m": "✓ (zh+en)",
     "soprano": "—",
     "supertonic": "✓ (31)", "vibevoice": "—", "voxtral": "✓", "chatterbox": "—",
