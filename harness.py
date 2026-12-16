@@ -206,6 +206,10 @@ MODELS = [
     # PiVo-1.4M (Empero): 585K acoustic + 817K FARGAN vocoder, NumPy + ONNX Runtime CPU.
     # Voice Pi. CMU-dict-only frontend errors on OOV words (prompts 3 + 4) -- published as failures.
     ("pivo",          "pivo",      "runners/pivo_runner.py",      {"en"},     ["cpu"],         None,    False),
+    # Chotu-TTS v0.3 (Apache-2.0): Kokoro-82M distilled to 806K params (0.99 MB int8_all ONNX),
+    # CPUExecutionProvider only, built-in ConvNeXt + 512-FFT COLA vocoder (24 kHz), streaming
+    # chunk=8/lookahead=8. 8 Kokoro English voices (runner uses af_heart); no cloning.
+    ("chotu",         "chotu",     "runners/chotu_runner.py",     {"en"},     ["cpu"],         None,    False),
     # Underdog Woof (ConwayResearch): 38.2M, pure-numpy runtime, CPU-only. Built-in voice
     # juno (upstream default); no voice encoder, so no cloning.
     ("woof",          "woof",      "runners/woof_runner.py",      {"en"},     ["cpu"],         None,    False),

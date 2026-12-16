@@ -289,6 +289,25 @@ if (-not (Want "pivo")) { Write-Host "pivo: skipped (not in install filter)" -Fo
     Write-Host "pivo: already installed" -ForegroundColor Gray
 }
 
+Step "Chotu-TTS v0.3 (ONNX Runtime CPU, no torch)"
+if (-not (Want "chotu")) { Write-Host "chotu: skipped (not in install filter)" -ForegroundColor DarkGray
+} elseif (-not (Test-Path "venvs\chotu\Scripts\python.exe")) {
+    # misaki 0.9.x needs Python < 3.13. Install core misaki + trf=False EN deps explicitly
+    # instead of misaki[en] (which pulls spacy-curated-transformers -> torch).
+    # en_core_web_sm is installed up front because uv venvs have no pip.
+    Invoke-Checked "uv venv chotu" { uv venv venvs\chotu --python 3.11 }
+    Invoke-Checked "uv pip install chotu deps" {
+        uv pip install --python venvs\chotu\Scripts\python.exe `
+            "numpy>=1.26,<3" "onnxruntime>=1.20,<2" "misaki>=0.9.4,<1" "spacy>=3.7" `
+            "num2words>=0.5.14" "phonemizer-fork>=3.3" "espeakng-loader>=0.2.4" `
+            "en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" `
+            soundfile psutil "huggingface-hub>=0.36"
+    }
+    Write-Host "chotu: ok" -ForegroundColor Green
+} else {
+    Write-Host "chotu: already installed" -ForegroundColor Gray
+}
+
 Step "Scylla's Band"
 if (-not (Want "scyllasband")) { Write-Host "scyllasband: skipped (not in install filter)" -ForegroundColor DarkGray
 } elseif (-not (Test-Path "venvs\scyllasband\Scripts\python.exe")) {
