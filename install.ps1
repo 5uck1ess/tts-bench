@@ -142,7 +142,8 @@ Step "NeuTTS (Air + Nano share this venv)"
 if (-not (Want "neutts")) { Write-Host "neutts: skipped (not in install filter)" -ForegroundColor DarkGray
 } elseif (-not (Test-Path "venvs\neutts\Scripts\python.exe")) {
     Invoke-Checked "uv venv neutts" { uv venv venvs\neutts --python 3.11 }
-    & uv pip install --python venvs\neutts\Scripts\python.exe neutts
+    # Pinned: 2.0.0 drops torch and the codec from the base install, which breaks Air/Nano.
+    & uv pip install --python venvs\neutts\Scripts\python.exe "neutts==1.2.1"
     if ($LASTEXITCODE -ne 0) {
         Write-Host "PyPI install failed, cloning from GitHub..." -ForegroundColor Yellow
         if (-not (Test-Path "venvs\neutts\src")) {
@@ -154,6 +155,17 @@ if (-not (Want "neutts")) { Write-Host "neutts: skipped (not in install filter)"
     Write-Host "neutts: ok" -ForegroundColor Green
 } else {
     Write-Host "neutts: already installed" -ForegroundColor Gray
+}
+
+Step "NeuTTS Mini 1 (native CPU engine, no torch)"
+if (-not (Want "neutts_mini")) { Write-Host "neutts_mini: skipped (not in install filter)" -ForegroundColor DarkGray
+} elseif (-not (Test-Path "venvs\neutts_mini\Scripts\python.exe")) {
+    # Separate from venvs\neutts: 2.x has the Mini engine but moves Air/Nano's torch deps to an extra.
+    Invoke-Checked "uv venv neutts_mini" { uv venv venvs\neutts_mini --python 3.11 }
+    Invoke-Checked "uv pip install neutts_mini" { uv pip install --python venvs\neutts_mini\Scripts\python.exe "neutts==2.0.0" soundfile numpy psutil }
+    Write-Host "neutts_mini: ok (gated weights: accept the terms at huggingface.co/neuphonic/neutts-mini-1, then hf auth login)" -ForegroundColor Green
+} else {
+    Write-Host "neutts_mini: already installed" -ForegroundColor Gray
 }
 
 Step "LuxTTS"

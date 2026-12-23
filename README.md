@@ -85,7 +85,7 @@ This is one listener's ranking, not a vote count. For crowd preference see the l
 
 ---
 
-## Models tracked (110)
+## Models tracked (111)
 
 #### Predefined voices
 
@@ -117,6 +117,7 @@ This is one listener's ranking, not a vote count. For crowd preference see the l
 | [MeloTTS](https://huggingface.co/myshell-ai/MeloTTS-English) | ~52M | Feb 2024 | ✓ | — | ✓ (4) | **44.1k** | — | MIT |
 | [Ming-3.0-TTS 0.5B](https://huggingface.co/inclusionAI/Ming-3.0-tts-0.5B) | 1.48B | Oct 2026 | ✓ (100+) | ✓ | ✓ (7) | 44.1k | tags + desc | MIT |
 | [Ming-3.0-TTS tiny](https://huggingface.co/inclusionAI/Ming-3.0-tts-tiny) | 8.98B (MoE, 1.3B active) | Oct 2026 | ✓ (100+) | ✓ | ✓ (7) | 44.1k | tags + desc | MIT |
+| [NeuTTS Mini 1](https://huggingface.co/neuphonic/neutts-mini-1) | 86.6M (37.0M LM + 10.7M dec + 38.9M enc) | Dec 2026 | ✓ (22) | ✓ | ✓ (9) | 24k | — | NeuTTS Open License 1.1 |
 | [Orpheus TTS](https://huggingface.co/canopylabs/orpheus-3b-0.1-ft) | 3B | Mar 2025 | ✓ (8) | — | — (en) | 24k | tags | Apache 2.0 |
 | [OuteTTS 1.0 1B](https://huggingface.co/OuteAI/Llama-OuteTTS-1.0-1B) | ~1B | Apr 2025 | ✓ | ✓ | ✓ (12) | 44.1k | — | CC-BY-NC-SA 4.0 + Llama 3.2 |
 | [Paradee-8M v1.3](https://huggingface.co/sahilmahendrakar/Paradee-8M-v1.3) | 7.88M (4.23M text + 3.65M decoder) | Nov 2026 | ✓ (8) | — | ✓ (4) | 24k | knob | Apache 2.0 |
@@ -220,7 +221,7 @@ Full per-model gotchas + license details: **[docs/known-issues.md](docs/known-is
 
 ## Voice cloning
 
-**70 of the 110 tracked models can clone** a voice from a reference clip. Three reference formats supported (wav only / wav + transcript / HF-gated wav). Drop a reference into `reference/`, then `python bench.py --reference reference/myvoice.wav`.
+**71 of the 111 tracked models can clone** a voice from a reference clip. Three reference formats supported (wav only / wav + transcript / HF-gated wav). Drop a reference into `reference/`, then `python bench.py --reference reference/myvoice.wav`.
 
 Reference-format docs + the blind-vote cloning ranking (28 cloning models, human-preference A/B, frozen at 397 votes; the [live arena](https://5uck1ess-tts-arena.hf.space) board now has 2,094 cloning votes): **[docs/cloning.md](docs/cloning.md)**.
 

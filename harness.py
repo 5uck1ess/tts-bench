@@ -37,6 +37,8 @@ MODELS = [
     ("velvet_small","velvet",     "runners/velvet_runner.py",     {"en"},        ["cpu", "cuda"],        "small", True),
     ("neutts_air",  "neutts",     "runners/neutts_runner.py",     {"en"},        ["cpu", "cuda", "mps"], "air",  True),
     ("neutts_nano", "neutts",     "runners/neutts_runner.py",     {"en", "fr", "es"}, ["cpu", "cuda", "mps"], "nano", True),
+    # NeuTTS Mini 1: own torch-free venv and native CPU engine; stock voices + cloning. Gated repo.
+    ("neutts_mini", "neutts_mini", "runners/neutts_mini_runner.py", {"en", "fr", "es"}, ["cpu"], None, "gated"),
     ("luxtts",      "luxtts",     "runners/luxtts_runner.py",     {"en"},        ["cpu", "cuda", "mps"], None,   True),
     ("chatterbox",       "chatterbox", "runners/chatterbox_runner.py", {"en"},        ["cpu", "cuda", "mps"], None,    True),
     ("chatterbox_turbo", "chatterbox", "runners/chatterbox_runner.py", {"en"},        ["cpu", "cuda", "mps"], "turbo", True),
