@@ -85,7 +85,7 @@ This is one listener's ranking, not a vote count. For crowd preference see the l
 
 ---
 
-## Models tracked (109)
+## Models tracked (110)
 
 #### Predefined voices
 
@@ -204,6 +204,7 @@ This is one listener's ranking, not a vote count. For crowd preference see the l
 | [ZipVoice](https://huggingface.co/k2-fsa/ZipVoice) | 123M | Jun 2025 | — | ✓ | ✓ (zh+en) | 24k | — | Apache 2.0 |
 | [Zonos v0.1](https://huggingface.co/Zyphra/Zonos-v0.1-transformer) | 1.6B | Feb 2025 | — | ✓ | ✓ | **44.1k** | emo-ref + knob | Apache 2.0 |
 | [Zonos2](https://huggingface.co/Zyphra/Zonos2) | 8B (MoE, ~900M active) | Jun 2026 | — | ✓ | — | **44.1k** | knob | Apache 2.0 |
+| [ZONOS3-Small (NVFP4, RAM offload)](https://huggingface.co/Zyphra/ZONOS3-Small) | 61B (MoE, 3.9B active; NVFP4 experts) | Dec 2026 | — | ✓ | ✓ (100+) | **44.1k** | tags + desc | Apache 2.0 |
 
 > **Expressive column** — what explicit emotion/delivery control the model offers: `tags` = inline cues in the text itself (`(laughs)`, `[sigh]`, `<laugh>`); `desc` = natural-language style/emotion instructions; `knob` = numeric or preset parameter (exaggeration, style enum, pitch/speed); `emo-ref` = emotion conditioned on a separate reference clip or emotion vector; `—` = none (for cloning models, expression simply follows the reference clip). `*` = caveat applies. Exact syntax, sources, and caveats per model: **[docs/expressive-control.md](docs/expressive-control.md)**. Note the bench feeds every model the same plain prompts for fairness, so these features are not exercised in any score.
 
@@ -219,7 +220,7 @@ Full per-model gotchas + license details: **[docs/known-issues.md](docs/known-is
 
 ## Voice cloning
 
-**69 of the 109 tracked models can clone** a voice from a reference clip. Three reference formats supported (wav only / wav + transcript / HF-gated wav). Drop a reference into `reference/`, then `python bench.py --reference reference/myvoice.wav`.
+**70 of the 110 tracked models can clone** a voice from a reference clip. Three reference formats supported (wav only / wav + transcript / HF-gated wav). Drop a reference into `reference/`, then `python bench.py --reference reference/myvoice.wav`.
 
 Reference-format docs + the blind-vote cloning ranking (28 cloning models, human-preference A/B, frozen at 397 votes; the [live arena](https://5uck1ess-tts-arena.hf.space) board now has 2,094 cloning votes): **[docs/cloning.md](docs/cloning.md)**.
 

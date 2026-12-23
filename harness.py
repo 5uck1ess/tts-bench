@@ -247,6 +247,9 @@ MODELS = [
     # default raw-reference mode. Cross-lingual cloning (English house ref on p5/p6) is
     # fragile; see the runner docstring.
     ("zonos3_mini", "zonos3",     "runners/zonos3_mini_runner.py", {"en", "fr", "es"}, ["cpu", "cuda"],     None,   True),
+    # ZONOS3-Small (Zyphra): 61B MoE / 3.9B active, stock Transformers with Zyphra's NVFP4 experts
+    # held in system RAM (upstream's engine needs an 80 GB Hopper card). CUDA-only. No preset voice.
+    ("zonos3_small", "zonos3_small", "runners/zonos3_small_runner.py", {"en", "fr", "es"}, ["cuda"],         None,   True),
     ("openvoice",   "openvoice",  "runners/openvoice_runner.py",  {"en", "fr", "es"}, ["cpu", "cuda", "mps"], None,   True),
     # Voxtral: mps/cpu -> MLX (preset-voice only on Apple Silicon); cuda -> vllm-omni.
     # can_clone=True is for the cross-rig cuda path; the MLX runner fails a
@@ -448,6 +451,8 @@ GPU_CLASS = {
     "fish_s2", "metavoice", "step_editx",
     # drama3: 38.6 GB FP8 MoE, experts offloaded to RAM -- CUDA-only port, no CPU path.
     "drama3",
+    # zonos3_small: 61B MoE, NVFP4 experts offloaded to RAM -- CUDA-only, no CPU path.
+    "zonos3_small",
     # higgs_v3: server-backed CUDA model (the sgl-omni container runs on the GPU); the
     # thin HTTP-client venv would report cuda unavailable, so tag it gpu-class so non-CUDA
     # rigs skip it by default rather than trying to reach a server that isn't there.

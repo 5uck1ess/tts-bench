@@ -83,6 +83,8 @@ NO_PRESET_VOICE = {
     "moss_tts", "moss_tts_v15", "moss_tts_nano", "fish_15", "fish_s2", "metavoice",
     # drama3: no-reference voice is invented per prompt; runner clones house Chris instead.
     "drama3",
+    # zonos3_small: ships no voices; without a reference the model invents one per prompt.
+    "zonos3_small",
     # hojo_80m: voice.npz is token embeddings only and generate() requires a reference;
     # the no-reference run clones the house Chris (9.27 s cut, see the runner).
     "hojo_80m",

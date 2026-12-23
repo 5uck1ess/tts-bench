@@ -34,6 +34,7 @@ Legend (matches the **Expressive** column in the README tables):
 | MOSS-TTS v1.5 | `[pause 3.2s]` inline | Pause control only (added over v1.0) — no emotion tags. |
 | OmniVoice | `[laughter] [sigh] [confirmation-en] [question-*] [surprise-*] [dissatisfaction-hnn]` | **Caveat:** documented, but GitHub issue #28 reports most tags are not reliably processed in practice. Ear-test before relying on them. |
 | Higgs Audio v2 | `[laugh] [music]` seen in official demos | **Caveat:** the v2 base model is not fine-tuned — tag behavior is emergent and undocumented (an issue asking for the list was never answered). |
+| ZONOS3-Small | `[laughs]`, `[seething and growling with rage]`, `[clears throat and pauses]`; 65 sound events (`[Laughter] [Sigh] [Gasp] …`); timed `[pause:x]`; `[speaker:N]` turns | Free-form natural language in `[brackets]`. From the model card; not tested here (the bench sends plain text). |
 
 ## Style / emotion instructions (`desc`)
 
@@ -46,6 +47,7 @@ Legend (matches the **Expressive** column in the README tables):
 | Maya1 | `<description="…">` voice-design wrapper (see tags section). |
 | IndexTTS-2 | `use_emo_text=True` infers emotion guidance from text via a fine-tuned Qwen3 (see emo-ref section). |
 | VelvetVoice Small | **Caveat:** `generate_voice(description, emotion=..., emotion_strength=..., gender=..., gender_strength=..., speed=..., pitch=...)` is *retrieval + embedding-edit cloning*, not a generative voice-design model — Granite embeds the description to retrieve the closest LAION/TTS-AGI MioCodec global vector, applies linear emotion/gender transforms + Pedalboard time-stretch/pitch-shift, decodes a reference WAV via MioCodec, and clones it through Pocket-18M. |
+| ZONOS3-Small | System prompt (`instructions` in Zyphra's API): voice design ("Whispering, close to the mic asmr speaker") or delivery and recording environment ("close miked delivery at full bandwidth…"). From the model card; not tested here. |
 
 ## Emotion reference / vector (`emo-ref`) and knobs
 
