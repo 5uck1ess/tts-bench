@@ -881,6 +881,36 @@
           "url": "https://5uck1ess.github.io/tts-bench/windows-default/miso_cuda_p4.wav"
         },
         {
+          "model": "neutts_mini",
+          "prompt": 1,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-default/neutts_mini_cpu_p1.wav"
+        },
+        {
+          "model": "neutts_mini",
+          "prompt": 2,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-default/neutts_mini_cpu_p2.wav"
+        },
+        {
+          "model": "neutts_mini",
+          "prompt": 3,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-default/neutts_mini_cpu_p3.wav"
+        },
+        {
+          "model": "neutts_mini",
+          "prompt": 4,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-default/neutts_mini_cpu_p4.wav"
+        },
+        {
+          "model": "neutts_mini",
+          "prompt": 5,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-default/neutts_mini_cpu_p5.wav"
+        },
+        {
+          "model": "neutts_mini",
+          "prompt": 6,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-es-default/neutts_mini_cpu_p6.wav"
+        },
+        {
           "model": "omnivoice",
           "prompt": 1,
           "url": "https://5uck1ess.github.io/tts-bench/windows-default/omnivoice_cuda_p1.wav"
@@ -2544,6 +2574,36 @@
           "model": "neutts_air",
           "prompt": 4,
           "url": "https://5uck1ess.github.io/tts-bench/windows-cloning/neutts_air_cuda_p4.wav"
+        },
+        {
+          "model": "neutts_mini",
+          "prompt": 1,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-cloning/neutts_mini_cpu_p1.wav"
+        },
+        {
+          "model": "neutts_mini",
+          "prompt": 2,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-cloning/neutts_mini_cpu_p2.wav"
+        },
+        {
+          "model": "neutts_mini",
+          "prompt": 3,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-cloning/neutts_mini_cpu_p3.wav"
+        },
+        {
+          "model": "neutts_mini",
+          "prompt": 4,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-cloning/neutts_mini_cpu_p4.wav"
+        },
+        {
+          "model": "neutts_mini",
+          "prompt": 5,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-cloning/neutts_mini_cpu_p5.wav"
+        },
+        {
+          "model": "neutts_mini",
+          "prompt": 6,
+          "url": "https://5uck1ess.github.io/tts-bench/windows-es-cloning/neutts_mini_cpu_p6.wav"
         },
         {
           "model": "neutts_nano",
@@ -5262,6 +5322,10 @@
     "neutts_air": {
       "name": "NeuTTS Air",
       "url": "https://huggingface.co/neuphonic/neutts-air"
+    },
+    "neutts_mini": {
+      "name": "NeuTTS Mini 1",
+      "url": "https://huggingface.co/neuphonic/neutts-mini-1"
     },
     "neutts_nano": {
       "name": "NeuTTS Nano",
