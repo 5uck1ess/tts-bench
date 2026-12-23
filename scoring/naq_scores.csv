@@ -666,3 +666,7 @@ windows-default,zonos3_small_cuda_p1.wav,zonos3_small,1,48.2
 windows-default,zonos3_small_cuda_p2.wav,zonos3_small,2,74.4
 windows-default,zonos3_small_cuda_p3.wav,zonos3_small,3,52.8
 windows-default,zonos3_small_cuda_p4.wav,zonos3_small,4,61.6
+windows-default,neutts_mini_cpu_p1.wav,neutts_mini,1,73.2
+windows-default,neutts_mini_cpu_p2.wav,neutts_mini,2,68.3
+windows-default,neutts_mini_cpu_p3.wav,neutts_mini,3,57.6
+windows-default,neutts_mini_cpu_p4.wav,neutts_mini,4,68.8
