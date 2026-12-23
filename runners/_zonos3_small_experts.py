@@ -16,7 +16,6 @@ import struct
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 
-import numpy as np
 import torch
 from torch import nn
 
@@ -73,7 +72,9 @@ class ExpertStore:
 
     def _read_layer(self, path, layer):
         """Plain reads, not safetensors' mmap: mapping this 33 GB file next to the pinned buffers died
-        with an access violation in about half the loads on Windows."""
+        with an access violation in about half the loads on Windows. Straight into the pinned rows: a
+        420 MB NumPy buffer per tensor asks for huge pages, and on a long-running Linux box with fragmented
+        memory the kernel spent minutes compacting for them."""
         n = self.num_experts
         blobs = [self._source(layer, e).numpy() for e in range(n)]
         with open(path, "rb") as f:
@@ -84,11 +85,9 @@ class ExpertStore:
                 if end - start != n * (b - a):
                     raise ValueError(f"l{layer}.{name}.{part}: {end - start} bytes, expected {n * (b - a)}")
                 f.seek(8 + size + start)
-                data = np.empty(end - start, dtype=np.uint8)
-                if f.readinto(data) != end - start:
-                    raise OSError(f"{path}: truncated at l{layer}.{name}.{part}")
-                for blob, row in zip(blobs, data.reshape(n, b - a), strict=True):
-                    blob[a:b] = row
+                for blob in blobs:
+                    if f.readinto(blob[a:b]) != b - a:
+                        raise OSError(f"{path}: truncated at l{layer}.{name}.{part}")
 
     def gather(self, layer, experts, keep):
         """Blobs [len(experts), BLOB] on the GPU. `keep` caches the misses; otherwise (a prefill, which

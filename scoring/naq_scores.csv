@@ -662,3 +662,7 @@ windows-default,chotu_cpu_p1.wav,chotu,1,72.4
 windows-default,chotu_cpu_p2.wav,chotu,2,49.0
 windows-default,chotu_cpu_p3.wav,chotu,3,32.3
 windows-default,chotu_cpu_p4.wav,chotu,4,48.4
+windows-default,zonos3_small_cuda_p1.wav,zonos3_small,1,48.2
+windows-default,zonos3_small_cuda_p2.wav,zonos3_small,2,74.4
+windows-default,zonos3_small_cuda_p3.wav,zonos3_small,3,52.8
+windows-default,zonos3_small_cuda_p4.wav,zonos3_small,4,61.6

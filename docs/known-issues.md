@@ -34,6 +34,8 @@ Frictions surfaced while building the harness. None are blockers on Mac/Linux â€
   - **The native expert file stores `w13` rows interleaved as (up, gate); the Transformers weights are [gate ; up].** Upstream's `hf_lm.py` comment says "2i = gate", but that describes the training checkpoint, not this file. Row correlation against the bf16 weights settles it (0.997).
   - **Mapping the 33 GB file with `safetensors` next to the pinned buffers died with an access violation** in two of three loads on Windows. The runner uses plain reads.
   - **PyTorch rounds each pinned allocation up to a power of two.** One buffer per layer (0.66 GiB) pinned 47 GiB for 31 GiB of experts: 52 GB peak RSS on Windows, and the 62 GB Linux box was down to 1.4 GB available before the run was stopped. The store now uses chunks of just under 1 GiB (36 GB peak RSS, same samples).
+  - **Read the experts straight into the pinned rows.** A 420 MB NumPy buffer per tensor asks for huge pages; on the Linux box (75 days up, fragmented RAM) loading passed 5 minutes with four threads busy, against the 600 s cell timeout. Without the buffers it takes 45 s.
+  - Cloned English averages UTMOS 4.07 and SIM 0.785, against 4.23 and 0.672 for `zonos3_mini`.
   - **Pin the RAM before `from_pretrained`.** After it, pinning failed with `cudaErrorAlreadyMapped`.
   - **`index_add_` on CUDA is not reproducible**, so the same seed gave different takes until the expert sum was ordered.
   - **Transformers fetches unpinned kernel code from the Hub by default** (`fla`, which needs Triton). The runner sets `USE_HUB_KERNELS=NO`.
