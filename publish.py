@@ -66,7 +66,8 @@ _CPU_OK = frozenset(row[0] for row in _HARNESS_MODELS if "cpu" in row[4])
 # pocket_18m / velvet_small: 27 Kyutai preset voices (default anna) + zero-shot cloning.
 _PRESET_AND_CLONE = {"outetts", "voxtral", "audio8", "audio8_fast", "audio8_01b",
                      "audio8_realistic", "steertts", "steertts_noflow", "ming", "ming_tiny", "kittentts2",
-                     "ribt", "zonos3_mini", "reverb", "tontaube", "pocket_18m", "velvet_small"}
+                     "ribt", "zonos3_mini", "reverb", "tontaube", "pocket_18m", "velvet_small",
+                     "neutts_mini"}
 
 # Models that synthesize more than English — derived from report.MODEL_LANGS (the
 # single source of truth) so the Listen badge can never disagree with the

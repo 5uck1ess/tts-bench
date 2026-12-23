@@ -136,7 +136,8 @@ echo; cyan "=== NeuTTS (Air + Nano share this venv) ==="
 if ! want neutts; then echo "neutts: skipped (not in install filter)"
 elif [ ! -x venvs/neutts/bin/python ]; then
     uv venv venvs/neutts --python 3.11 || die "uv venv neutts"
-    if ! uv pip install --python venvs/neutts/bin/python neutts; then
+    # Pinned: 2.0.0 drops torch and the codec from the base install, which breaks Air/Nano.
+    if ! uv pip install --python venvs/neutts/bin/python "neutts==1.2.1"; then
         yellow "PyPI install failed, cloning from GitHub..."
         if [ ! -d venvs/neutts/src ]; then
             git clone https://github.com/neuphonic/neutts venvs/neutts/src \
@@ -150,6 +151,19 @@ elif [ ! -x venvs/neutts/bin/python ]; then
     green "neutts: ok"
 else
     echo "neutts: already installed"
+fi
+
+# --- NeuTTS Mini 1 (native CPU engine, no torch) ---
+echo; cyan "=== NeuTTS Mini 1 (native CPU engine, no torch) ==="
+if ! want neutts_mini; then echo "neutts_mini: skipped (not in install filter)"
+elif [ ! -x venvs/neutts_mini/bin/python ]; then
+    # Separate from venvs/neutts: 2.x has the Mini engine but moves Air/Nano's torch deps to an extra.
+    uv venv venvs/neutts_mini --python 3.11 || die "uv venv neutts_mini"
+    uv pip install --python venvs/neutts_mini/bin/python "neutts==2.0.0" soundfile numpy psutil \
+        || die "uv pip install neutts_mini"
+    green "neutts_mini: ok (gated weights: accept the terms at huggingface.co/neuphonic/neutts-mini-1, then hf auth login)"
+else
+    echo "neutts_mini: already installed"
 fi
 
 # --- LuxTTS (should install cleanly on macOS — piper-phonemize has macOS wheels) ---
