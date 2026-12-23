@@ -74,3 +74,6 @@ prompt_id,model,device,variant,can_clone,run_index,is_cold,ttfa_ms,gen_s,audio_s
 6,voxtream3,cuda,,True,0,True,1285.6,2.3481,6.08,2.59,4624.7,1666.9,20.065,True,
 6,voxtream3,cuda,,True,1,False,79.5,0.6906,6.08,8.8,4615.0,1668.3,0,True,
 6,voxtream3,cuda,,True,2,False,61.6,0.6501,6.08,9.35,4615.0,1668.3,0,True,
+6,zonos3_small,cuda,,True,0,True,17970.4,17.9704,8.067,0.45,51805.1,18111.1,71.387,True,
+6,zonos3_small,cuda,,True,1,False,14615.6,14.6156,8.067,0.55,51830.3,18111.1,0,True,
+6,zonos3_small,cuda,,True,2,False,14535.1,14.5351,8.067,0.55,51830.4,18111.1,0,True,
