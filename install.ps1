@@ -1387,7 +1387,7 @@ Step "ZONOS3-Small (Zyphra, Apache-2.0, 61B MoE / 3.9B active, experts in RAM, 4
 if (-not (Want "zonos3_small")) { Write-Host "zonos3_small: skipped (not in install filter)" -ForegroundColor DarkGray
 } elseif (-not (Test-Path "venvs\zonos3_small\.install-complete")) {
     # transformers is pinned to a main commit: no release has zonos3_small yet. ~43 GB of weights;
-    # 33 GB of system RAM is pinned (peak process RSS 52 GB on Windows) and VRAM peaks at ~18 GB.
+    # 33 GB of system RAM is pinned (peak process RSS 36 GB on Windows) and VRAM peaks at ~18 GB.
     Invoke-Checked "uv venv zonos3_small" { uv venv venvs\zonos3_small --python 3.12 --allow-existing }
     Invoke-Checked "uv pip install zonos3_small deps" { uv pip install --python venvs\zonos3_small\Scripts\python.exe "transformers @ https://github.com/huggingface/transformers/archive/fe275240f1d891e3411c1d688cfeb14dab5f3a6e.zip" accelerate soundfile psutil numpy huggingface-hub jinja2 }
     Invoke-Checked "torch cu128 for zonos3_small (LAST)" { uv pip install --python venvs\zonos3_small\Scripts\python.exe --reinstall torch==2.11.0 torchaudio==2.11.0 --index-url https://download.pytorch.org/whl/cu128 }

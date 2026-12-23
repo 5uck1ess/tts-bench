@@ -1507,7 +1507,7 @@ echo; cyan "=== ZONOS3-Small (Zyphra, MoE experts in RAM, cloning, CUDA-only) ==
 if ! want zonos3_small; then echo "zonos3_small: skipped (not in install filter)"
 elif [ ! -f venvs/zonos3_small/.install-complete ]; then
     # transformers is pinned to a main commit: no release has zonos3_small yet. ~43 GB of weights;
-    # 33 GB of system RAM is pinned (peak process RSS 52 GB on Windows) and VRAM peaks at ~18 GB.
+    # 33 GB of system RAM is pinned (peak process RSS 36 GB on Windows) and VRAM peaks at ~18 GB.
     uv venv venvs/zonos3_small --python 3.12 --allow-existing || die "uv venv zonos3_small"
     uv pip install --python venvs/zonos3_small/bin/python torch==2.11.0 torchaudio==2.11.0 \
         "transformers @ https://github.com/huggingface/transformers/archive/fe275240f1d891e3411c1d688cfeb14dab5f3a6e.zip" \

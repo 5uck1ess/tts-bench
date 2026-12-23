@@ -36,6 +36,7 @@ def _layout():
 
 
 LAYOUT, BLOB = _layout()
+PER_CHUNK = 1024 ** 3 // BLOB       # 387 experts
 
 
 class ExpertStore:
@@ -43,10 +44,13 @@ class ExpertStore:
 
     def __init__(self, path, num_layers, num_experts, cache_gb, group_size=32, device="cuda"):
         self.device, self.group_size, self.num_experts = device, group_size, num_experts
-        self.layers = {layer: torch.empty(num_experts, BLOB, dtype=torch.uint8, pin_memory=True)
-                       for layer in range(1, num_layers)}
+        # Chunks of just under 1 GiB: PyTorch rounds a pinned allocation up to a power of two, so one buffer
+        # per layer (0.66 GiB) pinned 47 GiB for 31 GiB of experts.
+        total = (num_layers - 1) * num_experts
+        self.chunks = [torch.empty(min(PER_CHUNK, total - i), BLOB, dtype=torch.uint8, pin_memory=True)
+                       for i in range(0, total, PER_CHUNK)]
         with ThreadPoolExecutor(4) as ex:
-            list(ex.map(lambda item: self._read_layer(path, *item), self.layers.items()))
+            list(ex.map(lambda layer: self._read_layer(path, layer), range(1, num_layers)))
         slots = int(cache_gb * 1024 ** 3) // BLOB
         if slots < num_experts:
             raise ValueError(f"expert cache of {cache_gb} GB is under one layer ({num_experts} experts)")
@@ -62,28 +66,34 @@ class ExpertStore:
         self.code_pairs = pairs.view(torch.int32).view(-1).to(device)       # byte -> two bf16 weights
         self.scales = byte.to(torch.uint8).view(torch.float8_e4m3fn).float().to(device)
 
-    @staticmethod
-    def _read_layer(path, layer, blob):
+    def _source(self, layer, expert):
+        """One expert's blob in pinned RAM. Layer 0 is dense and has none."""
+        i = (layer - 1) * self.num_experts + expert
+        return self.chunks[i // PER_CHUNK][i % PER_CHUNK]
+
+    def _read_layer(self, path, layer):
         """Plain reads, not safetensors' mmap: mapping this 33 GB file next to the pinned buffers died
         with an access violation in about half the loads on Windows."""
-        blob = blob.numpy()
+        n = self.num_experts
+        blobs = [self._source(layer, e).numpy() for e in range(n)]
         with open(path, "rb") as f:
             size = struct.unpack("<Q", f.read(8))[0]
             header = json.loads(f.read(size))
             for (name, part), (a, b) in LAYOUT.items():
                 start, end = header[f"l{layer}.{name}.{part}"]["data_offsets"]
-                if end - start != len(blob) * (b - a):
-                    raise ValueError(f"l{layer}.{name}.{part}: {end - start} bytes, expected {len(blob) * (b - a)}")
+                if end - start != n * (b - a):
+                    raise ValueError(f"l{layer}.{name}.{part}: {end - start} bytes, expected {n * (b - a)}")
                 f.seek(8 + size + start)
                 data = np.empty(end - start, dtype=np.uint8)
                 if f.readinto(data) != end - start:
                     raise OSError(f"{path}: truncated at l{layer}.{name}.{part}")
-                blob[:, a:b] = data.reshape(len(blob), b - a)
+                for blob, row in zip(blobs, data.reshape(n, b - a), strict=True):
+                    blob[a:b] = row
 
     def gather(self, layer, experts, keep):
         """Blobs [len(experts), BLOB] on the GPU. `keep` caches the misses; otherwise (a prefill, which
         touches most of the model and would flush the cache) they only pass through once it is full."""
-        source, hit, miss = self.layers[layer], [], []
+        hit, miss = [], []
         for i, e in enumerate(experts):
             slot = self.where.get((layer, e))
             if slot is None:
@@ -102,10 +112,10 @@ class ExpertStore:
             elif keep:      # hits were just moved to the recent end, so this never evicts them
                 slot = self.where.popitem(last=False)[1]
             else:
-                self.staging[len(staged)].copy_(source[e], non_blocking=True)
+                self.staging[len(staged)].copy_(self._source(layer, e), non_blocking=True)
                 staged.append(i)
                 continue
-            self.cache[slot].copy_(source[e], non_blocking=True)
+            self.cache[slot].copy_(self._source(layer, e), non_blocking=True)
             self.where[layer, e] = slot
             slots[i] = slot
         blobs = self.cache.index_select(0, torch.tensor(slots, device=self.device))
