@@ -122,3 +122,6 @@ prompt_id,model,device,variant,can_clone,run_index,is_cold,ttfa_ms,gen_s,audio_s
 6,zonos3_small,cuda,,True,0,True,17624.8,17.6248,8.067,0.46,35396.9,18111.1,65.424,True,
 6,zonos3_small,cuda,,True,1,False,15399.8,15.3998,8.067,0.52,35422.1,18111.1,0,True,
 6,zonos3_small,cuda,,True,2,False,15093.9,15.0939,8.067,0.53,35422.1,18111.1,0,True,
+6,neutts_mini,cpu,,gated,0,True,48.9,0.2243,6.48,28.89,263.5,,1.231,True,
+6,neutts_mini,cpu,,gated,1,False,12.9,0.1836,6.48,35.3,263.7,,0,True,
+6,neutts_mini,cpu,,gated,2,False,13.5,0.1827,6.48,35.47,263.9,,0,True,
