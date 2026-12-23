@@ -420,6 +420,18 @@ These aren't models to add; they're native **C++/ggml runtimes** (a "llama.cpp f
     changed), which now matches the hosted app's pacing; see known-issues. Same day: port bumped
     to 8cb3c64 (CUDA-graph decode, 2–3.5× faster; needs the DynamicVRAM init in the runner).
 
+> **Surfaced 2026-12-23 (Tym sent the HF link, "new model? go bench").**
+
+- **[ZONOS3-Small](https://huggingface.co/Zyphra/ZONOS3-Small)** (Zyphra, Apache-2.0, HF repo created
+  2026-12-17, announced 2026-12-22). **Added as `zonos3_small`** (cloning board). 61B MoE, 3.9B active, 44.1 kHz.
+  On paper it fits no rig: the vendor engine is Hopper-only (`sm_90a`) and wants ~40 GiB of VRAM at NVFP4,
+  ~73 at q8. The `drama3` lesson applies: experts go in system RAM behind a GPU cache. No port existed on
+  day one (audio.cpp had only the Mini loader, though Zyphra already ships audio.cpp GGUFs; MLX is Mac-only),
+  so the row runs stock Transformers with one module replaced (`runners/_zonos3_small_experts.py`) and
+  Zyphra's own NVFP4 expert file. **Its speed is that offload path, not the model's.** ZONOS3-Mini stays a
+  separate row: different checkpoint, different size class. **Revisit the engine** when audio.cpp (or another
+  runtime) loads the Small GGUFs with CPU-resident experts; it should be faster than this path.
+
 ## Wrong modality (not a bench row at any size)
 
 - **[Confucius4-R2T2](https://github.com/netease-youdao/Confucius4-R2T2)** (NetEase Youdao, 2B,

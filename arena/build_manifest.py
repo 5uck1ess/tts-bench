@@ -23,6 +23,7 @@ DEV_PRIO = {"cuda": 0, "mps": 1, "cpu": 2}
 # no-reference "default" run is actually a Chris clone -> excluded from default lens.
 NO_PRESET_VOICE = {
     "moss_tts", "moss_tts_v15", "moss_tts_nano", "fish_15", "fish_s2", "metavoice",
+    "zonos3_small",  # no preset voice; mirrors publish.py
     "drama3",  # no preset voice; mirrors publish.py
     "hojo_80m",  # cloning-only (reference required); mirrors publish.py
     "miratts",  # pure cloner; no-reference run clones house Chris; mirrors publish.py

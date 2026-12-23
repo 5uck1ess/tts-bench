@@ -1383,6 +1383,19 @@ if (-not (Want "dramabox")) { Write-Host "dramabox: skipped (not in install filt
     Write-Host "dramabox: ok (LTX-2.3 audio DiT + audio-components + Gemma-3-12B-4bit auto-download from HF on first run; CUDA-only, 48k, ~18GB VRAM)" -ForegroundColor Green
 } else { Write-Host "dramabox: already installed" -ForegroundColor Gray }
 
+Step "ZONOS3-Small (Zyphra, Apache-2.0, 61B MoE / 3.9B active, experts in RAM, 44.1k, cloning, CUDA-only)"
+if (-not (Want "zonos3_small")) { Write-Host "zonos3_small: skipped (not in install filter)" -ForegroundColor DarkGray
+} elseif (-not (Test-Path "venvs\zonos3_small\.install-complete")) {
+    # transformers is pinned to a main commit: no release has zonos3_small yet. ~43 GB of weights;
+    # 33 GB of system RAM is pinned (peak process RSS 52 GB on Windows) and VRAM peaks at ~18 GB.
+    Invoke-Checked "uv venv zonos3_small" { uv venv venvs\zonos3_small --python 3.12 --allow-existing }
+    Invoke-Checked "uv pip install zonos3_small deps" { uv pip install --python venvs\zonos3_small\Scripts\python.exe "transformers @ https://github.com/huggingface/transformers/archive/fe275240f1d891e3411c1d688cfeb14dab5f3a6e.zip" accelerate soundfile psutil numpy huggingface-hub jinja2 }
+    Invoke-Checked "torch cu128 for zonos3_small (LAST)" { uv pip install --python venvs\zonos3_small\Scripts\python.exe --reinstall torch==2.11.0 torchaudio==2.11.0 --index-url https://download.pytorch.org/whl/cu128 }
+    Invoke-Checked "zonos3_small weights" { venvs\zonos3_small\Scripts\python.exe scripts\fetch_zonos3_small.py models\zonos3_small }
+    Set-Content "venvs\zonos3_small\.install-complete" "transformers fe27524 / weights 3920981" -Encoding utf8
+    Write-Host "zonos3_small: ok (CUDA-only, 44.1k)" -ForegroundColor Green
+} else { Write-Host "zonos3_small: already installed" -ForegroundColor Gray }
+
 Step "Fish Audio Drama 3 via ComfyUI-Drama3 port (Fish research license, 35.9B MoE / 3B active, 44.1k, cloning, CUDA-only)"
 if (-not (Want "drama3")) { Write-Host "drama3: skipped (not in install filter)" -ForegroundColor DarkGray
 } elseif (-not (Test-Path "venvs\drama3\Scripts\python.exe")) {
