@@ -7,6 +7,7 @@ tensors, by HTTP range, into one `model.safetensors` with their Transformers nam
     python scripts/fetch_zonos3_small.py models/zonos3_small
 """
 
+import http.client
 import json
 import struct
 import sys
@@ -36,7 +37,7 @@ def _range(path, start, end):
             if len(data) != end - start:
                 raise OSError(f"{path}: short read {len(data)} of {end - start}")
             return data
-        except OSError:
+        except (OSError, http.client.HTTPException):     # IncompleteRead is not an OSError
             if attempt == 4:
                 raise
             time.sleep(2 ** attempt)

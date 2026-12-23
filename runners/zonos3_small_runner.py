@@ -41,6 +41,7 @@ WEIGHTS = ROOT / "models" / "zonos3_small"
 CACHE_GB = float(os.environ.get("ZONOS3_SMALL_CACHE_GB", "12"))     # same on every rig
 DEFAULT_REF = ROOT / "reference" / "chris_hemsworth_15s.wav"
 SEED = 0
+MAX_REF_SECONDS = 240       # the model card's limit for reference audio
 
 
 def load():
@@ -80,6 +81,21 @@ def load():
         **{k: v for k, v in cfg.items() if k in known})
     torch.cuda.empty_cache()
     return model, processor
+
+
+def check_reference(path):
+    """Refuse a reference that is not a plausible voice clip, from its header, before the model loads.
+
+    The sample-rate floor matters most: resampling a file that declares 1 Hz would exhaust memory.
+    """
+    import soundfile as sf
+    if not path.is_file():
+        raise ValueError("not a regular file")
+    info = sf.info(str(path))
+    if not 8000 <= info.samplerate <= 192000 or info.channels > 2:
+        raise ValueError(f"{info.samplerate} Hz, {info.channels} channels; need 8-192 kHz, mono or stereo")
+    if not 0 < info.frames <= MAX_REF_SECONDS * info.samplerate:
+        raise ValueError(f"{info.frames / info.samplerate:.1f} s long; need up to {MAX_REF_SECONDS} s")
 
 
 def load_reference(path, sampling_rate):
@@ -132,6 +148,10 @@ def main() -> int:
     ref_wav = Path(args.reference) if args.reference else DEFAULT_REF
     if not ref_wav.exists():
         return fail(0, f"reference not found: {ref_wav}")
+    try:
+        check_reference(ref_wav)
+    except Exception as e:
+        return fail(0, f"reference rejected: {ref_wav}: {type(e).__name__}: {e}")
     try:
         with contextlib.redirect_stdout(sys.stderr):
             import soundfile as sf
