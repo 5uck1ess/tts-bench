@@ -65,7 +65,7 @@ Interactive feel-test: `python speak.py kokoro`. One-shot A/B comparison: `pytho
 
 ---
 
-## TLDR (November 2026)
+## TLDR (December 2026)
 
 **Fastest:**
 - CPU (Ryzen 9 9950X3D, Windows): **AuroraTTS-100K** — 38ms warm TTFA, 204× RTFx
@@ -223,7 +223,7 @@ Full per-model gotchas + license details: **[docs/known-issues.md](docs/known-is
 
 **71 of the 111 tracked models can clone** a voice from a reference clip. Three reference formats supported (wav only / wav + transcript / HF-gated wav). Drop a reference into `reference/`, then `python bench.py --reference reference/myvoice.wav`.
 
-Reference-format docs + the blind-vote cloning ranking (28 cloning models, human-preference A/B, frozen at 397 votes; the [live arena](https://5uck1ess-tts-arena.hf.space) board now has 2,094 cloning votes): **[docs/cloning.md](docs/cloning.md)**.
+Reference-format docs + the blind-vote cloning ranking (28 cloning models, human-preference A/B, frozen at 397 votes; the [live arena](https://5uck1ess-tts-arena.hf.space) holds the current vote totals and Elo): **[docs/cloning.md](docs/cloning.md)**.
 
 ---
 

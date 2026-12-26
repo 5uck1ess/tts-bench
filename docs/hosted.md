@@ -66,9 +66,9 @@ at $15/1M UTF-8 bytes on `s3-pro` (`s3-pro-free` is $0 under fair-use limits wit
 
 Added 2026-12-03 (Tym): **Boson AI Higgs TTS 3.1** (`higgs-tts-3.1`, HTTP streaming). `POST /v1/audio/speech` with `stream: true`, `response_format: "pcm"` (raw PCM16 at 24 kHz, unpaced), pinned default voice `louise` (explicit OpenAPI default), and ISO 639-3 `language` (`eng` / `fra` / `spa`). 197 languages documented (101 benchmarked at WER/CER < 5, including `en`, `fr`, `es`). WebSocket twin (`wss://api.boson.ai/v1/audio/speech/live`) is sampled alongside HTTP (close on first speech, paced at playback speed, so the board keeps HTTP). API cloning uses `POST /v1/audio/voices` with the 24.8 s cut and `ref_text` (3 s min, 5–30 s recommended; audio over 30 s is trimmed and its transcript ignored). Priced at $14/1M chars ($0.014/1k chars; generated audio free).
 
-Added 2026-12-04 (Tym): **Spero TTS** (`spero-v1`, HTTP streaming). `POST /v1/audio/speech` with `stream: true`, `response_format: "pcm"` (raw PCM16 at 24 kHz, `Content-Type: audio/pcm;rate=24000;channels=1`), and pinned default voice `spero-f1` (the documented quickstart voice and the only voice supporting `stream: true`; `spero-m1` is file-only and returns HTTP 400 on streaming). English (`en-US`) only; streaming requests are limited to 1 paragraph / 600 chars and cannot combine with `speed` or `sample_rate`. No voice cloning (catalog voices only). Priced at $20/1M input chars prepaid ($2 free signup credit; Free Launch Week $0 promo 2026-12-04 17:00 UTC through 2026-12-11 17:00 UTC).
+Added 2026-12-04 (Tym): **Spero TTS** (`spero-v1`, HTTP streaming). `POST /v1/audio/speech` with `stream: true`, `response_format: "pcm"` (raw PCM16 at 24 kHz, `Content-Type: audio/pcm;rate=24000;channels=1`), and pinned default voice `spero-f1` (the documented quickstart voice and the only voice supporting `stream: true`; `spero-m1` is file-only and returns HTTP 400 on streaming). English (`en-US`) only; streaming requests are limited to 1 paragraph / 600 chars and cannot combine with `speed` or `sample_rate`. No voice cloning (catalog voices only). Priced at $20/1M input chars prepaid ($2 free signup credit; Free Launch Week $0 promo 2026-12-04–11 has ended).
 
-Waiting: Qwen-Audio-3.1-TTS-Plus, until it is offered outside Alibaba's ID-verified Model Studio.
+Waiting: Qwen-Audio-3.1-TTS-Plus — previously held on Alibaba's ID-verified Model Studio; as of 2026-12-02 it is available on OpenRouter (`qwen/qwen-audio-3.1-tts-plus`, alongside `qwen/qwen-audio-3.1-tts-next`), unblocking a default-voice-only OpenRouter row (same route as MiniMax).
 
 Dropped: Gemini Flash-Lite (cheap tier of the same vendor); Hume Octave 2 (Hume is shutting down its
 TTS voices, per Tym 2026-10-29).
@@ -78,8 +78,7 @@ xAI $20 left, ElevenLabs on existing credits; the rest have free credit. Sources
 `wiki/research/deepfake/voice/tts-refresh-sep2026.md`, `wiki/research/pipecat-service-catalog-oct2026.md`.
 The table below predates the lock and still has older per-row notes.
 
-Prices are list $/1M chars, taken from homebase research (each row there was read off the vendor's
-pricing page; read dates 2026-09-25 → 2026-10-28): `wiki/research/deepfake/voice/tts-refresh-sep2026.md`
+Prices are list $/1M chars, taken from homebase research (initial read dates 2026-09-25 → 2026-10-28, re-checked against live vendor pages and `homebase/wiki/setup/artifact-refresh.md` on 2026-12-26): `wiki/research/deepfake/voice/tts-refresh-sep2026.md`
 (TR), `wiki/research/pipecat-service-catalog-oct2026.md` (PC), `wiki/research/phone-voice-agent-cost-sep2026.md`
 (PV), `wiki/setup/artifact-refresh.md` (AR). Per-minute/token prices are converted at ~900 chars per
 minute of speech and marked ≈. Re-check each against the vendor page on publish day.
@@ -88,15 +87,15 @@ minute of speech and marked ≈. Re-check each against the vendor page on publis
 |---|---|---|---|---|
 | Eleven v4 | $80 | $0.08/1k | TR | launch promo ended Oct 12 |
 | Eleven v4 Turbo | $40 | $0.04/1k | TR | |
-| Rime Coda | $50 | $0.05/1k | TR | |
-| Giggy (streaming) | $10 | $10/1M | TR | Pro pack or larger; Fast $5, Batch free |
+| Rime Coda | $50 | $0.05/min Flex ($0.04 Scale) | rime.ai/pricing (12-26) | marketed as Coda v2 (modelId stays "coda") |
+| Giggy (streaming) | $10 | $10/1M | TR, AR (12-07) | Pro pack or larger; non-streaming Fast $0.80, Batch $0.60 |
 | Cartesia Sonic 3.6 | $38–65 | credits = chars, by plan | TR | $65 Pro · $45 Startup · $38 Scale |
 | Gemini 3.8 Flash TTS | ≈$15 | $0.50/1M text in + $9/1M audio out | TR | ≈$0.0135/min; doubles 2027-01-01 |
-| Inworld TTS-2 | $25 | $25/1M on-demand | TR | → $5 enterprise |
-| Speechify SIMBA 3.5 | $12–20 (launch $6–10) | $20/$16/$12 per 1M by plan | TR (10-30) | half-price launch, no end date; 2× SIMBA 3.2 |
-| Fish Drama 3 | $10 now, $50 list | per 1M UTF-8 bytes | AR | $10 launch price ends 2026-12-14 |
+| Inworld TTS-2 | $20 | $20/1M on-demand | inworld.ai/pricing (12-26) | dropped from $25; → $5 enterprise |
+| Speechify SIMBA 3.5 | $10–15 | $15/$12/$10 per 1M by plan | speechify.ai/pricing (12-26) | Starter/Pro/Scale; half-price launch ended 2026-11-21 |
+| Fish Drama 3 | $50 | $50/1M UTF-8 bytes | AR (12-21) | $10 launch promo ended 2026-12-14 |
 | Fish Audio S3 Pro | $15 | $15/1M UTF-8 bytes | docs.fish.audio pricing (12-02) | recommended flagship; s3-pro-free is $0 under fair-use |
-| Mistral Voxtral TTS 3 | $16 | $16/1M | PC | AR: Mistral lists Voxtral TTS 3 without a price |
+| Mistral Voxtral TTS 3 | $13 | $13/1M | docs.mistral.ai/inference/pricing (12-26) | Voxtral Mini TTS 3.1 (2026-12-21) also $13/1M |
 | xAI TTS | $15 | $15/1M chars | TR (10-30) | |
 | AssemblyAI TTS-1 | $15 | $15/1M | TR | flat, all voices |
 | Soniox tts-rt-v2 | ≈$14.1 | ≈$0.70/hr of speech | PC | |
@@ -104,19 +103,21 @@ minute of speech and marked ≈. Re-check each against the vendor page on publis
 | Smallest Lightning v3.1 Pro | $19.5 | $0.195/10k | TR | |
 | Deepgram Flux TTS | $45 | $0.045/1k | TR | |
 | MAI-Voice-2.1 | $22 | $22/1M on OpenRouter; ≈$1.19/generated hr on Azure | TR (10-30), PV | |
-| VUI Luna | $15 | $15/1M chars | vuilabs.ai/pricing (10-30) | cloning $3/clone; Luna-TTS Character same price |
-| OpenAI gpt-4o-mini-tts | ≈$17 | $0.60/1M text in + $12/1M audio out | TR | ≈$0.015/min; retires 2027-01-06 |
+| VUI Luna | $15 | $15/1M weighted chars | vuilabs.ai/pricing (12-26) | Luna-TTS 1.5 rules; voice cloning included in org slots |
+| OpenAI gpt-4o-mini-tts | ≈$17 | $0.60/1M text in + $12/1M audio out | TR, OpenAI docs (12-26) | ≈$0.015/min; retires 2027-01-06 (successor gpt-realtime-2.1-mini is Realtime API only) |
 | OpenAI gpt-realtime-2.1 | token-priced | $4/1M text in, $64/1M audio out | PV | |
 | Murf Falcon 2.1 | $10 | $0.01/1k | TR | /api page says "1¢/min", a mismatch |
-| HeyGen Voice 1 | $30 | $30/1M direct | TR | $15/1M via OpenRouter |
+| HeyGen Voice 1 | $30 | $30/1M direct | TR, AR (12-21) | $15/1M via OpenRouter; HeyGen help card lists $15/1M instant ($4 Turbo) |
 | MiniMax speech-2.8-hd | $100 | $100/1M on OpenRouter (same as direct) | TR (10-30) | |
 | Bland Speech v3 | $40 | $40/1M | TR | |
 | Gradium | $35.9–57.8 | by plan | PC | |
 | Async Flash v1.5 | ≈$9.3 | $0.50 per hour of generated audio | docs.async.com Billing & Pricing (10-30) | prepaid wallet; Pro v1.0 $1.00/hr |
-| Voicefinder Voyager 1 | $60 | $0.06/1k API balance | voicefinder.io/app/developers/docs (11-18) | launch price until 2026-12-18, then $0.08/1k |
+| Palabra TTS | $9 | $0.009/1k chars | palabra.ai/pricing (12-26) | dropped from $12; $50 signup credit |
+| Resemble Ultra | ≈$33 | $0.0005/s audio (Flex) | resemble.ai/pricing (12-26) | matches catalog.py |
+| Voicefinder Voyager 1 | $80 | $0.08/1k API balance | voicefinder.io (12-26) | $0.06/1k launch ended 2026-12-18 |
 | Phonic Merritt | — | not priced on its own | phonic.ai/pricing (11-23) | Phonic bills speech-to-speech minutes ($0.07/min Starter) |
 | Boson AI Higgs TTS 3.1 | $14 | $0.014/1k chars | docs.boson.ai/pricing (12-03) | same rate for higgs-tts-3; generated audio free |
-| Spero TTS | $20 | $20/1M chars | spero.audio/docs/pricing (12-04) | prepaid; $2 signup credit; Free Launch Week ($0) 2026-12-04–11 |
+| Spero TTS | $20 | $20/1M chars | spero.audio/docs/pricing (12-26) | prepaid; $2 signup credit (Free Launch Week ended 2026-12-11) |
 
 Already collected: Fish Drama 3 web-app clips in `hosted/drama-3-webapp/` (fidelity check for the `drama3`
 port). These are web-app clips, not API clips, and stay out of the hosted board.
