@@ -1,5 +1,7 @@
 # Bench results (May 2026)
 
+> These static tables are the initial May 2026 baseline (~20 models). For current per-rig numbers across all 111 tracked models, see [the Demos site](https://5uck1ess.github.io/tts-bench/).
+
 Full per-rig, per-prompt result tables. For the headline numbers and key takeaways, see the [main README](../README.md). For the live audio of every cell, see [the Demos site](https://5uck1ess.github.io/tts-bench/).
 
 Same five prompts run on both rigs above. Numbers shown are from short prompts; long prompts scale RTFx linearly. Warm averages over runs 2-3 across all prompts the model can speak.
