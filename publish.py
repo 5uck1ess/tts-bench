@@ -35,13 +35,14 @@ if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 from report import (
-    STYLE, CONTROLS, SCRIPT, PROMPT_INFO, MODEL_SIZE, MODEL_KIND, MODEL_URL,
+    STYLE, SCRIPT, PROMPT_INFO, MODEL_SIZE, MODEL_KIND, MODEL_URL,
     MODEL_SR, MODEL_EXPRESSIVE, MODEL_LICENSE, MODEL_LANGS,
     _ds, _is_bench_csv, _read_csv, _read_meta, _rig_summary, _sort_prompt_ids, build_report,
     _build_context, _speed_table_html, _run_model_name, _display_name, _release_label, _release_td, _size_td,
     _is_multilingual, _is_commercial, _sr_hz, _is_crosslingual, MODEL_LANGS,
-    HOUSE_REF_LABEL, display_ref,
+    HOUSE_REF_LABEL, display_ref, guide, page_top, segmented,
 )
+import pareto
 from harness import MODELS as _HARNESS_MODELS
 
 # Models whose runner advertises a CPU device (harness MODELS tuple, devices at
@@ -456,39 +457,15 @@ def ensure_worktree():
 
 
 def _copy_branding_assets():
-    """Copy logo + favicon assets from assets/ into _gh-pages/ so the
-    deployed site can reference them with relative paths."""
+    """Copy the favicon into _gh-pages/ (the logo itself is inlined by report.page_top)."""
     src_dir = REPO / "assets"
     if not src_dir.exists():
         return
-    for name in ("logo-flat-dark.svg", "logo-flat-light.svg", "logo-mark.svg"):
+    for name in ("logo-mark.svg",):
         src = src_dir / name
         if src.exists():
             shutil.copy2(src, WORKTREE / name)
 
-
-LOGO_HEADER = (
-    '<header class="site-header">'
-    '<a href="index.html" class="site-logo-link" title="Home">'
-    '<img class="site-logo site-logo--dark" src="logo-flat-dark.svg" '
-    'alt="tts-bench" width="320" height="auto">'
-    '<img class="site-logo site-logo--light" src="logo-flat-light.svg" '
-    'alt="tts-bench" width="320" height="auto">'
-    '</a>'
-    '</header>'
-)
-
-LOGO_STYLE = (
-    '<style>'
-    '.site-header{margin:1rem 0 1.25rem;}'
-    '.site-logo-link{display:inline-block;text-decoration:none;}'
-    '.site-logo-link:hover{text-decoration:none;}'
-    '.site-logo{display:block;height:auto;max-width:min(320px,80vw);}'
-    '.site-logo--light{display:none;}'
-    '[data-theme="light"] .site-logo--dark{display:none;}'
-    '[data-theme="light"] .site-logo--light{display:block;}'
-    '</style>'
-)
 
 FAVICON_LINK = (
     '<link rel="icon" type="image/svg+xml" href="logo-mark.svg">'
@@ -548,8 +525,8 @@ def _pick_clip(dirs, model, pid):
     return None
 
 
-_LISTEN_GUIDE = (
-    '<div class="reading-guide">One clip per model per voice mode. Audio is '
+_LISTEN_GUIDE = guide(
+    'One clip per model per voice mode. Audio is '
     '<strong>rig-independent</strong> (same weights → same output), so each sample is sourced '
     'once from the highest-fidelity available rig — Windows RTX 5090 where possible, else Linux, '
     'else Mac. The small tag on each row shows the source rig·device. '
@@ -558,81 +535,21 @@ _LISTEN_GUIDE = (
     '(the house reference). Switch <strong>By prompt</strong> (compare every '
     'model on one sentence) and <strong>By model</strong> (audition one model across prompts) '
     'below; only one clip plays at a time. Speed per rig is on the '
-    '<a href="speed.html">Speed</a> page.</div>'
+    '<a href="speed.html">Speed</a> page.'
 )
 
-# Shared nesting style for the Default/Cloning sub-sections on both Listen and
-# Speed: a slight left-indent + rule makes each a clear child of its parent
-# (prompt on Listen, rig on Speed); cloning gets the accent rule + a reference
-# player so each clone can be A/B'd against the target voice.
-_SUBSECTION_STYLE = (
-    '<style>'
-    '.subsection{border-left:2px solid var(--border);padding:.1rem 0 .1rem 1.1rem;'
-    'margin:.5rem 0 1.3rem .3rem;}'
-    '.subsection.cloning{border-left-color:var(--accent);}'
-    '.sub-head,.listen-group{margin:.3rem 0 .6rem;font-size:1.02em;color:var(--text);'
-    'font-weight:600;}'
-    '.ref-row{margin:.2rem 0 .9rem;font-size:.9em;color:var(--muted);'
-    'display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;}'
-    '.ref-row audio{width:260px;height:30px;vertical-align:middle;}'
-    '.ref-row .ref-label{color:var(--accent);font-weight:600;}'
-    '</style>'
-)
+NAV = (("index", "Overview"), ("listen", "Listen"), ("scores", "Scores"), ("speed", "Speed"),
+       ("hosted", "Hosted APIs"), ("capabilities", "Capabilities"), ("archive", "Archive"))
 
 
-_LISTEN_VIEW_STYLE = (
-    '<style>'
-    # collapsible prompt / model panels
-    'details.panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;'
-    'margin-bottom:1rem;padding:0 1.2rem;}'
-    'details.panel>summary{cursor:pointer;padding:.85rem 0;font-weight:600;font-size:1.05em;'
-    'color:var(--text);list-style:none;}'
-    'details.panel>summary::-webkit-details-marker{display:none;}'
-    'details.panel>summary::before{content:"\\25B8";color:var(--accent);margin-right:.55rem;'
-    'display:inline-block;transition:transform .12s;}'
-    'details.panel[open]>summary::before{transform:rotate(90deg);}'
-    'details.panel>summary .summ-text{color:var(--prompt-text);font-style:italic;font-weight:400;}'
-    # view toggle (By prompt / By model)
-    '.view-toggle{display:inline-flex;gap:.3rem;margin:.2rem 0 1rem;}'
-    '.view-toggle button{background:var(--input-bg);color:var(--text);'
-    'border:1px solid var(--input-border);border-radius:6px;padding:6px 14px;'
-    'font:inherit;cursor:pointer;white-space:nowrap;}'
-    '.view-toggle button.active{background:var(--accent);color:var(--bg);border-color:var(--accent);}'
-    # at-a-glance metadata badges
-    '.badge{display:inline-block;font-size:.72em;padding:1px 7px;border-radius:10px;'
-    'border:1px solid var(--border);color:var(--muted);margin-left:.45rem;vertical-align:middle;}'
-    '.badge.clone{color:var(--accent);border-color:var(--accent);}'
-    '.badge.multi{color:var(--prompt-text);border-color:var(--prompt-text);}'
-    '.badge.warn{color:var(--fail);border-color:var(--fail);}'
-    '.summary-meta{color:var(--muted);font-weight:400;font-size:.85em;}'
-    # phones: model, source and a usable player in one row; Size (on Capabilities) drops out of
-    # the 4-column by-prompt tables, which otherwise squeeze the player to a sliver
-    '@media(max-width:760px){details.panel{padding:0 .7rem;}'
-    'details.panel table:has(th:nth-child(4)) :is(th,td):nth-child(2){display:none;}'
-    'details.panel audio{width:150px;}}'
-    '</style>'
-)
+# The arena is an external link, not a data view, so it opens in a new tab.
+SITE_LINKS = tuple((f"{slug}.html", label) for slug, label in NAV) + (
+    ("https://5uck1ess-tts-arena.hf.space", "Vote ↗"),)
 
 
-def _top_controls(active):
-    """Sticky control bar for the top-level Listen/Speed pages: a persistent lens
-    switcher + the filter/reset/theme controls SCRIPT (from report.py) wires to by id."""
-    tabs = "".join(
-        f'<a class="lens-tab{" active" if s == active else ""}" href="{s}.html">{l}</a>'
-        for s, l in (("listen", "Listen"), ("speed", "Speed"), ("scores", "Scores"),
-                     ("capabilities", "Capabilities"), ("hosted", "Hosted"))
-    )
-    # Vote is an external link to the HF arena (not a local data view), so it
-    # opens in a new tab and never takes the "active" state.
-    tabs += ('<a class="lens-tab lens-tab-ext" href="https://5uck1ess-tts-arena.hf.space" '
-             'target="_blank" rel="noopener">🗳 Vote ↗</a>')
-    return ('<div class="controls">'
-            f'<span class="lens-tabs">{tabs}</span>'
-            '<input id="filter" type="search" placeholder="filter by model name…" autocomplete="off">'
-            '<button type="button" id="reset-sort">reset sort</button>'
-            '<span class="spacer"></span>'
-            '<button type="button" id="theme-toggle" title="Toggle theme">☾ dark</button>'
-            '</div>')
+def _site_top(active, title, sub="", tools=True):
+    """Site bar and page head for a top-level page; `active` is its slug in NAV."""
+    return page_top(title, SITE_LINKS, active=f"{active}.html", sub=sub, tools=tools)
 
 
 # Listen-page behaviour layered on top of the shared SCRIPT: single-play audio,
@@ -647,12 +564,12 @@ _LISTEN_SCRIPT = '''<script>
   // View toggle: By prompt / By model.
   var byPrompt = document.getElementById('view-by-prompt');
   var byModel  = document.getElementById('view-by-model');
-  document.querySelectorAll('.view-toggle button').forEach(function(b){
+  var views = document.querySelectorAll('[data-view]');
+  views.forEach(function(b){
     b.addEventListener('click', function(){
-      var v = b.dataset.view;
-      document.querySelectorAll('.view-toggle button').forEach(function(x){ x.classList.toggle('active', x === b); });
-      if(byPrompt) byPrompt.style.display = (v === 'by-prompt') ? '' : 'none';
-      if(byModel)  byModel.style.display  = (v === 'by-model')  ? '' : 'none';
+      pickOne(views, b);
+      if(byPrompt) byPrompt.style.display = (b.dataset.view === 'by-prompt') ? '' : 'none';
+      if(byModel)  byModel.style.display  = (b.dataset.view === 'by-model')  ? '' : 'none';
     });
   });
 
@@ -675,7 +592,12 @@ _LISTEN_SCRIPT = '''<script>
     var h = location.hash.slice(1);
     if(!h) return;
     var d = document.getElementById(h);
-    if(d && d.tagName === 'DETAILS') d.open = true;
+    if(!d || d.tagName !== 'DETAILS') return;
+    d.open = true;
+    if(byModel && byModel.contains(d)){  // homepage links to one model's clips
+      document.querySelector('[data-view="by-model"]').click();
+      d.scrollIntoView();
+    }
   }
   window.addEventListener('hashchange', openHash);
   openHash();
@@ -752,17 +674,17 @@ def build_listen():
         return f'<audio controls preload="none" src="{escape(src)}"></audio>'
 
     def _src_cell(rig_short, dev):
-        return f'<td class="pill dev-{escape(dev)}">{escape(rig_short)}·{escape(dev)}</td>'
+        return f'<td class="dev">{escape(rig_short)}·{escape(dev)}</td>'
 
     def _badges(m):
         bs = []
         kind = MODEL_KIND.get(m)
         if kind == "cloning":
-            bs.append('<span class="badge clone">clones</span>')
+            bs.append('<span class="badge">clones</span>')
         elif kind == "predefined":
             bs.append('<span class="badge">preset</span>')
         if m in MODEL_MULTILINGUAL:
-            bs.append('<span class="badge multi">multilingual</span>')
+            bs.append('<span class="badge">multilingual</span>')
         return "".join(bs)
 
     # ---- VIEW 1: by prompt (compare every model on one sentence) ----
@@ -772,11 +694,11 @@ def build_listen():
         if not rows:
             return ""
         b = [f'<div class="subsection{" cloning" if accent else ""}">',
-             f'<div class="listen-group">{escape(title)} '
-             f'<span class="muted">({len(rows)})</span></div>']
+             f'<h3 class="sub-head">{escape(title)} '
+             f'<span class="muted">({len(rows)})</span></h3>']
         if ref_src:
-            b.append('<div class="ref-row"><span class="ref-label">▶ Reference voice — '
-                     f'the target each clone imitates:</span>{_audio(ref_src)}</div>')
+            b.append('<div class="ref-row"><span class="ref-label">Reference voice</span>'
+                     f'{_audio(ref_src)}<span class="muted">what each clone imitates</span></div>')
         b.append('<table><thead><tr><th>Model</th><th>Size</th>'
                  '<th>Source</th><th>Audio</th></tr></thead><tbody>')
         for (m, (src, rig_short, dev)) in rows:
@@ -812,9 +734,9 @@ def build_listen():
         if not pid_clips:
             return ""
         b = [f'<div class="subsection{" cloning" if accent else ""}">',
-             f'<div class="listen-group">{escape(title)}{_issue_badge(model, mode)}</div>']
+             f'<h3 class="sub-head">{escape(title)}{_issue_badge(model, mode)}</h3>']
         if ref_src:
-            b.append(f'<div class="ref-row"><span class="ref-label">▶ Reference voice:</span>'
+            b.append(f'<div class="ref-row"><span class="ref-label">Reference voice</span>'
                      f'{_audio(ref_src)}</div>')
         b.append('<table><thead><tr><th>Prompt</th><th>Source</th>'
                  '<th>Audio</th></tr></thead><tbody>')
@@ -851,55 +773,33 @@ def build_listen():
     out = ['<!doctype html>',
            '<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
            '<title>tts-bench — Listen</title>',
-           FAVICON_LINK, STYLE, LOGO_STYLE, _SUBSECTION_STYLE, _LISTEN_VIEW_STYLE,
-           '</head><body>', _top_controls("listen"), LOGO_HEADER,
-           '<h1>Listen</h1>', _LISTEN_GUIDE,
-           '<div class="view-toggle">'
-           '<button type="button" data-view="by-prompt" class="active">By prompt</button>'
-           '<button type="button" data-view="by-model">By model</button></div>',
+           FAVICON_LINK, STYLE,
+           '</head><body>', _site_top("listen", "Listen"), _LISTEN_GUIDE,
+           '<div class="pickers">' + segmented("Group clips", "view", [
+               ("by-prompt", "By prompt"), ("by-model", "By model")]) + '</div>',
            "".join(bp), "".join(bm),
            SCRIPT, _LISTEN_SCRIPT, '</body></html>']
     (WORKTREE / "listen.html").write_text("\n".join(out), encoding="utf-8")
 
 
-_SPEED_GUIDE = (
-    '<div class="reading-guide"><strong>TTFA</strong> = time to first audio (lower is better). '
+_SPEED_GUIDE = guide(
+    '<strong>TTFA</strong> = time to first audio (lower is better). '
     '<strong>RTFx</strong> = realtime speed (× realtime; higher is better). '
     '<strong>Cold</strong> = first run after load; <strong>warm</strong> = subsequent runs. '
     'Pick a rig below — each shows its default-voice and cloning runs. Tables default to '
     '<strong>warm RTFx, fastest first</strong>; click any column header to re-sort. '
-    'Audio is on the <a href="listen.html">Listen</a> page.</div>'
-)
-
-_SPEED_HUB_STYLE = (
-    '<style>'
-    '.rig-select{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;'
-    'margin:1.4rem 0 1.6rem;}'
-    '.rig-select .rig-select-label{color:var(--muted);font-size:.9em;}'
-    '#rig-tabs{display:inline-flex;gap:.5rem;flex-wrap:wrap;}'
-    '#rig-tabs .lens-tab{padding:7px 18px;}'
-    '.rig-panel>.meta{margin:.2rem 0 1.4rem;padding:.7rem .95rem;background:var(--panel);'
-    'border:1px solid var(--border);border-radius:8px;line-height:1.55;}'
-    '.rig-panel .subsection{margin-top:.7rem;}'
-    '.rig-panel .sub-head{margin:.2rem 0 .7rem;}'
-    '.mode-select{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;'
-    'margin:1.4rem 0 .5rem;}'
-    '#mode-tabs{display:inline-flex;gap:.5rem;flex-wrap:wrap;}'
-    '#mode-tabs .lens-tab{padding:7px 18px;}'
-    '.mode-empty{color:var(--muted);}'
-    '</style>'
+    'Audio is on the <a href="listen.html">Listen</a> page.'
 )
 
 _RIG_TAB_SCRIPT = '''<script>
 (function(){
-  var tabs = document.querySelectorAll('#rig-tabs .lens-tab');
+  var tabs = document.querySelectorAll('#rig-tabs button');
   var panels = document.querySelectorAll('.rig-panel');
   function show(rig){
     panels.forEach(function(p){ p.style.display = (p.dataset.rig === rig) ? '' : 'none'; });
-    tabs.forEach(function(t){ t.classList.toggle('active', t.dataset.rig === rig); });
   }
   tabs.forEach(function(t){
-    t.addEventListener('click', function(e){ e.preventDefault(); show(t.dataset.rig); });
+    t.addEventListener('click', function(){ pickOne(tabs, t); show(t.dataset.rig); });
   });
 })();
 </script>'''
@@ -910,17 +810,26 @@ _RIG_TAB_SCRIPT = '''<script>
 # already-correct subsection is showing the moment a rig becomes visible.
 _MODE_TAB_SCRIPT = '''<script>
 (function(){
-  var tabs = document.querySelectorAll('#mode-tabs .lens-tab');
+  var tabs = document.querySelectorAll('#mode-tabs button');
   var subs = document.querySelectorAll('.subsection[data-mode]');
   function show(mode){
     subs.forEach(function(s){ s.style.display = (s.dataset.mode === mode) ? '' : 'none'; });
-    tabs.forEach(function(t){ t.classList.toggle('active', t.dataset.mode === mode); });
   }
   tabs.forEach(function(t){
-    t.addEventListener('click', function(e){ e.preventDefault(); show(t.dataset.mode); });
+    t.addEventListener('click', function(){ pickOne(tabs, t); show(t.dataset.mode); });
   });
 })();
 </script>'''
+
+
+def _picker(label, attr, options, id_=""):
+    """A segmented control with its label beside it, for a .pickers row."""
+    return (f'<div class="picker"><span class="picker-label">{label}</span>'
+            f'{segmented(label, attr, options, id_)}</div>')
+
+
+def _mode_picker():
+    return _picker("Voice", "mode", [("default", "Default voice"), ("cloning", "Cloning")], "mode-tabs")
 
 
 def build_speed_hub():
@@ -936,7 +845,7 @@ def build_speed_hub():
             continue
         hidden = "" if not rig_slugs else ' style="display:none"'
         block = [f'<section class="rig-panel" data-rig="{escape(rig)}"{hidden}>']
-        block.append(f'<div class="meta"><strong>Rig:</strong> <code>{escape(rig)}</code> — '
+        block.append(f'<div class="meta"><code>{escape(rig)}</code> '
                      f'{escape(_rig_summary(_read_meta(ddir or cdir)))}</div>')
         # One subsection per mode, tagged data-mode so the mode toggle can show
         # exactly one at a time. Default visible; cloning hidden until toggled.
@@ -952,7 +861,7 @@ def build_speed_hub():
                     rows = None
             if not rows:
                 # Keep the slot so switching modes never lands on a blank page.
-                block.append(f'<div class="subsection mode-empty{accent}" data-mode="{mkey}"{vis}>'
+                block.append(f'<div class="subsection{accent}" data-mode="{mkey}"{vis}>'
                              f'<h3 class="sub-head">{escape(label)} '
                              f'<span class="muted">· no runs on this rig</span></h3></div>')
                 continue
@@ -978,23 +887,13 @@ def build_speed_hub():
     out = ['<!doctype html>',
            '<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
            '<title>tts-bench — Speed</title>',
-           FAVICON_LINK, STYLE, LOGO_STYLE, _SUBSECTION_STYLE, _SPEED_HUB_STYLE,
-           SCORE_CHART_STYLE,
-           '</head><body>', _top_controls("speed"), LOGO_HEADER,
-           '<h1>Speed</h1>',
-           _SPEED_GUIDE]
+           FAVICON_LINK, STYLE,
+           '</head><body>', _site_top("speed", "Speed"), _SPEED_GUIDE,
+           '<div class="pickers">']
     if has_cloning:
-        out.append('<div class="mode-select"><span class="rig-select-label">Voice:</span>'
-                   '<div class="lens-tabs" id="mode-tabs">'
-                   '<a class="lens-tab active" data-mode="default" href="#">Default voice</a>'
-                   '<a class="lens-tab" data-mode="cloning" href="#">Cloning</a>'
-                   '</div></div>')
-    out.append('<div class="rig-select"><span class="rig-select-label">Rig:</span>'
-               '<div class="lens-tabs" id="rig-tabs">')
-    for rig in rig_slugs:
-        cls = "lens-tab active" if rig == rig_slugs[0] else "lens-tab"
-        out.append(f'<a class="{cls}" data-rig="{escape(rig)}" href="#">{escape(rig)}</a>')
-    out.append('</div></div>')
+        out.append(_mode_picker())
+    out.append(_picker("Rig", "rig", [(rig, escape(rig)) for rig in rig_slugs], "rig-tabs"))
+    out.append('</div>')
     out.extend(panels)
     out.append(f'<script>window.__defaultSort = {{colIdx: {rtf_idx}, dir: -1}};</script>')
     out.append(SCRIPT)
@@ -1006,8 +905,8 @@ def build_speed_hub():
     (WORKTREE / "speed.html").write_text("\n".join(out), encoding="utf-8")
 
 
-_SCORES_GUIDE = (
-    '<div class="reading-guide">Objective scores over the available bench clips. '
+_SCORES_GUIDE = guide(
+    'Objective scores over the available bench clips. '
     '<strong>NAQ</strong> (default voice) = how natural it sounds to people: the chance, '
     '0–100, that a listener picks this model over a typical bench model in a blind A/B. '
     'Local NAQ covers English prompts 1–4. Pending shows scored / available clips. '
@@ -1026,7 +925,7 @@ _SCORES_GUIDE = (
     '<a href="listen.html">Listen</a>. <strong>Hosted APIs</strong> (paid, default voice only) '
     'can be shown beside the local models: same prompts and scorers, mean over 3 takes per '
     'prompt. Human votes are the preference ground truth; '
-    'these objective metrics are backstops.</div>'
+    'these objective metrics are backstops.'
 )
 
 
@@ -1051,7 +950,7 @@ def _health_cell(flags):
     picked clips. "" of flags ⇒ a muted ✓; otherwise a ⚠ badge naming the flag(s)
     and which prompt(s). data-sort = flag count so the column sorts clean-first."""
     if not flags:
-        return '<td class="num muted" data-sort="0">✓</td>'
+        return '<td class="num" data-sort="0"><span class="yes">✓</span></td>'
     by_flag = {}
     for pid, f in flags:
         by_flag.setdefault(f, []).append(pid)
@@ -1108,7 +1007,7 @@ def _scores_table(models, dirs, look, columns, fallback_dirs=None, fallback_mode
             cells = [f'<td data-name="{escape(name)}" data-model="{escape(model_id)}" '
                      f'title="{escape(mtitle)}">{escape(name)}'
                      f'<code class="model-id">{escape(model_id)}</code> '
-                     '<span class="src-tag">hosted</span></td>',
+                     '<span class="badge hosted">hosted API</span></td>',
                      '<td class="muted" data-sort="">API</td>', '<td class="muted" data-sort="">—</td>']
         else:
             cells = [f'<td>{escape(_audio_name(m, agg["sources"]))}</td>',
@@ -1132,51 +1031,13 @@ def _scores_table(models, dirs, look, columns, fallback_dirs=None, fallback_mode
                 cells.append(_health_cell(agg.get("health_flags", [])))
         body.append(f'<tr{cls}>' + "".join(cells) + '</tr>')
     if not body:
-        return '<p class="mode-empty muted">No scored models yet.</p>'
-    return (f'<div class="scores-table-scroll"><table><thead><tr>{head}</tr></thead><tbody>'
+        return '<p class="muted">No scored models yet.</p>'
+    return (f'<div class="table-scroll"><table><thead><tr>{head}</tr></thead><tbody>'
             + "".join(body) + '</tbody></table></div>')
 
 
 # Bar chart shared by the Scores page and the Hosted page: it reads the first table in its
 # .subsection (cells marked data-metric, values in data-sort), so chart and table never disagree.
-SCORE_CHART_STYLE = (
-    '<style>'
-    '.score-chart{margin:.8rem 0 1.4rem;padding:.9rem 1rem;background:var(--panel);'
-    'border:1px solid var(--border);border-radius:8px;}'
-    '.score-chart-head{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;'
-    'margin-bottom:.8rem;}'
-    '.score-chart-label{color:var(--muted);font-size:.9em;}'
-    '.score-metrics{display:inline-flex;flex-wrap:wrap;gap:.35rem;}'
-    '.score-metrics button{background:var(--input-bg);color:var(--text);'
-    'border:1px solid var(--input-border);border-radius:6px;padding:5px 11px;'
-    'font:inherit;cursor:pointer;}'
-    '.score-metrics button.active{background:var(--accent);color:var(--bg);'
-    'border-color:var(--accent);}'
-    '.score-bars{display:grid;gap:.45rem;}'
-    '.score-bar-row{display:grid;grid-template-columns:minmax(9rem,13rem) 1fr 4.5rem;'
-    'align-items:center;gap:.65rem;font-size:.9em;}'
-    '.score-bar-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}'
-    '.score-bar-id{display:block;color:var(--muted);font-size:.78em;line-height:1.2;'
-    'overflow:hidden;text-overflow:ellipsis;}'
-    '.score-bar-track{height:1rem;background:var(--input-bg);border-radius:3px;overflow:hidden;}'
-    '.score-bar-fill{display:block;width:0;height:100%;background:var(--accent);}'
-    '.score-bar-row.hosted .score-bar-fill{background:var(--num);}'
-    '.score-legend{display:inline-flex;gap:.9rem;margin-left:auto;color:var(--muted);font-size:.85em}'
-    '.score-legend[hidden]{display:none}'
-    '.score-legend i{display:inline-block;width:.8em;height:.8em;border-radius:2px;'
-    'margin-right:.35em;vertical-align:-.05em;background:var(--accent)}'
-    '.score-legend i.h{background:var(--num)}'
-    '.score-bar-row.flagged{opacity:.55;}'
-    '.score-bar-row.flagged .score-bar-name::after{content:" \\26A0";color:var(--fail);}'
-    '.score-bar-value{text-align:right;color:var(--num);font-variant-numeric:tabular-nums;}'
-    '.score-chart-scale{color:var(--muted);font-size:.78em;margin-top:.7rem;text-align:right;}'
-    '.score-chart-empty{color:var(--muted);font-size:.9em;}'
-    '.scores-table-scroll{max-width:100%;overflow-x:auto;}'
-        '@media(max-width:600px){.score-bar-row{grid-template-columns:minmax(0,1fr) 3.5rem;'
-        'gap:.3rem .6rem;}.score-bar-name{white-space:normal}.score-bar-track{grid-column:1/-1;'
-        'grid-row:2}.score-bar-value{grid-column:2;grid-row:1}}'
-    '</style>')
-
 SCORE_CHART_SCRIPT = '''<script>
 (function(){
   var limit = 15;
@@ -1191,7 +1052,7 @@ SCORE_CHART_SCRIPT = '''<script>
       if (!table) { chart.remove(); return; }
         var bars = chart.querySelector('.score-bars');
         var scale = chart.querySelector('.score-chart-scale');
-        var legend = chart.querySelector('.score-legend');
+        var legend = chart.querySelector('.legend');
         var buttons = chart.querySelectorAll('[data-chart-metric]');
 
         function render(metric){
@@ -1208,7 +1069,7 @@ SCORE_CHART_SCRIPT = '''<script>
                     modelId: row.cells[0].dataset.model || '',
                     value: Number(cell.dataset.sort),
                     flagged: row.classList.contains('flagged'),
-                    hosted: row.dataset.src === 'hosted'
+                    hosted: (row.closest('[data-src]') || row).dataset.src === 'hosted'
                 });
             });
             rows.sort(function(a, b){ return asc ? a.value - b.value : b.value - a.value; });
@@ -1216,7 +1077,7 @@ SCORE_CHART_SCRIPT = '''<script>
             bars.replaceChildren();
             if(!rows.length){
                 var empty = document.createElement('div');
-                empty.className = 'score-chart-empty';
+                empty.className = 'muted';
                 empty.textContent = 'No scored models match the current filter.';
                 bars.appendChild(empty);
                 scale.textContent = '';
@@ -1234,7 +1095,7 @@ SCORE_CHART_SCRIPT = '''<script>
             rows.forEach(function(row){
                 var item = document.createElement('div');
                 item.className = 'score-bar-row' + (row.flagged ? ' flagged' : '')
-                    + (mixed && row.hosted ? ' hosted' : '');
+                    + (row.hosted ? ' hosted' : '');
                 item.setAttribute('role', 'img');
                 item.setAttribute('aria-label', row.name + (row.modelId ? ' (' + row.modelId + ')' : '') + ': ' + metric.toUpperCase() + ' '
                     + row.value.toFixed(dec) + unit + (row.hosted ? '; hosted API' : '') + (row.flagged ? '; high WER warning' : ''));
@@ -1267,7 +1128,7 @@ SCORE_CHART_SCRIPT = '''<script>
 
         buttons.forEach(function(button){
             button.addEventListener('click', function(){
-                buttons.forEach(function(other){ other.classList.toggle('active', other === button); });
+                pickOne(buttons, button);
                 render(button.dataset.chartMetric);
             });
         });
@@ -1293,15 +1154,67 @@ def score_chart(metrics, label="Top 15"):
     for i, m in enumerate(metrics):
         key, text, opts = (m + ({},))[:3]
         extra = "".join(f' data-{k}="{escape(str(v))}"' for k, v in opts.items())
-        buttons.append(f'<button type="button" data-chart-metric="{escape(key)}"{extra}'
-                       f'{" class=active" if i == 0 else ""}>{escape(text)}</button>')
+        buttons.append(f'<button type="button" data-chart-metric="{escape(key)}"{extra} '
+                       f'aria-pressed="{"false" if i else "true"}"'
+                       f'{"" if i else " class=active"}>{escape(text)}</button>')
     return ('<div class="score-chart"><div class="score-chart-head">'
-            f'<span class="score-chart-label">{escape(label)} · metric:</span>'
-            f'<div class="score-metrics">{"".join(buttons)}</div>'
-            '<span class="score-legend" hidden><span><i></i>local</span>'
-            '<span><i class="h"></i>hosted API</span></span></div>'
+            f'<h3>{escape(label)}</h3>'
+            f'<div class="seg" role="group" aria-label="Metric">{"".join(buttons)}</div>'
+            '<span class="legend" hidden><span><i class="key"></i>Local</span>'
+            '<span><i class="key hosted"></i>Hosted API</span></span></div>'
             '<div class="score-bars"></div><div class="score-chart-scale"></div></div>')
 
+
+def _default_board_models():
+    """Local models on the Default voice board."""
+    return set().union(*(_ok_models(n) for n in LISTEN_DEFAULT_DIRS)) - NO_PRESET_VOICE
+
+
+def _hosted_default_scores():
+    """{slug: aggregate incl. NAQ} for the paid APIs on the Default voice board (Tym, 2026-11-02).
+    Same prompts and scorers as the local models, so the scores compare. Cloning stays
+    local-only: hosted vendors clone a different reference voice, so their SIM does not.
+    Board vendors only (a scored test dir never leaks)."""
+    from scripts.hosted.catalog import CATALOG, score_aggregates
+    naq = _hosted_naq("default")
+    return {slug: {**agg, "naq": naq.get(slug)}
+            for slug, agg in score_aggregates(HOSTED_SCORES_CSV, "default").items()
+            if slug in CATALOG}
+
+
+def frontier_points():
+    """(points, names without both scores) for the homepage chart: the same aggregates as the
+    Scores page's Default voice board, local and hosted, plus what the detail panel shows."""
+    from scripts.hosted.catalog import CATALOG, model_shown
+    points, missing = [], []
+
+    def add(slug, src, name, agg, **extra):
+        if agg["naq"] is None or agg["wer"] is None:
+            missing.append(name)
+            return
+        flags = agg["health_flags"] if src == "local" else agg["flags"]
+        points.append({"id": f"{src}:{slug}", "src": src, "name": name,
+                       "naq": round(agg["naq"], 4), "wer": round(agg["wer"] * 100, 4),
+                       "utmos": agg["utmos"], "health": ", ".join(sorted({f for _p, f in flags})),
+                       **extra})
+
+    look = _read_scores_csv()
+    prompt_ids = _all_prompt_ids(LISTEN_DEFAULT_DIRS)
+    for m in sorted(_default_board_models()):
+        agg = _model_scores(m, prompt_ids, LISTEN_DEFAULT_DIRS, look, check_naq=True)
+        clip = next((c for pid in NAQ_PROMPTS if (c := _pick_clip(LISTEN_DEFAULT_DIRS, m, pid))), None)
+        add(m, "local", _audio_name(m, agg["sources"]), agg, url=MODEL_URL.get(m),
+            size=MODEL_SIZE.get(m), license=MODEL_LICENSE.get(m),
+            clip=clip[0] if clip else None, listen=f"listen.html#m-{m}")
+    for slug, agg in sorted(_hosted_default_scores().items()):
+        name, price, note = CATALOG[slug]
+        # A dash or "token" is not a price per character, so only the note is shown.
+        per = f"{price} per 1M characters" if any(c.isdigit() for c in price) else ""
+        clip = f"hosted/{slug}/default/p1_t1.wav"
+        add(slug, "hosted", name, agg, model=model_shown(slug),
+            price="; ".join(x for x in (per, note) if x),
+            clip=clip if (WORKTREE / clip).exists() else None, listen="hosted.html#default")
+    return points, missing
 
 
 def build_scores():
@@ -1312,23 +1225,15 @@ def build_scores():
     look = _read_scores_csv()
     raw_default = set().union(*(_ok_models(n) for n in LISTEN_DEFAULT_DIRS)) if LISTEN_DEFAULT_DIRS else set()
     raw_cloning = set().union(*(_ok_models(n) for n in LISTEN_CLONING_DIRS)) if LISTEN_CLONING_DIRS else set()
-    default_models = raw_default - NO_PRESET_VOICE
+    default_models = _default_board_models()
     cloning_models = raw_cloning | (NO_PRESET_VOICE & (raw_default | raw_cloning))
 
     default_cols = [("naq", "NAQ", True), ("utmos", "UTMOS", True), ("wer", "WER", False)]
     cloning_cols = [("sim", "SIM", True), ("utmos", "UTMOS", True), ("wer", "WER", False)]
 
-    # Paid APIs join the Default voice board behind a Local / Hosted / Both switch (Tym,
-    # 2026-11-02). Same prompts and scorers, so UTMOS / WER compare. Cloning stays local-only:
-    # hosted vendors clone a different reference voice, so their SIM is not comparable.
-    from scripts.hosted.catalog import (CATALOG as HOSTED_CATALOG, model_shown,
-                                        model_title, score_aggregates)
-    hosted_naq = _hosted_naq("default")
-    hosted = {(HOSTED_CATALOG[slug][0], model_shown(slug), model_title(slug)):
-              {**agg, "naq": hosted_naq.get(slug)}
-              for slug, agg in
-              score_aggregates(HOSTED_SCORES_CSV, "default").items()
-              if slug in HOSTED_CATALOG}  # board vendors only (a scored test dir never leaks)
+    from scripts.hosted.catalog import CATALOG, model_shown, model_title
+    hosted = {(CATALOG[slug][0], model_shown(slug), model_title(slug)): agg
+              for slug, agg in _hosted_default_scores().items()}
     default_tbl = _scores_table(default_models, LISTEN_DEFAULT_DIRS, look, default_cols,
                                 hosted=hosted)
     # Cloning board: like build_listen, a NO_PRESET_VOICE model benched only in
@@ -1337,45 +1242,29 @@ def build_scores():
     cloning_tbl = _scores_table(cloning_models, LISTEN_CLONING_DIRS, look, cloning_cols,
                                 fallback_dirs=LISTEN_DEFAULT_DIRS, fallback_models=NO_PRESET_VOICE)
 
-    scores_style = (
-        '<style>tr.flagged>td{opacity:.55;}'
-        'tr.flagged>td:first-child::after{content:" \\26A0";color:var(--fail);}'
-        '.health-flag{color:var(--fail);white-space:nowrap;}'
-        '.scores-foot{color:var(--muted);font-size:.85em;margin-top:1.4rem;'
-        'border-top:1px solid var(--border);padding-top:.8rem;line-height:1.5;}'
-        '.scores-foot a{color:var(--accent);}'
-        '.src-tag{color:var(--muted);font-size:.8em;border:1px solid var(--border);'
-        'border-radius:4px;padding:0 .35em;margin-left:.3em;white-space:nowrap}'
-        '.model-id{color:var(--muted);font-size:.82em;margin-left:.35em;white-space:nowrap}'
-        '.source-switch{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;margin:.2rem 0 .6rem}'
-        '.subsection[data-source="local"] tr[data-src="hosted"],'
-        '.subsection[data-source="hosted"] tr[data-src="local"]{display:none}</style>')
-
-
     source_script = (
         '<script>(function(){var sec=document.querySelector(\'.subsection[data-mode="default"]\');'
         'if(!sec)return;var bs=sec.querySelectorAll("[data-source-pick]");'
         'bs.forEach(function(b){b.addEventListener("click",function(){'
-        'bs.forEach(function(o){o.classList.toggle("active",o===b);});'
+        'pickOne(bs,b);'
         'sec.dataset.source=b.dataset.sourcePick;'
         'document.dispatchEvent(new Event("score-rows-changed"));});});})();</script>')
     source_switch = (
-        '<div class="source-switch"><span class="score-chart-label">Show:</span>'
-        '<div class="score-metrics">'
-        '<button type="button" data-source-pick="local" class="active">Local models</button>'
-        '<button type="button" data-source-pick="hosted">Hosted APIs</button>'
-        '<button type="button" data-source-pick="both">Both</button></div>'
-        '<a class="muted" href="hosted.html">Hosted speed, price and cloning →</a></div>')
+        '<div class="pickers source-switch">'
+        + _picker("Show", "source-pick", [
+            ("local", '<i class="key"></i>Local'), ("hosted", '<i class="key hosted"></i>Hosted APIs'),
+            ("both", "Both")])
+        + '<a href="hosted.html">Hosted speed, price and cloning</a></div>')
     # The switch only appears when both kinds of row exist; otherwise every row shows.
     has_local, has_hosted = 'data-src="local"' in default_tbl, 'data-src="hosted"' in default_tbl
     if not (has_local and has_hosted):
         source_switch = source_script = source_attr = ""
     else:
         source_attr = ' data-source="local"'
-    default_chart = score_chart([("naq", "NAQ ↑"), ("utmos", "UTMOS ↑")]) if "<table" in default_tbl else ""
+    default_chart = score_chart([("naq", "NAQ ↑", {"decimals": 1}), ("utmos", "UTMOS ↑")]) if "<table" in default_tbl else ""
     cloning_chart = score_chart([("sim", "SIM ↑"), ("utmos", "UTMOS ↑")]) if "<table" in cloning_tbl else ""
     foot = (
-        '<div class="scores-foot">The prompt set is small (WER is a '
+        '<div class="page-foot">The prompt set is small (WER is a '
         'failure-detector, not a fine ranking). Checkpoints: UTMOS '
         '<code>utmos22_strong</code> (SpeechMOS), SIM canonical UniSpeech-SAT '
         '<code>wavlm_large_finetune</code>, WER Whisper-large-v3. Method follows '
@@ -1385,15 +1274,9 @@ def build_scores():
     out = ['<!doctype html>',
            '<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
            '<title>tts-bench — Scores</title>',
-           FAVICON_LINK, STYLE, LOGO_STYLE, _SUBSECTION_STYLE, _SPEED_HUB_STYLE,
-           scores_style, SCORE_CHART_STYLE,
-           '</head><body>', _top_controls("scores"), LOGO_HEADER,
-           '<h1>Scores</h1>', _SCORES_GUIDE,
-           '<div class="mode-select"><span class="rig-select-label">Voice:</span>'
-           '<div class="lens-tabs" id="mode-tabs">'
-           '<a class="lens-tab active" data-mode="default" href="#">Default voice</a>'
-           '<a class="lens-tab" data-mode="cloning" href="#">Cloning</a>'
-           '</div></div>',
+           FAVICON_LINK, STYLE,
+           '</head><body>', _site_top("scores", "Scores"), _SCORES_GUIDE,
+           f'<div class="pickers">{_mode_picker()}</div>',
            f'<div class="subsection" data-mode="default"{source_attr}>'
            f'<h3 class="sub-head">Default voice '
            f'<span class="muted">· naturalness + intelligibility</span></h3>'
@@ -1425,36 +1308,20 @@ def _langs_num(m):
     return 1
 
 
-_CAPS_GUIDE = (
-    '<div class="reading-guide">Every tracked model and what it can do. The '
+_CAPS_GUIDE = guide(
+    'Every tracked model and what it can do. The '
     'capability toggles <strong>combine</strong> — check two and you see only models '
     'with both; the search box filters by name; click any column header to sort. '
     '<strong>Cross-lingual clone</strong> = clones a voice from a reference in one '
     'language and speaks a <em>different</em> one in that same voice (verified '
     'per-model from each model card/paper). The License column shows the exact '
     'license; the <em>commercial</em> toggle is a coarse "no NC / research-only '
-    'clause" filter — check the license before relying on it.</div>'
-)
-
-_CAPS_STYLE = (
-    '<style>'
-    '.cap-filters{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0 1.4rem;}'
-    '.cap-chip{display:inline-flex;align-items:center;gap:.4rem;background:var(--input-bg);'
-    'border:1px solid var(--input-border);border-radius:999px;padding:5px 13px;'
-    'font-size:.9em;cursor:pointer;user-select:none;}'
-    '.cap-chip input{accent-color:var(--accent);cursor:pointer;margin:0;}'
-    '.cap-chip:has(input:checked){border-color:var(--accent);color:var(--accent);'
-    'background:color-mix(in srgb,var(--accent) 12%,transparent);}'
-    '.cap-yes{color:var(--accent);font-weight:600;}'
-    'td.cap-type{font-variant:small-caps;letter-spacing:.03em;}'
-    '#caps-table td a{color:var(--text);text-decoration:none;border-bottom:1px dotted var(--muted);}'
-    '#caps-table td a:hover{color:var(--accent);}'
-    '</style>'
+    'clause" filter — check the license before relying on it.'
 )
 
 _CAPS_SCRIPT = '''<script>
 (function(){
-  var chips = Array.prototype.slice.call(document.querySelectorAll('.cap-chip input'));
+  var chips = Array.prototype.slice.call(document.querySelectorAll('.chip input'));
   var nameInput = document.getElementById('filter');
   var rows = Array.prototype.slice.call(document.querySelectorAll('#caps-table tbody tr'));
   function apply(){
@@ -1490,7 +1357,7 @@ def build_capabilities():
     models = sorted(raw_default | raw_cloning, key=lambda m: _display_name(m).lower())
 
     def yn(b):
-        return '<span class="cap-yes">✓</span>' if b else '<span class="muted">—</span>'
+        return '<span class="yes">✓</span>' if b else '<span class="muted">—</span>'
 
     def _row(m):
         clone = MODEL_KIND.get(m) == "cloning"
@@ -1518,7 +1385,7 @@ def build_capabilities():
             f'<td>{name_cell}</td>'
             f'{_size_td(m, cls="num")}'
             f'{_release_td(m)}'
-            f'<td class="cap-type">{typ}</td>'
+            f'<td>{typ}</td>'
             f'<td data-sort="{_langs_num(m)}">{escape(MODEL_LANGS.get(m, "—"))}</td>'
             f'{xling_cell}'
             f'<td data-sort="{1 if has_expr else 0}">{escape(expr)}</td>'
@@ -1538,102 +1405,53 @@ def build_capabilities():
              ("xling", "cross-lingual clone"), ("expr", "expressive"),
              ("comm", "commercial license"), ("cpu", "runs on CPU")]
     chip_html = "".join(
-        f'<label class="cap-chip"><input type="checkbox" data-cap="{c}"> {l}</label>'
+        f'<label class="chip"><input type="checkbox" data-cap="{c}"> {l}</label>'
         for c, l in chips)
 
     out = ['<!doctype html>', '<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
            '<title>tts-bench — Capabilities</title>',
-           FAVICON_LINK, STYLE, LOGO_STYLE, _CAPS_STYLE,
-           '</head><body>', _top_controls("capabilities"), LOGO_HEADER,
-           f'<h1>Capabilities <span class="muted" style="font-size:.5em;font-weight:400;">'
-           f'· {len(models)} models</span></h1>',
+           FAVICON_LINK, STYLE, '</head><body>',
+           _site_top("capabilities", "Capabilities", sub=f"{len(models)} models"),
            _CAPS_GUIDE,
-           f'<div class="cap-filters">{chip_html}</div>',
+           f'<div class="chips">{chip_html}</div>',
            table, SCRIPT, _CAPS_SCRIPT, '</body></html>']
     (WORKTREE / "capabilities.html").write_text("\n".join(out), encoding="utf-8")
 
 
-_HOME_STYLE = (
-    '<style>'
-    '.home-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1.2rem;margin:1.8rem 0;}'
-    '@media(max-width:680px){.home-grid{grid-template-columns:1fr;}}'
-    '.home-card{background:var(--panel);border:1px solid var(--border);border-radius:14px;'
-    'transition:border-color .15s,transform .15s;}'
-    '.home-card:hover{border-color:var(--accent);transform:translateY(-2px);}'
-    '.home-card a{display:block;text-decoration:none;color:var(--text);padding:1.8rem 1.6rem;}'
-    '.home-card h2{color:var(--accent);font-size:1.5em;margin:0 0 .5rem;}'
-    '.home-card p{color:var(--muted);margin:0;font-size:.95em;line-height:1.5;}'
-    '.home-foot{color:var(--muted);font-size:.9em;margin-top:1.6rem;'
-    'border-top:1px solid var(--border);padding-top:1rem;}'
-    '.home-foot a{color:var(--accent);}'
-    '.home-controls{display:flex;justify-content:flex-end;padding:.6rem 0;}'
-    '.home-controls button{background:var(--input-bg);color:var(--text);'
-    'border:1px solid var(--input-border);border-radius:6px;padding:6px 12px;'
-    'font:inherit;cursor:pointer;}'
-    '</style>'
-)
-
-_THEME_ONLY_SCRIPT = '''<script>
-(function(){
-  var b = document.getElementById('theme-toggle');
-  function apply(n){ document.documentElement.setAttribute('data-theme', n);
-    b.textContent = n === 'light' ? '☀ light' : '☾ dark';
-    try { localStorage.setItem('tts-bench-theme', n); } catch (e) {} }
-  var s = null; try { s = localStorage.getItem('tts-bench-theme'); } catch (e) {}
-  apply(s === 'light' ? 'light' : 'dark');
-  b.addEventListener('click', function(){
-    var c = document.documentElement.getAttribute('data-theme') || 'dark';
-    apply(c === 'dark' ? 'light' : 'dark'); });
-})();
-</script>'''
-
-
 def build_landing():
-    """Build index.html — the landing cards (Listen / Speed / Scores / Vote) + archive/GitHub footer."""
+    """Build index.html: the Pareto chart, then one line per page."""
     _copy_branding_assets()
     all_dirs = [n for (_r, dn, cn) in SPEED_RIGS for n in (dn, cn)]
-    n_models = len(set().union(*(_ok_models(n) for n in all_dirs))) if all_dirs else 0
-    n_rigs = sum(1 for (_r, dn, cn) in SPEED_RIGS if _canonical_dir(dn) or _canonical_dir(cn))
-
+    n_models = len(set().union(*(_ok_models(n) for n in all_dirs)))
+    points, missing = frontier_points()
+    n_hosted = sum(p["src"] == "hosted" for p in points)
+    links = (
+        ("listen", "Listen", "every model on the same prompts, default voice and cloning"),
+        ("scores", "Scores", "naturalness, word errors, cloning similarity"),
+        ("speed", "Speed", "first audio, realtime factor and memory on each rig"),
+        ("hosted", "Hosted APIs", "paid services: clips, latency, price"),
+        ("capabilities", "Capabilities", "languages, licenses, cloning, CPU support"),
+        ("https://5uck1ess-tts-arena.hf.space", "Vote ↗", "pick the better of two unnamed clips"),
+    )
+    items = "".join(
+        f'<li><a href="{h if h.startswith("http") else h + ".html"}"'
+        f'{" target=_blank rel=noopener" if h.startswith("http") else ""}>{t}</a>: {d}</li>'
+        for h, t, d in links)
     out = ['<!doctype html>',
            '<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
-           '<title>tts-bench — local TTS benchmark</title>',
-           FAVICON_LINK, STYLE, LOGO_STYLE, _HOME_STYLE,
+           '<title>tts-bench: text-to-speech models compared</title>',
+           '<meta name="description" content="Local and hosted text-to-speech models compared on '
+           'naturalness, accuracy and speed, with audio for every model.">',
+           FAVICON_LINK, STYLE, pareto.STYLE,
            '</head><body>',
-           '<div class="home-controls"><button type="button" id="theme-toggle">☾ dark</button></div>',
-           LOGO_HEADER,
-           '<div class="meta">Open-source TTS models benchmarked side-by-side. '
-           'Three lenses plus a blind community vote — pick one:</div>',
-           '<div class="home-grid">',
-           '<div class="home-card"><a href="listen.html"><h2>▶ Listen</h2>'
-           '<p>Hear every model on the same prompts — default voice and voice cloning, '
-           'side by side. One clip per model, sourced from the highest-fidelity rig. '
-           'Quality and prosody are obvious in seconds.</p></a></div>',
-           '<div class="home-card"><a href="speed.html"><h2>▶ Speed</h2>'
-           '<p>Time-to-first-audio, realtime speed (RTFx), and memory for every model — '
-           'per rig (windows-5090 · linux-3090 · mac-m4), cold and warm. Sortable.</p></a></div>',
-           '<div class="home-card"><a href="scores.html"><h2>▶ Scores</h2>'
-           '<p>Objective metrics for every model — UTMOS naturalness, WER '
-           'intelligibility, and cloning-fidelity SIM. Sortable, default voice '
-           'and cloning. Human votes remain the ground truth; these are backstops.</p></a></div>',
-           '<div class="home-card"><a href="capabilities.html"><h2>▶ Capabilities</h2>'
-           '<p>What each model can actually do — voice cloning, cross-lingual cloning, '
-           'languages, expressive control, sample rate, license, CPU support. Toggle '
-           'filters that combine, plus sort by any column.</p></a></div>',
-           '<div class="home-card"><a href="hosted.html"><h2>▶ Hosted</h2>'
-           '<p>Paid TTS APIs (ElevenLabs, Cartesia, Gemini, OpenAI and 22 more) on the same '
-           'prompts: clips, time to first speech, scores and price. A separate board, never '
-           'ranked against the local models.</p></a></div>',
-           '<div class="home-card"><a href="https://5uck1ess-tts-arena.hf.space" '
-           'target="_blank" rel="noopener"><h2>🗳 Vote ↗</h2>'
-           '<p>Hear two clips blind and pick the better one — default voice or voice '
-           'cloning. No install, ~5 seconds a vote, feeding a live human-preference '
-           'Elo leaderboard. This is the ground truth the Scores lens is measured against.</p></a></div>',
-           '</div>',
-           f'<div class="home-foot">{n_models} models · {n_rigs} rigs · '
-           '<a href="archive.html">Archive — full per-rig reports</a> · '
-           '<a href="https://github.com/5uck1ess/tts-bench">GitHub →</a></div>',
-           _THEME_ONLY_SCRIPT,
+           _site_top("index", "Naturalness vs. word error rate",
+                     sub="Default voices. Upper left is better.", tools=False),
+           pareto.render(points, missing),
+           f'<ul class="home-links">{items}</ul>',
+           f'<div class="page-foot">{n_models} local models and {n_hosted} scored hosted APIs · '
+           '<a href="archive.html">Per-rig reports</a> · '
+           '<a href="https://github.com/5uck1ess/tts-bench/blob/master/docs/methodology.md">Methodology</a> · '
+           '<a href="https://github.com/5uck1ess/tts-bench">GitHub</a></div>',
            '</body></html>']
     (WORKTREE / "index.html").write_text("\n".join(out), encoding="utf-8")
 
@@ -1672,21 +1490,15 @@ def build_archive_index():
            '<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
            '<title>tts-bench — Archive</title>',
            FAVICON_LINK,
-           STYLE,
-           LOGO_STYLE,
-           '</head><body>',
-           CONTROLS,
-           LOGO_HEADER,
-           '<div class="nav"><a href="index.html">← home</a></div>',
-           '<h1>Archive — per-rig reports</h1>',
+           STYLE, '</head><body>',
+           _site_top("archive", "Archive", sub=f"{len(runs)} per-rig reports"),
            '<div class="meta">The full per-rig run reports behind the consolidated '
            '<a href="listen.html">Listen</a> / <a href="speed.html">Speed</a> pages. '
            'Each row is one rig × voice-mode, with its own speed table and by-prompt '
            'samples gallery.</div>',
-           f'<div class="meta">{len(runs)} run(s)</div>',
            '<table><thead><tr>']
     for col in ("Run", "Label", "Rig", "Models", "Devices", "Prompts", "Rows", "OK", "Report"):
-        out.append(f'<th>{col}</th>')
+        out.append(f'<th{" class=num" if col in ("Prompts", "Rows", "OK") else ""}>{col}</th>')
     out.append('</tr></thead><tbody>')
 
     for r in runs:
@@ -1737,19 +1549,9 @@ def build_hosted():
         print(f"  skip hosted.html: {e}")
         return
     head = "\n".join(['<!doctype html>', '<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
-                      '<title>tts-bench — Hosted APIs</title>', FAVICON_LINK, STYLE, LOGO_STYLE,
-                      _SUBSECTION_STYLE, _SPEED_HUB_STYLE, _SCORES_STYLE_HOSTED, SCORE_CHART_STYLE,
-                      '</head><body>', _top_controls("hosted"),
-                      LOGO_HEADER])
+                      '<title>tts-bench — Hosted APIs</title>', FAVICON_LINK, STYLE,
+                      '</head><body>', _site_top("hosted", "Hosted APIs")])
     page.build(WORKTREE, head, SCRIPT + SCORE_CHART_SCRIPT + "\n</body></html>")
-
-
-# Same table chrome as the Scores page (health flag, scroll wrapper, footer rule).
-_SCORES_STYLE_HOSTED = ('<style>.health-flag{color:var(--fail);white-space:nowrap}'
-                        '.scores-table-scroll{max-width:100%;overflow-x:auto}'
-                        '.scores-foot{color:var(--muted);font-size:.85em;margin-top:1.4rem;'
-                        'border-top:1px solid var(--border);padding-top:.8rem;line-height:1.5}'
-                        '</style>')
 
 
 def build_top_level():
@@ -1962,6 +1764,7 @@ def rebuild_all(no_push: bool = False) -> None:
 
 
 def main() -> int:
+    global WORKTREE
     p = argparse.ArgumentParser(
         description="Publish a bench run to gh-pages for GitHub Pages hosting.")
     p.add_argument("run_dir", nargs="?", help="results/<date> dir to publish.")
@@ -1975,12 +1778,23 @@ def main() -> int:
                    help="Regenerate only the top-level landing pages (index/listen/speed/"
                         "archive) from the canonical dirs already in the worktree. "
                         "No new run copied, no commit, no push — for local preview.")
+    p.add_argument("--pages-dir", type=Path, metavar="DIR",
+                   help="With --rebuild-pages: write to this existing copy of the gh-pages tree "
+                        "instead of _gh-pages/, without touching git.")
     args = p.parse_args()
 
+    if args.pages_dir and not args.rebuild_pages:
+        p.error("--pages-dir only works with --rebuild-pages.")
+
     if args.rebuild_pages:
-        ensure_worktree()
+        if args.pages_dir:
+            if not args.pages_dir.is_dir():
+                p.error(f"--pages-dir not found: {args.pages_dir}")
+            WORKTREE = args.pages_dir.resolve()
+        else:
+            ensure_worktree()
         build_top_level()
-        print(f"Rebuilt landing pages in {WORKTREE.relative_to(REPO)}: "
+        print(f"Rebuilt landing pages in {WORKTREE}: "
               f"index.html · listen.html · speed.html · archive.html (not committed).")
         return 0
 

@@ -127,16 +127,17 @@ def _write_html_report(out_dir, text, results, reference, language):
     """Self-contained HTML report for a compare run — one row per (model, device)
     with an inline <audio> player. Reuses report.py's theme / sort / filter UI."""
     from html import escape
-    from report import STYLE, CONTROLS, SCRIPT, _ds, _fmt_ttfa, _fmt_rtf
+    from report import STYLE, SCRIPT, page_top, _ds, _fmt_ttfa, _fmt_rtf
 
     def fmt_s(v):
         return f"{v:.2f}s" if v is not None else "—"
 
     out = ['<!doctype html>',
-           '<html lang="en"><head><meta charset="utf-8">',
+           '<html lang="en"><head><meta charset="utf-8">'
+           '<meta name="viewport" content="width=device-width, initial-scale=1">',
            f'<title>Compare — {escape(out_dir.name)}</title>',
-           STYLE, '</head><body>', CONTROLS,
-           f'<h1>Compare — {escape(out_dir.name)}</h1>']
+           STYLE, '</head><body>',
+           page_top(f"Compare: {escape(out_dir.name)}", home=None)]
     if reference:
         out.append(f'<div class="meta"><strong>Reference (cloning):</strong> '
                    f'<code>{escape(reference)}</code></div>')
@@ -148,14 +149,14 @@ def _write_html_report(out_dir, text, results, reference, language):
 
     out.append('<table><thead><tr>')
     for col in ("Model", "Device", "TTFA", "gen", "audio", "RTFx", "wall", "Audio"):
-        out.append(f'<th>{col}</th>')
+        out.append(f'<th{"" if col in ("Model", "Device", "Audio") else " class=num"}>{col}</th>')
     out.append('</tr></thead><tbody>')
 
     for r in results:
         dev = r["device"]
         out.append('<tr>')
         out.append(f'<td>{escape(r["model"])}</td>'
-                   f'<td class="dev-{escape(dev)}">{escape(dev)}</td>')
+                   f'<td class="dev">{escape(dev)}</td>')
         if not r["ok"]:
             err = (r.get("error") or "").strip()[:140] or "fail"
             out.append(f'<td colspan="6" class="fail">FAIL: {escape(err)}</td>')

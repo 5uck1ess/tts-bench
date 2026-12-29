@@ -3,12 +3,31 @@
 Status: DRAFT 2026-10-28. Origin: [issue #14](https://github.com/5uck1ess/tts-bench/issues/14) (Giggy asked
 whether hosted-only models can enter the gallery and arena).
 
+## The board today (December 2026)
+
+**[5uck1ess.github.io/tts-bench/hosted.html](https://5uck1ess.github.io/tts-bench/hosted.html)** has a separate board for **34 paid cloud TTS APIs**. Their speed is never ranked against the local models: a hosted call includes the network and the vendor's queue, and you can't run it on your own hardware. Quality is a different matter: the same prompts and scorers apply, so the Scores page's Default voice view can show hosted APIs beside the local models (Local / Hosted / Both). Cloning stays separate, because the hosted vendors clone a different reference voice.
+
+**Measured the same way for every vendor.** Each vendor reads the bench prompts (English, French and Spanish) with its documented default voice.
+- **Speed:** time to first speech (first sample above −40 dBFS), measured from the US East Coast. The board shows warm-connection numbers, sampled over several days. HTTP and WebSocket are compared for vendors that offer both.
+- **Quality:** UTMOS, WER and Health, scored with the same pipeline as the local Scores lens.
+- **Price:** dollars per 1M characters, read from each vendor's pricing page.
+- Every clip is published.
+
+**Cloning lens.** **25 of the 34 can clone over their API or console.** Each clones the same consented reference voice, published as "Reference voice". Each vendor gets the longest sample it accepts, so a product that needs more audio isn't penalised. The page shows each vendor's documented minimum and recommended length, and SIM scores the clone against the reference. The other 9 are listed with the reason they can't clone on our route: enterprise-only, sales-gated, dashboard-only, or none.
+
+**Vendors:** ElevenLabs (v4, v4 Turbo) · Cartesia Sonic 3.6 · Gemini 3.8 Flash TTS · Inworld TTS-2 · Speechify SIMBA 3.5 · Fish Audio (S3 Pro, Drama 3) · Boson AI Higgs TTS 3.1 · Spero TTS · Neuphonic NeuTTS-Max · Mistral Voxtral TTS 3 · xAI TTS · Rime Coda · AssemblyAI TTS-1 · Soniox TTS v2 · Giggy TTS · StepFun Step-Audio 3 · Smallest.ai Lightning v3.1 Pro · Deepgram Flux · Microsoft MAI-Voice-2.1 · MiniMax speech-2.8-hd (via OpenRouter) · VUI Labs Luna · OpenAI (gpt-4o-mini-tts, gpt-realtime-2.1) · Murf Falcon 2.1 · HeyGen Voice 1 · Bland Speech v3 · Gradium · Async Flash v1.5 · Palabra TTS · Resemble Ultra · Voicefinder Voyager 1 · Phonic Merritt.
+
+Collector and adapters: `scripts/hosted/`. Running it needs your own API keys and spends real money (a full sweep costs a few dollars). Some vendors' terms restrict benchmarking; a vendor that objects is removed.
+
 ## Rule: separate everything
 
 Hosted models never touch the local board. Separate clip tree, results CSV, speed table, Scores table,
 page tab and arena pool with its own Elo. No hosted row is ranked against a local row anywhere, and no
 merged "overall" ranking exists. The local board stays a measure of *models on known hardware*; the
 hosted board is a measure of *products as a buyer gets them*.
+
+**Exceptions, default voice only:** the Scores page can show hosted and local rows together (2026-11-02), and
+the homepage chart plots both on naturalness and word error rate (2026-12-29). Speed and cloning stay separate.
 
 ## Roster (v1)
 

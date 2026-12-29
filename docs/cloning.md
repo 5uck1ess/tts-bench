@@ -21,6 +21,16 @@ python speak.py chatterbox --reference reference/myvoice.wav
 
 ---
 
+## Maintainer's by-ear ranking (October 2026)
+
+1. **Fish Audio Drama 3**
+2. **Higgs Audio v3**
+3. **Echo-TTS**
+
+This is one listener's ranking, not a vote count. For crowd preference see the live [arena](https://5uck1ess-tts-arena.hf.space) Elo board; for UTMOS/WER/SIM see the Scores lens.
+
+---
+
 ## Cloning quality ranking
 
 Ranked by a **blind pairwise voting study** — human-preference 2AFC over the cloning-capable models, fit to Bradley-Terry strengths. Each listener hears two anonymized clones of the same reference (`chris_hemsworth_15s.wav`, 5 prompts) and picks the better one; `tie` and `bad` (both-unusable) votes are recorded too. The table below is a frozen snapshot of the first **397 votes** (June 2026). The [live arena](https://5uck1ess-tts-arena.hf.space) holds the current vote totals and Elo ranking. W-L-T = wins / losses / ties.

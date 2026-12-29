@@ -9,7 +9,7 @@ sibling variant of a family does **not** count unless the exact checkpoint we be
 > quality scores stay comparable. This page is "what you *could* do with the model," not what the
 > bench measured.
 
-Legend (matches the **Expressive** column in the README tables):
+Legend (matches the **Expressive** column in [models.md](models.md)):
 
 | Code | Meaning |
 |---|---|

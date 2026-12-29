@@ -2,7 +2,17 @@
 
 > These static tables are the initial May 2026 baseline (~20 models). For current per-rig numbers across all 111 tracked models, see [the Demos site](https://5uck1ess.github.io/tts-bench/).
 
-Full per-rig, per-prompt result tables. For the headline numbers and key takeaways, see the [main README](../README.md). For the live audio of every cell, see [the Demos site](https://5uck1ess.github.io/tts-bench/).
+## Fastest models (snapshot, December 2026)
+
+- CPU (Ryzen 9 9950X3D, Windows): **AuroraTTS-100K** — 38ms warm TTFA, 204× RTFx
+- CUDA (RTX 5090): **AuroraTTS-100K** — 12ms warm TTFA, 603× RTFx
+- CPU + MPS (Apple M4, 16 GB): **Piper** — 208ms warm TTFA, 32× RTFx
+
+The [Speed page](https://5uck1ess.github.io/tts-bench/speed.html) has the current numbers.
+
+## May 2026 baseline
+
+Full per-rig, per-prompt result tables. For the live audio of every cell, see [the Demos site](https://5uck1ess.github.io/tts-bench/).
 
 Same five prompts run on both rigs above. Numbers shown are from short prompts; long prompts scale RTFx linearly. Warm averages over runs 2-3 across all prompts the model can speak.
 

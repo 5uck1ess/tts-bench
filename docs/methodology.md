@@ -66,3 +66,11 @@ Every install is `uv` + Python 3.11 + a per-model venv. From a clean machine to 
 ## What gets reported
 
 Every per-rig run produces a results directory with `results.csv`, `meta.json`, the generated wavs, and three HTML pages: a landing card (`index.html`), a speed view (`speed.html`), and a by-prompt audio gallery (`samples.html`). The gh-pages site mirrors these so you can compare without running anything locally.
+
+## The homepage chart
+
+The chart plots the Default voice averages from the Scores page: NAQ against word error rate, local models and hosted APIs together. A model is on the Pareto frontier when no other model shown is at least as good on both and better on one. Switching to Local or Hosted recomputes the frontier. A model missing either score is not plotted and is named under "How to read this chart".
+
+The default view covers the high-quality region (`pareto.FOCUS`) and says how many models it leaves out. Nearby frontier positions are not significant: as noted above, this prompt set cannot rank clean models by WER.
+
+To rebuild the site pages into an existing copy of the gh-pages tree, without git: `python publish.py --rebuild-pages --pages-dir <dir>`.
