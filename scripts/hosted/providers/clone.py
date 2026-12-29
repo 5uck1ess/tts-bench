@@ -455,4 +455,5 @@ def _neuphonic(self, client, ref):
 
 
 _setup(NeuTTSMax, "10", _neuphonic, langs={"en", "es"})
+NeuTTSMax.clone_per_lang = True
 MIN_REC["neutts_max"] = ("3", "3–10")

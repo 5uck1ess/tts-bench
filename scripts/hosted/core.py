@@ -58,6 +58,7 @@ class Adapter:
     clone_kind = None
     clone_cut = "30"
     clone_ref = None   # set by prepare_clone: dict(cut, path, text, seconds, wav bytes)
+    clone_per_lang = False  # True = create_clone() returns {lang: voice id}, one per clone_langs
     clone_langs = None  # languages the cloned voice is documented for; None = same as langs
     # True = save the vendor's WAV byte-for-byte instead of re-encoding it. For vendors whose
     # terms forbid stripping embedded AI marks/metadata (Voicefinder's C2PA chunk): to_wav()
@@ -344,6 +345,12 @@ def prepare_clone(client, ad, recreate=False):
         return None
     reg = json.loads(CLONES.read_text(encoding="utf-8")) if CLONES.exists() else {}
     hit = reg.get(ad.slug)
+    if hit and getattr(ad, "clone_per_lang", False):
+        # An entry without a voice for every language (e.g. a single English id cached before the
+        # vendor went per-language) would speak a language with the wrong voice: make new ones.
+        ids = hit.get("voice_id")
+        if not isinstance(ids, dict) or not set(ad.clone_langs) <= set(ids):
+            hit = None
     if hit and hit.get("cut") == r["cut"] and not recreate:
         vid = hit["voice_id"]
         # A console-made clone may have been trimmed in the vendor's UI (AssemblyAI: 24.8 s cut
