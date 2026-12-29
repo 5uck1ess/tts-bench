@@ -67,6 +67,14 @@ h3 .muted, h2 .muted { font-weight: 400; font-size: .92rem; }
   padding: .55rem 0; margin-bottom: 1.2rem; }
 .site-logo { flex: none; color: var(--text); line-height: 0; }
 .site-logo svg { height: 30px; width: auto; }
+.site-github { display: inline-flex; flex: none; align-items: center; gap: .45rem; margin-left: auto;
+  min-height: 40px; color: var(--text); font-size: .94rem; font-weight: 600; }
+.site-github svg { width: 21px; height: 21px; }
+.site-github:hover { color: var(--accent); text-decoration: none; }
+@media (max-width: 1050px) {
+  .site-github { width: 40px; justify-content: center; }
+  .site-github span { display: none; }
+}
 .site-nav { display: flex; gap: .1rem; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .site-nav a { color: var(--muted); padding: .4rem .7rem; border-radius: var(--r-control);
   white-space: nowrap; font-size: .94rem; }
@@ -228,7 +236,7 @@ tr.flagged td:first-child::after { content: " \26A0"; color: var(--fail); }
   .site-nav a { padding: .5rem .6rem; }
   .prompt-jumper { top: 0; }
   [id^="p"], [id^="m-"], [id^="dp"], [id^="cp"] { scroll-margin-top: 3rem; }
-  .page-tools { flex: 1 0 100%; }
+  .page-tools { flex: 1 0 100%; min-width: 0; }
   .field { flex: 1; font-size: 16px; }  /* smaller text makes iOS zoom in on focus */
   .button, .seg button { padding-block: .55rem; }
   .seg { flex-wrap: nowrap; }
@@ -267,7 +275,7 @@ tr.flagged td:first-child::after { content: " \26A0"; color: var(--fail); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head><body>
-<header class="site-bar"><a class="site-logo" href="index.html" aria-label="tts-bench home"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 180" width="680" height="180">
+<header class="site-bar"><a class="site-logo" href="./" aria-label="tts-bench home"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 180" width="680" height="180">
   <g fill="var(--logo)" transform="translate(48,40)">
     <rect x="0"   y="50" width="10" height="20"  rx="2"/>
     <rect x="16"  y="40" width="10" height="40"  rx="2"/>
@@ -282,13 +290,42 @@ tr.flagged td:first-child::after { content: " \26A0"; color: var(--fail); }
         font-family="ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace"
         font-size="84" font-weight="700" fill="currentColor"
         letter-spacing="-3">tts-bench</text>
-</svg></a><nav class="site-nav" aria-label="Site"><a href="index.html">Overview</a><a class=active aria-current=page href="listen.html">Listen</a><a href="scores.html">Scores</a><a href="speed.html">Speed</a><a href="hosted.html">Hosted APIs</a><a href="capabilities.html">Capabilities</a><a href="archive.html">Archive</a><a class="vote" href="https://5uck1ess-tts-arena.hf.space" target="_blank" rel="noopener">Vote ↗</a></nav><button type="button" class="button" id="theme-toggle" title="Switch theme"></button></header><script>
+</svg></a><nav class="site-nav" aria-label="Site"><a href="./">Overview</a><a class=active aria-current=page href="listen.html">Listen</a><a href="scores.html">Scores</a><a href="speed.html">Speed</a><a href="hosted.html">Hosted APIs</a><a href="capabilities.html">Capabilities</a><a href="archive.html">Archive</a><a class="vote" href="https://5uck1ess-tts-arena.hf.space" target="_blank" rel="noopener">Vote ↗</a></nav><a class="site-github" href="https://github.com/5uck1ess/tts-bench" aria-label="tts-bench on GitHub" title="tts-bench on GitHub"><!-- https://github.com/primer/octicons/blob/main/icons/mark-github-16.svg
+MIT License
+
+Copyright (c) 2026 GitHub Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<svg aria-hidden="true" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/></svg><span>GitHub</span></a><button type="button" class="button" id="theme-toggle" title="Switch theme"></button></header><script>
 (function(){
   const btn = document.getElementById('theme-toggle'), root = document.documentElement;
   const label = () => { btn.textContent = root.getAttribute('data-theme') === 'light' ? '☀ light' : '☾ dark'; };
   label();
   // On a phone the nav scrolls sideways: start with the current page in view.
   const nav = document.querySelector('.site-nav'), here = nav.querySelector('.active');
+  // Local previews need an explicit file. Pages serves the chart at the directory URL.
+  if (location.protocol === 'file:') {
+    document.querySelectorAll('.site-bar a[href="./"], .site-bar a[href="../"]').forEach(a => {
+      a.href += 'index.html';
+    });
+  }
   if (here) {
     const reveal = () => {
       const tab = here.getBoundingClientRect(), bar = nav.getBoundingClientRect();
