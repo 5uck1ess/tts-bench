@@ -2,17 +2,21 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/logo-flat-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="assets/logo-flat-light.svg">
-    <img alt="tts-bench" src="assets/logo-flat-dark.svg" width="520">
+    <img alt="tts-bench" src="assets/logo-flat-dark.svg" width="360">
   </picture>
 </p>
 
 **[111 local models](docs/models.md) · [34 hosted APIs](https://5uck1ess.github.io/tts-bench/hosted.html) · [71 local models support voice cloning](docs/cloning.md)**
 
-Compare text-to-speech models on the same prompts. Listen to samples, check word errors and naturalness, or compare speed on CPU, NVIDIA GPUs and Apple Silicon.
+## TL;DR
 
-### [Explore the Pareto chart →](https://5uck1ess.github.io/tts-bench/)
+**Chatterbox runs locally and leads on predicted naturalness** (87.9/100). The top hosted voice, **Cartesia Sonic 3.6**, scores 86.8. Hear the same sentence from [Chatterbox](https://5uck1ess.github.io/tts-bench/windows-default/chatterbox_cuda_p1.wav) and [Cartesia](https://5uck1ess.github.io/tts-bench/hosted/cartesia_sonic36/default/p1_t1.wav).
 
-The chart includes default voices with both a naturalness score and a word error rate. Look toward the upper left for natural speech with fewer errors. Select a model to hear it.
+[![Default voices in the upper-left region of the benchmark. Blue circles are local models and amber diamonds are hosted APIs. The dashed line connects the best trade-offs between naturalness and word error rate.](assets/pareto-preview.png)](https://5uck1ess.github.io/tts-bench/)
+
+**[Explore all 102 scored voices →](https://5uck1ess.github.io/tts-bench/)** · This December 2026 snapshot zooms in on 49 models. Higher means more natural speech. Farther left means fewer word errors.
+
+## Explore the benchmark
 
 | | |
 |---|---|
