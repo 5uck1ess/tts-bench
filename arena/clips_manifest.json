@@ -3846,6 +3846,36 @@
           "url": "https://5uck1ess.github.io/tts-bench/hosted/murf_falcon21/default/p6_t1.wav"
         },
         {
+          "model": "hosted:neutts_max",
+          "prompt": 1,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/neutts_max/default/p1_t1.wav"
+        },
+        {
+          "model": "hosted:neutts_max",
+          "prompt": 2,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/neutts_max/default/p2_t1.wav"
+        },
+        {
+          "model": "hosted:neutts_max",
+          "prompt": 3,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/neutts_max/default/p3_t1.wav"
+        },
+        {
+          "model": "hosted:neutts_max",
+          "prompt": 4,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/neutts_max/default/p4_t1.wav"
+        },
+        {
+          "model": "hosted:neutts_max",
+          "prompt": 5,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/neutts_max/default/p5_t1.wav"
+        },
+        {
+          "model": "hosted:neutts_max",
+          "prompt": 6,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/neutts_max/default/p6_t1.wav"
+        },
+        {
           "model": "hosted:openai_gpt4o_mini_tts",
           "prompt": 1,
           "url": "https://5uck1ess.github.io/tts-bench/hosted/openai_gpt4o_mini_tts/default/p1_t1.wav"
@@ -4676,6 +4706,31 @@
           "url": "https://5uck1ess.github.io/tts-bench/hosted/inworld_tts2/cloning/p6_t1.wav"
         },
         {
+          "model": "hosted:neutts_max",
+          "prompt": 1,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/neutts_max/cloning/p1_t1.wav"
+        },
+        {
+          "model": "hosted:neutts_max",
+          "prompt": 2,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/neutts_max/cloning/p2_t1.wav"
+        },
+        {
+          "model": "hosted:neutts_max",
+          "prompt": 3,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/neutts_max/cloning/p3_t1.wav"
+        },
+        {
+          "model": "hosted:neutts_max",
+          "prompt": 4,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/neutts_max/cloning/p4_t1.wav"
+        },
+        {
+          "model": "hosted:neutts_max",
+          "prompt": 6,
+          "url": "https://5uck1ess.github.io/tts-bench/hosted/neutts_max/cloning/p6_t1.wav"
+        },
+        {
           "model": "hosted:palabra_tts",
           "prompt": 1,
           "url": "https://5uck1ess.github.io/tts-bench/hosted/palabra_tts/cloning/p1_t1.wav"
@@ -5137,6 +5192,10 @@
     },
     "hosted:murf_falcon21": {
       "name": "Murf Falcon 2.1",
+      "url": null
+    },
+    "hosted:neutts_max": {
+      "name": "Neuphonic NeuTTS-Max",
       "url": null
     },
     "hosted:openai_gpt4o_mini_tts": {
