@@ -45,7 +45,8 @@ STYLE = """<style>
 .pf-axis text{fill:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
 .pf-title{fill:var(--text);font-size:13.5px;font-weight:600}
 .pf-better rect{fill:var(--good)}.pf-better text{fill:var(--on-good);font-size:14px;font-weight:700}
-.pf-line{fill:none;stroke:var(--text);stroke-width:2.5;stroke-linejoin:round;opacity:.85}
+.pf-main .key.line{border-top:2px dashed var(--text);width:26px}
+.pf-line{fill:none;stroke:var(--text);stroke-width:2.5;stroke-dasharray:5 6;stroke-linecap:round;opacity:.85}
 .pf-dot{fill:var(--local);stroke:var(--mark-edge);stroke-width:1.5}
 .pf-dot.hosted{fill:var(--hosted)}
 .pf-dot:not(.front):not(.selected){fill-opacity:.72}

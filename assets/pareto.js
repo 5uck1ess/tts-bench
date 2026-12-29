@@ -35,7 +35,7 @@
 
   /* Place one box per item ({x, y, w, h, r}) so labels do not cover each other. Cheap local
      search: score a ring of positions per label, then revisit each label a few times. */
-  function placeLabels(items, dots, bounds, blocks, lines) {
+  function placeLabels(items, dots, bounds, blocks, line = []) {
     var placed = items.map(function () { return null; });
     function cost(i, box) {
       var it = items[i], c = 0, end = anchor(box, it);
@@ -43,7 +43,13 @@
         Math.max(0, bounds.y - box.y) + Math.max(0, box.y + box.h - bounds.y - bounds.h);
       if (out > 0) c += 1e6 + out * 1e3;
       blocks.forEach(function (b) { if (overlap(box, b, 2)) c += 1e5; });
-      (lines || []).forEach(function (l) { if (overlap(box, l, 3)) c += 260; });
+      // Frontier segments slope up to the right. A segment through a label
+      // crosses its opposite diagonal unless an endpoint is inside (checked below).
+      var tl = {x: box.x - 3, y: box.y - 3};
+      var br = {x: box.x + box.w + 3, y: box.y + box.h + 3};
+      for (var k = 1; k < line.length; k++) {
+        if (cross(line[k - 1], line[k], tl, br)) c += 1200;
+      }
       placed.forEach(function (o, j) {
         if (!o || j === i) return;
         var area = overlap(box, o, 5);
@@ -186,8 +192,6 @@
                      'aria-label': 'Naturalness against word error rate. Upper left is better.'});
     plot.insertBefore(svg, tip);
     var defs = el('defs', {}, svg);
-    var clip = el('clipPath', {id: 'pf-clip'}, defs);
-    el('rect', {x: m.l, y: m.t, width: right - m.l, height: bottom - m.t}, clip);
     var grad = el('linearGradient', {id: 'pf-good', x1: 0, y1: 0, x2: 0.6, y2: 0.75}, defs);
     el('stop', {offset: 0, 'class': 'pf-g0'}, grad);
     el('stop', {offset: 1, 'class': 'pf-g1'}, grad);
@@ -211,40 +215,30 @@
     el('rect', {x: better.x, y: better.y, width: better.w, height: better.h, rx: 13}, b);
     el('text', {x: better.x + better.w / 2, y: better.y + 18, 'text-anchor': 'middle'}, b, '↖ Better');
 
-    var lines = [];
-    if (front.length) {  // a step line: nothing measured lies above or left of it
-      var up = front.slice().reverse(), first = up[0], last = up[up.length - 1];
-      var path = 'M' + s.x(first.wer) + ' ' + (bottom + 40) + 'V' + s.y(first.naq);
-      up.slice(1).forEach(function (p) { path += 'H' + s.x(p.wer) + 'V' + s.y(p.naq); });
-      path += 'H' + (right + 40);
-      up.forEach(function (p, i) {  // the same steps as thin boxes, so labels keep off the line
-        var x = s.x(p.wer), y = s.y(p.naq), next = up[i + 1];
-        var from = i ? s.y(up[i - 1].naq) : bottom;
-        lines.push({x: x - 1, y: y, w: 2, h: from - y},
-                   {x: x, y: y - 1, w: (next ? s.x(next.wer) : right) - x, h: 2});
-      });
-      el('path', {d: path, 'class': 'pf-line', 'clip-path': 'url(#pf-clip)'}, svg);
-    }
-
     var dots = shown.map(function (p) {
       var f = onFront.has(p.id);
       return {p: p, x: s.x(p.wer), y: s.y(p.naq), r: f ? rFront : rBase, front: f};
     });
     hits = dots;
+    var tops = dots.filter(function (d) { return d.front; })
+      .sort(function (a, c) { return c.p.naq - a.p.naq; });
+    // Stop at the first and last visible frontier models.
+    if (tops.length > 1) {
+      var points = tops.map(function (d) { return d.x + ',' + d.y; }).join(' ');
+      el('polyline', {points: points, 'class': 'pf-line'}, svg);
+    }
     var layer = el('g', {}, svg);
     dots.filter(function (d) { return !d.front; }).forEach(function (d) {
       mark(layer, d.p, d.x, d.y, d.r, '');
     });
 
-    var tops = dots.filter(function (d) { return d.front; })
-      .sort(function (a, c) { return c.p.naq - a.p.naq; });
     ctx.font = '650 ' + font + 'px system-ui, "Segoe UI", sans-serif';
     var items = tops.map(function (d) {
       var text = wrap(d.p.name, small ? 105 : Infinity);
       return {x: d.x, y: d.y, r: d.r, text: text, h: text.length * (font + 2) + 5,
               w: Math.ceil(Math.max.apply(null, text.map(width))) + 8};
     });
-    var boxes = placeLabels(items, dots, {x: m.l + 2, y: m.t + 2, w: right - m.l - 2, h: bottom - m.t - 4}, [better], lines);
+    var boxes = placeLabels(items, dots, {x: m.l + 2, y: m.t + 2, w: right - m.l - 2, h: bottom - m.t - 4}, [better], tops);
     var labels = el('g', {'class': 'pf-labels'}, svg);
     boxes.forEach(function (box, i) {
       var end = anchor(box, items[i]);
