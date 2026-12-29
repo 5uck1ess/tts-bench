@@ -58,6 +58,7 @@ class Adapter:
     clone_kind = None
     clone_cut = "30"
     clone_ref = None   # set by prepare_clone: dict(cut, path, text, seconds, wav bytes)
+    clone_per_lang = False  # True = create_clone() returns {lang: voice id}, one per clone_langs
     clone_langs = None  # languages the cloned voice is documented for; None = same as langs
     # True = save the vendor's WAV byte-for-byte instead of re-encoding it. For vendors whose
     # terms forbid stripping embedded AI marks/metadata (Voicefinder's C2PA chunk): to_wav()
@@ -68,7 +69,8 @@ class Adapter:
     raw_pcm = False
 
     def create_clone(self, client, ref):
-        """Create a cloned voice from `ref` (see prepare_clone) and return its voice id."""
+        """Create a cloned voice from `ref` (see prepare_clone) and return its voice id, or
+        {lang: voice id} when the vendor needs one voice per language."""
         raise NotImplementedError
 
     def __init__(self, key):
@@ -343,6 +345,12 @@ def prepare_clone(client, ad, recreate=False):
         return None
     reg = json.loads(CLONES.read_text(encoding="utf-8")) if CLONES.exists() else {}
     hit = reg.get(ad.slug)
+    if hit and getattr(ad, "clone_per_lang", False):
+        # An entry without a voice for every language (e.g. a single English id cached before the
+        # vendor went per-language) would speak a language with the wrong voice: make new ones.
+        ids = hit.get("voice_id")
+        if not isinstance(ids, dict) or not set(ad.clone_langs) <= set(ids):
+            hit = None
     if hit and hit.get("cut") == r["cut"] and not recreate:
         vid = hit["voice_id"]
         # A console-made clone may have been trimmed in the vendor's UI (AssemblyAI: 24.8 s cut
@@ -361,7 +369,8 @@ def prepare_clone(client, ad, recreate=False):
                         "utc": datetime.now(timezone.utc).isoformat(timespec="seconds")}
         CLONES.parent.mkdir(parents=True, exist_ok=True)
         CLONES.write_text(json.dumps(reg, indent=2), encoding="utf-8")
-    ad.voice = lambda lang, _v=vid: _v
+    # A dict = one cloned voice per language (vendors whose voices speak a single language).
+    ad.voice = lambda lang, _v=vid: _v[lang] if isinstance(_v, dict) else _v
     return vid
 
 
@@ -384,7 +393,8 @@ def cell_status(ad, lens, pid, take):
 def warmup(client, ad, text="Hello."):
     """Untimed, unsaved call so the sweep's timed calls all run on a warm connection.
     WebSocket adapters open one socket per language, so they warm each one."""
-    for lang in (sorted(ad.langs) if hasattr(ad, "synth_ws") else ["en"]):
+    langs = ad.clone_langs if ad.clone_ref and ad.clone_langs else ad.langs
+    for lang in (sorted(langs) if hasattr(ad, "synth_ws") else ["en"]):
         try:
             synth(client, ad, text, lang)
         except Exception as e:

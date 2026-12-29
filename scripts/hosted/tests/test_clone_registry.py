@@ -2,6 +2,8 @@ import io
 import json
 import wave
 
+import pytest
+
 from scripts.hosted import core
 
 
@@ -51,3 +53,22 @@ def test_cached_clone_without_seconds_keeps_the_file_length(tmp_path, monkeypatc
     ad = _Ad()
     core.prepare_clone(None, ad)
     assert ad.clone_ref["seconds"] == 24.8
+
+
+def test_cached_per_language_clone_picks_the_voice_for_the_language(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch, {"voice_id": {"en": "v1", "es": "v2"}, "cut": "30"})
+    ad = _Ad()
+    core.prepare_clone(None, ad)
+    assert (ad.voice("en"), ad.voice("es")) == ("v1", "v2")
+
+
+@pytest.mark.parametrize("cached", ["v1", {"en": "v1"}])
+def test_per_language_vendor_never_reuses_an_incomplete_clone(tmp_path, monkeypatch, cached):
+    """A single English id cached before a vendor went per-language must not speak Spanish."""
+    _setup(tmp_path, monkeypatch, {"voice_id": cached, "cut": "30"})
+    ad = _Ad()
+    ad.clone_per_lang, ad.clone_langs = True, {"en", "es"}
+    ad.create_clone = lambda client, ref: {"en": "n1", "es": "n2"}
+    core.prepare_clone(None, ad)
+    assert (ad.voice("en"), ad.voice("es")) == ("n1", "n2")
+    assert json.loads(core.CLONES.read_text())["fake_vendor"]["voice_id"] == {"en": "n1", "es": "n2"}
