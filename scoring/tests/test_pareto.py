@@ -125,6 +125,8 @@ def test_landing_leads_with_the_chart_and_links_every_page(site):
 
 def test_page_tops_keep_the_ids_the_shared_script_needs():
     top = publish._site_top("scores", "Scores")
+    assert 'class="site-logo" href="./"' in top and 'href="./">Overview' in top
+    assert 'class="site-github" href="https://github.com/5uck1ess/tts-bench"' in top
     for id_ in ("filter", "reset-sort", "theme-toggle"):
         assert f'id="{id_}"' in top
     assert 'id="filter"' not in publish._site_top("index", "Home", tools=False)

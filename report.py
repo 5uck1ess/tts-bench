@@ -83,6 +83,12 @@ THEME_SCRIPT = """<script>
   label();
   // On a phone the nav scrolls sideways: start with the current page in view.
   const nav = document.querySelector('.site-nav'), here = nav.querySelector('.active');
+  // Local previews need an explicit file. Pages serves the chart at the directory URL.
+  if (location.protocol === 'file:') {
+    document.querySelectorAll('.site-bar a[href="./"], .site-bar a[href="../"]').forEach(a => {
+      a.href += 'index.html';
+    });
+  }
   if (here) {
     const reveal = () => {
       const tab = here.getBoundingClientRect(), bar = nav.getBoundingClientRect();
@@ -102,6 +108,7 @@ THEME_SCRIPT = """<script>
 </script>"""
 
 # Inline, so it follows the theme and works in reports that have no assets beside them.
+GITHUB_ICON = (ASSETS / "mark-github.svg").read_text(encoding="utf-8").strip()
 LOGO = ((ASSETS / "logo-flat-dark.svg").read_text(encoding="utf-8").strip()
         .replace("#f2f2f2", "currentColor").replace("#00ff88", "var(--logo)")
         .replace("<svg ", '<svg aria-hidden="true" ', 1))
@@ -121,6 +128,9 @@ def page_top(title, links=(), active=None, home="index.html", sub="", tools=True
                 '<button type="button" class="button" id="reset-sort">Reset</button></div>'
                 if tools else "")
     return (f'<header class="site-bar">{logo}<nav class="site-nav" aria-label="Site">{nav}</nav>'
+            '<a class="site-github" href="https://github.com/5uck1ess/tts-bench" '
+            'aria-label="tts-bench on GitHub" title="tts-bench on GitHub">'
+            f'{GITHUB_ICON}<span>GitHub</span></a>'
             '<button type="button" class="button" id="theme-toggle" title="Switch theme"></button>'
             f'</header>{THEME_SCRIPT}'
             f'<div class="page-head"><h1>{title}</h1>{f"<p>{sub}</p>" if sub else ""}{controls}</div>')
@@ -1613,9 +1623,9 @@ def _run_top(ctx, active):
     title = {"index": "", "speed": "Speed: ", "samples": "Samples: "}[active]
     return page_top(
         title + escape(ctx["run_name"]),
-        (("../index.html", "← All runs"), ("index.html", "Summary"), ("speed.html", "Speed"),
+        (("../", "← All runs"), ("index.html", "Summary"), ("speed.html", "Speed"),
          ("samples.html", "Samples")),
-        active=f"{active}.html", home="../index.html", tools=active != "index")
+        active=f"{active}.html", home="../", tools=active != "index")
 
 
 def _speed_table_html(ctx):
