@@ -124,6 +124,7 @@ It does not cover `docs/models.md`.
 4. **`docs/models.md` — there are TWO counts**, and the tests check both: the
    `## Models tracked (N)` heading and the `**N of the M tracked models can clone**`
    sentence. Add the table row to the right section, alphabetically by display name.
+   Update the local, hosted and cloning counts under the logo in `README.md` as well.
 
 **Params come from the model card or from computing over the safetensors — never
 from a sibling model.** A NeuTTS variant was mislabeled for exactly that reason. Count the

@@ -6,11 +6,13 @@
   </picture>
 </p>
 
-Compare text-to-speech models by naturalness, accuracy and speed, and listen to every one of them. Local models run on our own machines; hosted APIs are tested on the same prompts.
+**[111 local models](docs/models.md) · [34 hosted APIs](https://5uck1ess.github.io/tts-bench/hosted.html) · [71 local models support voice cloning](docs/cloning.md)**
 
-### [Open the interactive chart →](https://5uck1ess.github.io/tts-bench/)
+Compare text-to-speech models on the same prompts. Listen to samples, check word errors and naturalness, or compare speed on CPU, NVIDIA GPUs and Apple Silicon.
 
-It plots how natural each model sounds against how often it gets words wrong, marks the best trade-offs, and plays a sample of any model you pick.
+### [Explore the Pareto chart →](https://5uck1ess.github.io/tts-bench/)
+
+The chart includes default voices with both a naturalness score and a word error rate. Look toward the upper left for natural speech with fewer errors. Select a model to hear it.
 
 | | |
 |---|---|
