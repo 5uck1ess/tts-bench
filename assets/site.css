@@ -51,6 +51,14 @@ h3 .muted, h2 .muted { font-weight: 400; font-size: .92rem; }
   padding: .55rem 0; margin-bottom: 1.2rem; }
 .site-logo { flex: none; color: var(--text); line-height: 0; }
 .site-logo svg { height: 30px; width: auto; }
+.site-github { display: inline-flex; flex: none; align-items: center; gap: .45rem; margin-left: auto;
+  min-height: 40px; color: var(--text); font-size: .94rem; font-weight: 600; }
+.site-github svg { width: 21px; height: 21px; }
+.site-github:hover { color: var(--accent); text-decoration: none; }
+@media (max-width: 1050px) {
+  .site-github { width: 40px; justify-content: center; }
+  .site-github span { display: none; }
+}
 .site-nav { display: flex; gap: .1rem; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .site-nav a { color: var(--muted); padding: .4rem .7rem; border-radius: var(--r-control);
   white-space: nowrap; font-size: .94rem; }
@@ -212,7 +220,7 @@ tr.flagged td:first-child::after { content: " \26A0"; color: var(--fail); }
   .site-nav a { padding: .5rem .6rem; }
   .prompt-jumper { top: 0; }
   [id^="p"], [id^="m-"], [id^="dp"], [id^="cp"] { scroll-margin-top: 3rem; }
-  .page-tools { flex: 1 0 100%; }
+  .page-tools { flex: 1 0 100%; min-width: 0; }
   .field { flex: 1; font-size: 16px; }  /* smaller text makes iOS zoom in on focus */
   .button, .seg button { padding-block: .55rem; }
   .seg { flex-wrap: nowrap; }

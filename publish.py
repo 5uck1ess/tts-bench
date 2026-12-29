@@ -543,13 +543,14 @@ NAV = (("index", "Overview"), ("listen", "Listen"), ("scores", "Scores"), ("spee
 
 
 # The arena is an external link, not a data view, so it opens in a new tab.
-SITE_LINKS = tuple((f"{slug}.html", label) for slug, label in NAV) + (
+SITE_LINKS = tuple(("./" if slug == "index" else f"{slug}.html", label) for slug, label in NAV) + (
     ("https://5uck1ess-tts-arena.hf.space", "Vote ↗"),)
 
 
 def _site_top(active, title, sub="", tools=True):
     """Site bar and page head for a top-level page; `active` is its slug in NAV."""
-    return page_top(title, SITE_LINKS, active=f"{active}.html", sub=sub, tools=tools)
+    href = "./" if active == "index" else f"{active}.html"
+    return page_top(title, SITE_LINKS, active=href, home="./", sub=sub, tools=tools)
 
 
 # Listen-page behaviour layered on top of the shared SCRIPT: single-play audio,
