@@ -320,7 +320,12 @@
   function renderDetail() {
     var p = byId(state.id);
     detail.replaceChildren();
-    if (!p) { h('p', 'muted', 'Select a point to see its scores and hear it.', detail); return; }
+    if (!p) {
+      h('h2', '', 'Compare default voices', h('div', 'pf-d-head', null, detail));
+      h('p', '', 'Select a point or a name below to hear a sample and see its scores.', detail);
+      h('p', 'muted', 'The dashed line shows trade-offs between predicted naturalness and word errors. It leaves out speed, price and cloning.', detail);
+      return;
+    }
     var head = h('div', 'pf-d-head', null, detail);
     h('i', 'key ' + p.src, null, head);
     h('h2', '', p.name, head);
@@ -358,12 +363,9 @@
   }
   function set(key, value) {
     state[key] = value;
-    var p = byId(state.id), front = frontier(pool());
-    if (!p || (state.source !== 'both' && p.src !== state.source)) state.id = front.length ? front[0].id : null;
-    if (state.view === 'focus' && state.id && !inFocus(byId(state.id), FOCUS)) {
-      var visible = front.find(function (q) { return inFocus(q, FOCUS); });
-      state.id = visible ? visible.id : null;
-    }
+    var p = byId(state.id);
+    if (p && ((state.source !== 'both' && p.src !== state.source) ||
+              (state.view === 'focus' && !inFocus(p, FOCUS)))) state.id = null;
     hover(null);
     press(); renderDetail(); render();
   }

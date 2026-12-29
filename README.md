@@ -10,11 +10,11 @@
 
 ## TL;DR
 
-**Chatterbox runs locally and leads on predicted naturalness** (87.9/100). The top hosted voice, **Cartesia Sonic 3.6**, scores 86.8. Hear the same sentence from [Chatterbox](https://5uck1ess.github.io/tts-bench/windows-default/chatterbox_cuda_p1.wav) and [Cartesia](https://5uck1ess.github.io/tts-bench/hosted/cartesia_sonic36/default/p1_t1.wav).
+**102 default voices scored on naturalness and accuracy** across 68 local models and 34 hosted APIs. Higher on the chart means more natural-sounding speech according to the predictor. Farther left means fewer transcription errors. Select a point to hear the sample alongside its scores.
 
 [![Default voices in the upper-left region of the benchmark. Blue circles are local models and amber diamonds are hosted APIs. The dashed line connects the best trade-offs between naturalness and word error rate.](assets/pareto-preview.png)](https://5uck1ess.github.io/tts-bench/)
 
-**[Explore all 102 scored voices →](https://5uck1ess.github.io/tts-bench/)** · This December 2026 snapshot zooms in on 49 models. Higher means more natural speech. Farther left means fewer word errors.
+[Explore the interactive chart →](https://5uck1ess.github.io/tts-bench/) · December 2026 snapshot, zoomed in on 49 models. The dashed line shows the best trade-offs between the two scores.
 
 ## Explore the benchmark
 
