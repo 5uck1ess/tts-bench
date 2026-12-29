@@ -33,6 +33,8 @@ def test_capability_data_matches_registry_exactly():
 
 
 def test_models_doc_counts_match_registry():
+    from scripts.hosted.catalog import CATALOG
+
     doc = (ROOT / "docs" / "models.md").read_text(encoding="utf-8")
     tracked_match = re.search(r"^## Models tracked \((\d+)\)$", doc, re.MULTILINE)
     cloning_match = re.search(
@@ -44,6 +46,11 @@ def test_models_doc_counts_match_registry():
     assert int(tracked_match.group(1)) == len(TRACKED)
     assert int(cloning_match.group(1)) == clone_capable
     assert int(cloning_match.group(2)) == len(TRACKED)
+
+    intro = (ROOT / "README.md").read_text(encoding="utf-8").split("###", 1)[0]
+    assert f"[{len(TRACKED)} local models]" in intro
+    assert f"[{len(CATALOG)} hosted APIs]" in intro
+    assert f"[{clone_capable} local models support voice cloning]" in intro
 
 
 def test_crosslingual_only_for_cloners():
