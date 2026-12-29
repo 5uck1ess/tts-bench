@@ -32,13 +32,13 @@ def test_capability_data_matches_registry_exactly():
     assert not drift, f"capability data drift: {drift}"
 
 
-def test_readme_model_counts_match_registry():
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    tracked_match = re.search(r"^## Models tracked \((\d+)\)$", readme, re.MULTILINE)
+def test_models_doc_counts_match_registry():
+    doc = (ROOT / "docs" / "models.md").read_text(encoding="utf-8")
+    tracked_match = re.search(r"^## Models tracked \((\d+)\)$", doc, re.MULTILINE)
     cloning_match = re.search(
-        r"\*\*(\d+) of the (\d+) tracked models can clone\*\*", readme)
-    assert tracked_match, "README is missing the tracked-model count"
-    assert cloning_match, "README is missing the cloning-model count"
+        r"\*\*(\d+) of the (\d+) tracked models can clone\*\*", doc)
+    assert tracked_match, "docs/models.md is missing the tracked-model count"
+    assert cloning_match, "docs/models.md is missing the cloning-model count"
 
     clone_capable = sum(row[6] is not False for row in harness.MODELS)
     assert int(tracked_match.group(1)) == len(TRACKED)

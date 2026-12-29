@@ -58,220 +58,87 @@ except Exception:
     PROMPT_INFO = {}
 
 
-STYLE = """<style>
-  :root {
-    color-scheme: dark light;
-    --bg: #1a1a1a;
-    --panel: #242424;
-    --text: #e0e0e0;
-    --muted: #888;
-    --accent: #6cf;
-    --num: #cfc;
-    --fail: #f88;
-    --border: #333;
-    --row-hover: #2a2a2a;
-    --th-bg: #2c2c2c;
-    --th-hover: #353535;
-    --input-bg: #2a2a2a;
-    --input-border: #444;
-    --controls-border: #2a2a2a;
-    --dev-cpu: #ddd;
-    --dev-cuda: #9cf;
-    --dev-mps: #fc9;
-    --lang: #6cf;
-    --prompt-text: #9c9;
-    --code-bg: #2a2a2a;
-  }
-  [data-theme="light"] {
-    color-scheme: light;
-    --bg: #f7f8fa;
-    --panel: #ffffff;
-    --text: #1a1d22;
-    --muted: #6b7280;
-    --accent: #1a73e8;
-    --num: #137333;
-    --fail: #c5221f;
-    --border: #e2e6eb;
-    --row-hover: #f0f4f8;
-    --th-bg: #eef1f4;
-    --th-hover: #e2e6eb;
-    --input-bg: #ffffff;
-    --input-border: #cdd3da;
-    --controls-border: #e2e6eb;
-    --dev-cpu: #555;
-    --dev-cuda: #1a73e8;
-    --dev-mps: #c2410c;
-    --lang: #1a73e8;
-    --prompt-text: #2d6a4f;
-    --code-bg: #eef1f4;
-  }
-  * { box-sizing: border-box; }
-  body { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-         background: var(--bg); color: var(--text);
-         margin: 0; padding: 1.5rem 2rem 3rem;
-         max-width: 1400px; margin-inline: auto;
-         transition: background 0.15s, color 0.15s; }
-  h1, h2 { color: var(--text); margin-top: 0; }
-  h1 { font-size: 1.5em; }
-  h2 { font-size: 1.05em; }
-  .meta { color: var(--muted); font-size: 0.88em; margin-bottom: 0.4rem; }
-  .prompt { background: var(--panel); padding: 1rem 1.2rem;
-            border-radius: 10px; margin-bottom: 1.4rem;
-            border: 1px solid var(--border); }
-  .prompt-text { color: var(--prompt-text); font-style: italic;
-                 display: block; margin: 0.2rem 0 0.8rem 0; }
-  .lang { color: var(--lang); font-style: normal; margin-right: 0.4rem;
-          font-weight: 500; }
-  table { border-collapse: collapse; width: 100%; font-size: 0.92em; }
-  th, td { padding: 7px 10px; text-align: left;
-           border-bottom: 1px solid var(--border); }
-  th { background: var(--th-bg); color: var(--text);
-       cursor: pointer; user-select: none; white-space: nowrap;
-       font-weight: 600; }
-  th:hover { background: var(--th-hover); }
-  td.num { text-align: right; font-variant-numeric: tabular-nums;
-           color: var(--num); }
-  th.num { text-align: right; }
-  td.fail { color: var(--fail); font-style: italic; }
-  td.dev-cuda { color: var(--dev-cuda); }
-  td.dev-mps  { color: var(--dev-mps); }
-  td.dev-cpu  { color: var(--dev-cpu); }
-  .muted { color: var(--muted); }
-  audio { width: 220px; height: 30px; vertical-align: middle; }
-  tr:hover td { background: var(--row-hover); }
-  code { background: var(--code-bg); padding: 1px 6px; border-radius: 3px;
-         font-size: 0.92em; }
-  a { color: var(--accent); text-decoration: none; }
-  a:hover { text-decoration: underline; }
-  .nav { margin-bottom: 0.6rem; }
-  .controls { position: sticky; top: 0; background: var(--bg); z-index: 10;
-              padding: 0.7rem 0 0.7rem; margin-bottom: 1rem;
-              display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap;
-              border-bottom: 1px solid var(--controls-border); }
-  .controls input { background: var(--input-bg); color: var(--text);
-                    border: 1px solid var(--input-border);
-                    border-radius: 6px; padding: 7px 11px; font: inherit;
-                    min-width: 320px; }
-  .controls input:focus { outline: none; border-color: var(--accent); }
-  .controls .hint { color: var(--muted); font-size: 0.85em; }
-  .controls button { background: var(--input-bg); color: var(--text);
-                     border: 1px solid var(--input-border);
-                     border-radius: 6px; padding: 6px 12px; font: inherit;
-                     cursor: pointer; transition: border-color 0.15s; }
-  .controls button:hover { border-color: var(--accent); }
-  .spacer { flex: 1; }
+ASSETS = Path(__file__).parent / "assets"
 
-  /* Lens picker grid */
-  .lens-grid { display: grid; grid-template-columns: repeat(3, 1fr);
-               gap: 1rem; margin: 1.5rem 0; }
-  @media (max-width: 760px) { .lens-grid { grid-template-columns: 1fr; } }
-  .lens-card { background: var(--panel); border: 1px solid var(--border);
-               border-radius: 10px; padding: 1.2rem 1.4rem;
-               transition: border-color 0.15s; }
-  .lens-card:hover { border-color: var(--accent); }
-  .lens-card a { display: block; text-decoration: none; color: var(--text); }
-  .lens-card h3 { margin: 0 0 0.4rem 0; font-size: 1.1em; color: var(--accent); }
-  .lens-card .desc { color: var(--muted); font-size: 0.9em; }
+# Everything a page needs in its <head>: the stylesheet, plus a script that sets the theme
+# before first paint and defines pickOne(), which every segmented control uses.
+STYLE = """<script>
+(function(){
+  let t = null;
+  try { t = localStorage.getItem('tts-bench-theme'); } catch (e) {}
+  document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
+  window.pickOne = (buttons, on) => buttons.forEach(b => {
+    b.classList.toggle('active', b === on);
+    b.setAttribute('aria-pressed', String(b === on));
+  });
+})();
+</script>
+<style>
+""" + (ASSETS / "site.css").read_text(encoding="utf-8") + "</style>"
 
-  /* TLDR callout used by speed.html */
-  .tldr { background: var(--panel); border-left: 3px solid var(--accent);
-          padding: 0.8rem 1.1rem; margin: 1rem 0 1.4rem; border-radius: 4px; }
-  .tldr h2 { margin: 0 0 0.4rem 0; font-size: 1em; }
-  .tldr p { margin: 0.2rem 0; color: var(--text); }
-  .tldr strong { color: var(--accent); }
+THEME_SCRIPT = """<script>
+(function(){
+  const btn = document.getElementById('theme-toggle'), root = document.documentElement;
+  const label = () => { btn.textContent = root.getAttribute('data-theme') === 'light' ? '☀ light' : '☾ dark'; };
+  label();
+  // On a phone the nav scrolls sideways: start with the current page in view.
+  const nav = document.querySelector('.site-nav'), here = nav.querySelector('.active');
+  if (here) nav.scrollLeft = here.offsetLeft - nav.offsetLeft - 60;
+  btn.addEventListener('click', () => {
+    const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('tts-bench-theme', next); } catch (e) {}
+    label();
+  });
+})();
+</script>"""
 
-  /* Secondary-axis "badge" pill cells */
-  td.pill { font-size: 0.82em; color: var(--muted); }
-  td.pill[data-sort] { font-variant-numeric: tabular-nums; }
-  td.pill a { color: inherit; }
-
-  /* Prompt jumper for samples.html */
-  .prompt-jumper { position: sticky; top: 3rem; background: var(--bg);
-                   padding: 0.4rem 0; margin-bottom: 0.8rem;
-                   border-bottom: 1px solid var(--border); font-size: 0.9em; }
-  .prompt-jumper a { margin-right: 0.6rem; }
-
-  /* Lens-to-lens nav tabs at top of each lens page */
-  .lens-tabs { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; margin-right: 0.6rem;
-               align-items: center; }
-  .lens-tab { display: inline-block; padding: 4px 12px; border-radius: 6px;
-              border: 1px solid var(--border); color: var(--text);
-              text-decoration: none; font-size: 0.92em;
-              transition: border-color 0.15s, background 0.15s; }
-  .lens-tab:hover { border-color: var(--accent); text-decoration: none; }
-  .lens-tab.active { background: var(--accent); color: var(--bg);
-                     border-color: var(--accent); }
-  .lens-arrow { display: inline-block; padding: 4px 10px; border-radius: 6px;
-                border: 1px solid var(--border); color: var(--muted);
-                text-decoration: none; font-size: 0.92em;
-                transition: border-color 0.15s, color 0.15s; }
-  .lens-arrow:hover { border-color: var(--accent); color: var(--accent);
-                      text-decoration: none; }
-  .lens-arrow-disabled { opacity: 0.35; cursor: default;
-                         border-style: dashed; }
-  .lens-arrow-disabled:hover { border-color: var(--border); color: var(--muted); }
-
-  /* "Reading this report" explainer above tables */
-  .reading-guide { background: var(--panel); border-left: 3px solid var(--muted);
-                   padding: 0.55rem 0.9rem; margin: 0.7rem 0 1rem;
-                   border-radius: 4px; font-size: 0.88em; color: var(--text); }
-  .reading-guide strong { color: var(--accent); }
-  .reading-guide a { color: var(--accent); }
-
-  /* Phones: a table wider than the screen scrolls in its own box (wrapped by SCRIPT) rather
-     than widening the page; the controls bar scrolls away instead of pinning a fifth of the
-     screen; 16px side gutters. */
-  .table-scroll { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-  @media (max-width: 760px) {
-    body { padding: 0.75rem 1rem 2.5rem; }
-    .controls { position: static; gap: 0.5rem; }
-    .controls input { min-width: 0; flex: 1 1 100%; }
-    .controls .hint { display: none; }
-    .prompt-jumper { top: 0; z-index: 5; }
-    th, td { padding: 6px 8px; }
-    /* The model name stays in view while a wide table scrolls sideways. */
-    .table-scroll th:first-child, .table-scroll td:first-child,
-    .scores-table-scroll th:first-child, .scores-table-scroll td:first-child {
-      position: sticky; left: 0; z-index: 1; background: var(--bg); }
-    .table-scroll th:first-child, .scores-table-scroll th:first-child {
-      background: var(--th-bg); }
-  }
-</style>"""
+# Inline, so it follows the theme and works in reports that have no assets beside them.
+LOGO = ((ASSETS / "logo-flat-dark.svg").read_text(encoding="utf-8").strip()
+        .replace("#f2f2f2", "currentColor").replace("#00ff88", "var(--logo)")
+        .replace("<svg ", '<svg aria-hidden="true" ', 1))
 
 
-CONTROLS = '''<div class="controls">
-<input id="filter" type="search" placeholder="filter rows (model, device, value)…" autocomplete="off">
-<button type="button" id="reset-sort">reset sort</button>
-<span class="hint">click any column header to sort</span>
-<span class="spacer"></span>
-<button type="button" id="theme-toggle" title="Toggle theme">☾ dark</button>
-</div>'''
+def page_top(title, links=(), active=None, home="index.html", sub="", tools=True):
+    """The site bar, then the page title with the filter/reset controls SCRIPT wires to by id.
+    links: (href, label) pairs. tools=False for pages without a table. home=None: no home link."""
+    nav = "".join(
+        f'<a class="vote" href="{h}" target="_blank" rel="noopener">{t}</a>' if h.startswith("http")
+        else f'<a{" class=active aria-current=page" if h == active else ""} href="{h}">{t}</a>'
+        for h, t in links)
+    logo = (f'<a class="site-logo" href="{home}" aria-label="tts-bench home">{LOGO}</a>' if home
+            else f'<span class="site-logo">{LOGO}</span>')
+    controls = ('<div class="page-tools"><input class="field" id="filter" type="search" '
+                'placeholder="Filter by name" aria-label="Filter rows" autocomplete="off">'
+                '<button type="button" class="button" id="reset-sort">Reset</button></div>'
+                if tools else "")
+    return (f'<header class="site-bar">{logo}<nav class="site-nav" aria-label="Site">{nav}</nav>'
+            '<button type="button" class="button" id="theme-toggle" title="Switch theme"></button>'
+            f'</header>{THEME_SCRIPT}'
+            f'<div class="page-head"><h1>{title}</h1>{f"<p>{sub}</p>" if sub else ""}{controls}</div>')
+
+
+def segmented(label, attr, options, id_=""):
+    """A pick-one control; the first (value, html) option starts active. Scripts read data-<attr>."""
+    buttons = "".join(
+        f'<button type="button" data-{attr}="{escape(v)}" aria-pressed="{"false" if i else "true"}"'
+        f'{"" if i else " class=active"}>{t}</button>' for i, (v, t) in enumerate(options))
+    return (f'<div class="seg" role="group" aria-label="{escape(label)}"'
+            f'{f" id={id_}" if id_ else ""}>{buttons}</div>')
+
+
+def guide(html, summary="How to read this page"):
+    """A collapsed explainer. html: paragraph content, put inside one <p>."""
+    return f'<details class="panel guide"><summary>{summary}</summary><p>{html}</p></details>'
 
 
 SCRIPT = r'''<script>
 (function(){
-  // ---------- theme toggle ----------
-  const themeBtn = document.getElementById('theme-toggle');
-  function applyTheme(name) {
-    document.documentElement.setAttribute('data-theme', name);
-    themeBtn.textContent = name === 'light' ? '☀ light' : '☾ dark';
-    try { localStorage.setItem('tts-bench-theme', name); } catch (e) {}
-  }
-  let stored = null;
-  try { stored = localStorage.getItem('tts-bench-theme'); } catch (e) {}
-  applyTheme(stored === 'light' ? 'light' : 'dark');
-  themeBtn.addEventListener('click', () => {
-    const cur = document.documentElement.getAttribute('data-theme') || 'dark';
-    applyTheme(cur === 'dark' ? 'light' : 'dark');
-  });
-
-  // ---------- sort + filter ----------
   const tables = document.querySelectorAll('table');
   // Wide tables scroll inside their own box instead of widening the page: on a phone a
   // too-wide table makes the browser zoom the whole page out until nothing is readable.
   tables.forEach(table => {
-    if (table.parentElement.closest('.table-scroll, .scores-table-scroll')) return;
+    if (table.parentElement.closest('.table-scroll')) return;
     const box = document.createElement('div');
     box.className = 'table-scroll';
     table.parentNode.insertBefore(box, table);
@@ -319,6 +186,8 @@ SCRIPT = r'''<script>
     table.querySelectorAll('thead th').forEach((th, i) => {
       const arrow = (i === st.col && st.dir !== 0) ? (st.dir === 1 ? ' ▲' : ' ▼') : '';
       th.textContent = th.dataset.label + arrow;
+      if (arrow) th.setAttribute('aria-sort', st.dir === 1 ? 'ascending' : 'descending');
+      else th.removeAttribute('aria-sort');
     });
   }
 
@@ -366,6 +235,10 @@ SCRIPT = r'''<script>
 
   tables.forEach(table => {
     table.querySelectorAll('thead th').forEach((th, idx) => {
+      th.tabIndex = 0;
+      th.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); th.click(); }
+      });
       th.addEventListener('click', () => {
         sortTable(table, idx);
         const st = states.get(table);
@@ -477,7 +350,7 @@ def _humanize_error(err):
 
 
 # Display sizes for the Size column. Numbers are the model's weight count
-# (params), not weights-on-disk. Hand-curated — keep in sync with README.
+# (params), not weights-on-disk. Hand-curated — keep in sync with docs/models.md.
 # Display name shown in the rendered HTML for each venv-keyed model.
 # CSV column still uses the raw venv key; this is presentation-only.
 # Keys not present here fall through to the raw key (Title-cased by convention).
@@ -771,7 +644,7 @@ MODEL_SIZE = {
 
 # Canonical URL of the EXACT checkpoint each runner loads (HF model card, or the
 # GitHub repo when that's the pinned source). Extracted from runners/*.py and the
-# installed venv packages — keep in sync with the README model tables, which carry
+# installed venv packages — keep in sync with the docs/models.md tables, which carry
 # the same links. Consumed by arena/build_manifest.py for the post-vote reveal.
 _HF = "https://huggingface.co/"
 MODEL_URL = {
@@ -1156,7 +1029,7 @@ def _release_td(model, cls="muted"):
     """A sortable Released table cell: 'May 2026' display, numeric YYYYMM data-sort."""
     s = _release_sort(model)
     ds = f' data-sort="{s}"' if s is not None else ' data-sort=""'
-    return f'<td class="{cls}"{ds}>{escape(_release_label(model) or "—")}</td>'
+    return f'<td class="{cls} nowrap"{ds}>{escape(_release_label(model) or "—")}</td>'
 
 
 _SIZE_UNIT = {"K": 1e3, "M": 1e6, "B": 1e9}
@@ -1188,13 +1061,13 @@ def _size_td(model, cls="muted"):
 
 # ---------------------------------------------------------------------------
 # Capability matrix data — the structured source behind the Capabilities page.
-# Lifted from the curated README model tables (single values, kept in sync with
-# them). License / SR / Expressive / Langs mirror the README cells verbatim; the
-# README stays hand-maintained for now (single-sourcing it from these dicts is a
+# Lifted from the curated docs/models.md tables (single values, kept in sync with
+# them). License / SR / Expressive / Langs mirror the docs/models.md cells verbatim; the
+# doc stays hand-maintained for now (single-sourcing it from these dicts is a
 # deferred follow-up). MODEL_CROSSLINGUAL is curated separately (see below).
 # ---------------------------------------------------------------------------
 
-# Output sample rate, as shown in the README (e.g. "44.1k").
+# Output sample rate, as shown in docs/models.md (e.g. "44.1k").
 MODEL_SR = {
     "kittentts": "24k", "kokoro": "24k", "kokoro_mlx": "24k", "kokoro_turbo": "24k", "lfm2_audio": "24k", "lfm3_audio": "24k", "luxtts": "22.05k",
     "kittentts2": "24k", "kittentts2_cpp": "24k", "kittentts08": "24k",
@@ -1277,7 +1150,7 @@ MODEL_EXPRESSIVE = {
     "wavtts": "—", "voxtream3": "knob", "zipvoice": "—", "zonos": "emo-ref + knob", "zonos2": "knob", "zonos3_mini": "steer + 3 knobs", "zonos3_small": "tags + desc",  # emotion/accent/voice-design steering + loudness/fmax/rate buckets
 }
 
-# License string as shown in the README (the precise truth; the commercial-OK
+# License string as shown in docs/models.md (the precise truth; the commercial-OK
 # filter is a coarse heuristic derived from it — see _is_commercial).
 MODEL_LICENSE = {
     "kittentts": "Apache 2.0", "kokoro": "Apache 2.0", "kokoro_mlx": "Apache 2.0", "kokoro_turbo": "Apache 2.0",
@@ -1330,7 +1203,7 @@ MODEL_LICENSE = {
     "zipvoice": "Apache 2.0", "zonos": "Apache 2.0", "zonos2": "Apache 2.0", "zonos3_mini": "Apache 2.0", "zonos3_small": "Apache 2.0",
 }
 
-# Language coverage cell from the README: "✓" multilingual, "✓ (N)"/"✓ (zh+en)"
+# Language coverage cell from docs/models.md: "✓" multilingual, "✓ (N)"/"✓ (zh+en)"
 # with detail, "—"/"— (en)" English-only. _is_multilingual keys off the leading ✓.
 MODEL_LANGS = {
     "kittentts": "—", "kokoro": "✓", "kokoro_mlx": "✓", "kokoro_turbo": "— (en)", "lfm2_audio": "— (en)", "lfm3_audio": "✓ (18)", "luxtts": "—",
@@ -1398,7 +1271,7 @@ if _REGISTRY_DRIFT:
 
 # --- Language-cell / canonical-prompt consistency guard --------------------
 # harness.MODELS' `langs` field is the set of BENCH PROMPT languages a model
-# actually runs; MODEL_LANGS is the README cell. They are NOT the same
+# actually runs; MODEL_LANGS is the docs/models.md cell. They are NOT the same
 # predicate, and the implication only runs one way: a model that synthesizes a
 # NON-ENGLISH canonical prompt is necessarily multilingual, so any langs beyond
 # {"en"} REQUIRE a ✓ cell. The converse is legitimately false — longcat/miotts/
@@ -1423,7 +1296,7 @@ _NONCOMMERCIAL_TOKENS = ("NC", "non-commercial", "Non-commercial", "Non-Commerci
 
 
 def _is_multilingual(model):
-    """True if the model synthesizes more than English (README ✓ in the langs cell)."""
+    """True if the model synthesizes more than English (docs/models.md ✓ in the langs cell)."""
     return MODEL_LANGS.get(model, "").startswith("✓")
 
 
@@ -1436,7 +1309,7 @@ def _is_commercial(model):
 
 
 def _sr_hz(model):
-    """Numeric sample rate in Hz from the 'NN.Nk' README cell, for sortable cells."""
+    """Numeric sample rate in Hz from the 'NN.Nk' docs/models.md cell, for sortable cells."""
     s = MODEL_SR.get(model, "")
     try:
         return int(float(s.rstrip("k")) * 1000) if s.endswith("k") else None
@@ -1676,9 +1549,7 @@ def _render_lens_picker(ctx):
            f'<title>TTS Bench — {escape(ctx["run_name"])}</title>',
            STYLE,
            '</head><body>',
-           CONTROLS,
-           '<div class="nav"><a href="../index.html">← all runs</a></div>',
-           f'<h1>TTS Bench — {escape(ctx["run_name"])}</h1>']
+           _run_top(ctx, "index")]
     if meta:
         out.append(f'<div class="meta"><strong>Rig:</strong> '
                    f'<code>{escape(meta.get("rig") or "?")}</code> — '
@@ -1699,81 +1570,44 @@ def _render_lens_picker(ctx):
     )
     out.append('<div class="lens-grid">')
     out.append(
-        '<div class="lens-card"><a href="speed.html">'
-        '<h3>▶ Speed</h3>'
-        f'<div class="desc">TTFA, RTFx, memory · {n_models} models · sortable</div>'
-        '</a></div>'
+        '<a class="panel lens-card" href="speed.html"><h2>Speed</h2>'
+        f'First audio, realtime speed and memory for {n_models} models</a>'
     )
     out.append(
-        '<div class="lens-card"><a href="samples.html">'
-        '<h3>▶ Samples</h3>'
-        '<div class="desc">By-prompt gallery · A/B every model</div>'
-        '</a></div>'
+        '<a class="panel lens-card" href="samples.html"><h2>Samples</h2>'
+        'Every model on each prompt</a>'
     )
     out.append('</div>')
     out.append('<div class="meta">'
                '<a href="results.csv">results.csv</a> · '
                '<a href="meta.json">meta.json</a></div>')
-    out.append(SCRIPT)
     out.append('</body></html>')
     return "\n".join(out)
 
 
-_LENSES = (("speed", "Speed"), ("samples", "Samples"))
-
 _READING_GUIDE = {
-    "speed": (
-        '<div class="reading-guide">'
+    "speed": guide(
         '<strong>TTFA</strong> = time to first audio (ms; lower is better). '
         '<strong>RTFx</strong> = realtime speed (× realtime; higher is better; e.g. 10× means '
         '10 sec of audio generated per 1 sec of compute). '
         '<strong>Cold</strong> = first run after process start; <strong>warm</strong> = subsequent runs.'
-        '</div>'
     ),
-    "samples": (
-        '<div class="reading-guide">'
+    "samples": guide(
         'Each prompt section shows every model\'s audio output, ordered by '
         '<strong>warm TTFA</strong> (fastest first). '
         'Click any audio player to hear that model\'s rendering.'
-        '</div>'
     ),
 }
 
 
-def _lens_nav(active):
-    """Emit the nav strip with prev/next arrows + lens tabs + 'all runs' link.
-
-    `active` is one of the slugs in _LENSES. Arrows are bounded — at the
-    first lens the ← arrow renders disabled (no link); at the last lens
-    the → arrow renders disabled. No wraparound, so the report tour ends
-    at the natural edges instead of cycling infinitely.
-    """
-    slugs = [s for s, _ in _LENSES]
-    labels = {s: l for s, l in _LENSES}
-    idx = slugs.index(active)
-    prev_slug = slugs[idx - 1] if idx > 0 else None
-    next_slug = slugs[idx + 1] if idx < len(slugs) - 1 else None
-
-    parts = ['<div class="nav"><span class="lens-tabs">']
-    if prev_slug is not None:
-        parts.append(
-            f'<a class="lens-arrow" href="{prev_slug}.html" '
-            f'title="Previous lens: {labels[prev_slug]}">← {labels[prev_slug]}</a>'
-        )
-    else:
-        parts.append('<span class="lens-arrow lens-arrow-disabled">← </span>')
-    for slug, label in _LENSES:
-        cls = "lens-tab active" if slug == active else "lens-tab"
-        parts.append(f'<a class="{cls}" href="{slug}.html">{label}</a>')
-    if next_slug is not None:
-        parts.append(
-            f'<a class="lens-arrow" href="{next_slug}.html" '
-            f'title="Next lens: {labels[next_slug]}">{labels[next_slug]} →</a>'
-        )
-    else:
-        parts.append('<span class="lens-arrow lens-arrow-disabled"> →</span>')
-    parts.append('</span> · <a href="../index.html">all runs</a></div>')
-    return "".join(parts)
+def _run_top(ctx, active):
+    """Shared page top for one run's three pages. `active`: "index", "speed" or "samples"."""
+    title = {"index": "", "speed": "Speed: ", "samples": "Samples: "}[active]
+    return page_top(
+        title + escape(ctx["run_name"]),
+        (("../index.html", "← All runs"), ("index.html", "Summary"), ("speed.html", "Speed"),
+         ("samples.html", "Samples")),
+        active=f"{active}.html", home="../index.html", tools=active != "index")
 
 
 def _speed_table_html(ctx):
@@ -1804,7 +1638,6 @@ def _speed_table_html(ctx):
         a = ctx["per_model"][(model, dev)]
         name = escape(ctx["speed_names"][model])
         row_id = f"speed-{model}-{dev}".lower().replace("/", "-")
-        dev_class = f"dev-{dev}"
         n_ok = a["n_ok"]; n_total = a["n_total"]
         partial = (n_ok < n_total) and n_ok > 0
         partial_tag = (f' <span class="muted">({n_ok}/{n_total} ok)</span>'
@@ -1818,7 +1651,7 @@ def _speed_table_html(ctx):
             err = (err_row.get("error") if err_row else "") or "no successful run"
             out.append(f'<tr id="{escape(row_id)}">'
                        f'<td>{name}</td>'
-                       f'<td class="{dev_class}">{escape(dev)}</td>'
+                       f'<td class="dev">{escape(dev)}</td>'
                        f'<td colspan="{len(cols)-2}" class="fail">{escape(_humanize_error(err))}</td>'
                        '</tr>')
             continue
@@ -1827,7 +1660,7 @@ def _speed_table_html(ctx):
         # the device goes in the name because a model can have a cpu and a cuda row.
         out.append(f'<td data-name="{name} · {escape(dev)}">'
                    f'{name}{partial_tag}</td>'
-                   f'<td class="{dev_class}">{escape(dev)}</td>')
+                   f'<td class="dev">{escape(dev)}</td>')
         out.append(f'<td class="num"{_ds(a["ttfa_cold"])}>{_fmt_ttfa(a["ttfa_cold"])}</td>')
         out.append(f'<td class="num" data-metric="ttfa"{_ds(a["ttfa_warm"])}>'
                    f'{_fmt_ttfa(a["ttfa_warm"])}</td>')
@@ -1852,9 +1685,7 @@ def _render_speed(ctx):
            f'<title>TTS Bench — Speed — {escape(ctx["run_name"])}</title>',
            STYLE,
            '</head><body>',
-           CONTROLS,
-           _lens_nav("speed"),
-           f'<h1>TTS Bench — Speed — {escape(ctx["run_name"])}</h1>']
+           _run_top(ctx, "speed")]
     if meta:
         out.append(f'<div class="meta"><strong>Rig:</strong> '
                    f'<code>{escape(meta.get("rig") or "?")}</code> — '
@@ -1868,7 +1699,7 @@ def _render_speed(ctx):
     out.append(_READING_GUIDE["speed"])
 
     # TLDR
-    out.append('<div class="tldr"><h2>Speed winners</h2>')
+    out.append('<div class="panel winners"><h2>Fastest models</h2>')
     tldr = ctx["tldr_speed"]
     def _fmt_tldr(entry, label):
         if not entry:
@@ -1906,9 +1737,7 @@ def _render_samples(ctx):
            f'<title>TTS Bench — Samples — {escape(ctx["run_name"])}</title>',
            STYLE,
            '</head><body>',
-           CONTROLS,
-           _lens_nav("samples"),
-           f'<h1>TTS Bench — Samples — {escape(ctx["run_name"])}</h1>']
+           _run_top(ctx, "samples")]
     if meta:
         out.append(f'<div class="meta"><strong>Rig:</strong> '
                    f'<code>{escape(meta.get("rig") or "?")}</code> — '
@@ -1931,12 +1760,11 @@ def _render_samples(ctx):
     ref_meta = (meta or {}).get("reference") if meta else None
     if ref_meta and (ctx["run_dir"] / "_reference.wav").exists():
         out.append(
-            '<div class="prompt" style="border-left: 3px solid var(--accent);">'
+            '<div class="panel">'
             '<h2>Reference voice</h2>'
             f'<div class="meta">Each model below was given this clip + transcript as the voice to imitate. '
             f'Source: <code>{escape(display_ref(ref_meta))}</code></div>'
-            '<audio controls preload="metadata" src="_reference.wav" '
-            'style="width: 100%; max-width: 480px;"></audio>'
+            '<div class="ref-row"><audio controls preload="metadata" src="_reference.wav"></audio></div>'
             '</div>'
         )
 
@@ -1953,14 +1781,13 @@ def _render_samples(ctx):
         # timing but publishing no Mac clip) lands here with no wav — skip it rather
         # than render a dead "missing" row.
         items = [it for it in ctx["per_prompt"].get(pid, []) if it.get("wav_exists")]
-        out.append(f'<div class="prompt" id="p{escape(pid)}"><h2>Prompt {escape(pid)}</h2>')
+        out.append(f'<section class="panel" id="p{escape(pid)}"><h2>Prompt {escape(pid)}</h2>')
         ptext = PROMPT_INFO.get(pid)
         if ptext:
             lang, text = ptext
-            out.append(f'<span class="prompt-text"><span class="lang">[{escape(lang)}]</span>'
-                       f'"{escape(text)}"</span>')
+            out.append(f'<p class="prompt-text">[{escape(lang)}] "{escape(text)}"</p>')
         if not items:
-            out.append('<div class="meta">No successful samples for this prompt.</div></div>')
+            out.append('<div class="meta">No successful samples for this prompt.</div></section>')
             continue
         out.append('<table><thead><tr>')
         for c in cols:
@@ -1969,7 +1796,6 @@ def _render_samples(ctx):
         out.append('</tr></thead><tbody>')
         for rank, it in enumerate(items, 1):
             row_id = f"sample-p{pid}-{it['model']}-{it['device']}".lower().replace("/", "-")
-            dev_class = f"dev-{it['device']}"
             audio_html = (
                 f'<audio controls preload="none" src="{escape(it["wav"])}"></audio>'
                 if it["wav_exists"] else '<span class="muted">missing</span>'
@@ -1977,11 +1803,11 @@ def _render_samples(ctx):
             out.append(f'<tr id="{escape(row_id)}">')
             out.append(f'<td class="num" data-sort="{rank}">{rank}</td>')
             out.append(f'<td>{escape(names[it["model"]])}</td>')
-            out.append(f'<td class="{dev_class}">{escape(it["device"])}</td>')
-            out.append(f'<td class="num pill"{_ds(it["ttfa_warm"])}>{_fmt_ttfa(it["ttfa_warm"])}</td>')
+            out.append(f'<td class="dev">{escape(it["device"])}</td>')
+            out.append(f'<td class="num"{_ds(it["ttfa_warm"])}>{_fmt_ttfa(it["ttfa_warm"])}</td>')
             out.append(f'<td>{audio_html}</td>')
             out.append('</tr>')
-        out.append('</tbody></table></div>')
+        out.append('</tbody></table></section>')
 
     out.append(SCRIPT)
     out.append('</body></html>')
@@ -2072,8 +1898,7 @@ def build_index() -> Path:
            '<title>TTS Bench — All Runs</title>',
            STYLE,
            '</head><body>',
-           CONTROLS,
-           '<h1>TTS Bench — All Runs</h1>',
+           page_top("All runs"),
            f'<div class="meta">{len(runs)} run(s) with <code>results.csv</code></div>',
            '<table><thead><tr>']
     num_cols = {"Prompts", "Rows", "OK"}

@@ -36,7 +36,7 @@ jobs:
       - name: Compile Python sources
         run: >-
           python -m compileall -q
-          bench.py compare.py harness.py merge.py publish.py report.py speak.py
+          bench.py compare.py harness.py merge.py pareto.py publish.py report.py speak.py
           arena runners scoring
 
       - name: Check critical static errors

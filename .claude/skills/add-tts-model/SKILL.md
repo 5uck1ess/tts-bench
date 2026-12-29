@@ -99,7 +99,7 @@ thing in the file, and the next person is usually you.
 ## Phase 4 — Register everywhere (the silent-failure zone)
 
 `report.py` has a registry-drift guard that fails at import, which covers most of this.
-It does not cover the README.
+It does not cover `docs/models.md`.
 
 1. `harness.py` `MODELS` — `(name, venv, runner, langs, devices, variant, can_clone)`.
    `langs` is a **set** of the bench-prompt languages the model actually runs, always
@@ -121,7 +121,7 @@ It does not cover the README.
 3. `publish.py` — `NO_PRESET_VOICE` (cloning-only, no real default voice) or
    `_PRESET_AND_CLONE` (has both; fills both lenses). Keep in sync with
    `arena/build_manifest.py`, which mirrors these sets.
-4. **`README.md` — there are TWO counts**, and the tests check both: the
+4. **`docs/models.md` — there are TWO counts**, and the tests check both: the
    `## Models tracked (N)` heading and the `**N of the M tracked models can clone**`
    sentence. Add the table row to the right section, alphabetically by display name.
 
@@ -129,7 +129,7 @@ It does not cover the README.
 from a sibling model.** A NeuTTS variant was mislabeled for exactly that reason. Count the
 whole stack: a headline that covers only the acoustic model or LM leaves out the vocoder or
 codec. The licence comes from the checkpoint's own repo too: a smaller sibling can ship under a
-different licence. On a merge conflict over the README counts, take master's counts and let
+different licence. On a merge conflict over those counts, take master's counts and let
 the tests decide.
 
 ## Phase 5 — Tests
@@ -138,7 +138,7 @@ the tests decide.
 python -m pytest scoring/tests/
 ```
 
-Run this *before* benching, not before publishing. It catches README count drift and
+Run this *before* benching, not before publishing. It catches model-count drift and
 registry gaps in under a second. `scyllasband` shipped live with zero registries because
 this was skipped.
 

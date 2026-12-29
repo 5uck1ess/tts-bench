@@ -64,55 +64,22 @@ NO_CLONE = {
     "neutts_max": "API cloning needs a paid plan (from $5/month); not run",
 }
 
-STYLE = """<style>
-.model-id{color:var(--muted);font-size:.82em;margin-left:.35em;white-space:nowrap}
-.hgrid{display:grid;gap:.4rem .9rem;align-items:center;margin:.6rem 0 1.2rem;font-size:.92em}
-.hgrid>div.h{color:var(--muted);font-size:.85em;border-bottom:1px solid var(--border);padding-bottom:.3rem}
-.hgrid.ab{grid-template-columns:minmax(9rem,1.2fr) repeat(3,auto) minmax(10rem,2fr)}
-.hgrid.det{grid-template-columns:minmax(10rem,1.5fr) repeat(6,auto)}
-.hgrid.listen{grid-template-columns:minmax(9rem,1fr) repeat(3,minmax(0,1.3fr));margin:.4rem 0 .9rem}
-.hgrid.listen audio{width:100%;height:32px}
-.hgrid .wide{grid-column:span 3}
-.hgrid .num{text-align:right;font-variant-numeric:tabular-nums}
-.hgrid .lbl{display:none;color:var(--muted)}
-.scores-table-scroll{max-width:100%;overflow-x:auto}
-.prompt-jumper{margin:.3rem 0 .9rem;color:var(--muted);font-size:.9em}
-details.panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;margin-bottom:.8rem;padding:0 1.1rem}
-details.panel>summary{cursor:pointer;padding:.75rem 0;font-weight:600;list-style:none}
-details.panel>summary::-webkit-details-marker{display:none}
-details.panel>summary::before{content:"\\25B8";color:var(--accent);margin-right:.5rem;display:inline-block;transition:transform .12s}
-details.panel[open]>summary::before{transform:rotate(90deg)}
-details.panel .summ-text{color:var(--muted);font-style:italic;font-weight:400}
-.ref-row{margin:.4rem 0 1rem;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
-.ref-row audio{width:280px;height:32px}
-.ref-row .ref-label{color:var(--accent);font-weight:600}
-@media(max-width:760px){
- .hgrid .lbl{display:inline}
- .hgrid.ab,.hgrid.det{grid-template-columns:1fr 1fr}
- .hgrid>div.h{display:none}
- .hgrid>div.name{grid-column:1/-1;margin-top:.6rem;font-weight:600}
- .hgrid.ab>div.note{grid-column:1/-1}
- .hgrid.listen{grid-template-columns:1fr}
- .hgrid .wide{grid-column:auto}
-}
-</style>"""
-
 TAB_SCRIPT = """<script>
 (function(){
   // Only one clip plays at a time, same as the Listen page. 'play' doesn't bubble, so capture it.
   document.addEventListener('play', function(e){
     document.querySelectorAll('audio').forEach(function(a){ if(a !== e.target) a.pause(); });
   }, true);
-  var tabs = document.querySelectorAll('#mode-tabs .lens-tab');
+  var tabs = document.querySelectorAll('#mode-tabs button');
   var subs = document.querySelectorAll('.subsection[data-mode]');
   function show(m){
     document.querySelectorAll('audio').forEach(function(a){ a.pause(); });
     subs.forEach(function(s){ s.style.display = s.dataset.mode === m ? '' : 'none'; });
-    tabs.forEach(function(t){ t.classList.toggle('active', t.dataset.mode === m); });
+    pickOne(tabs, document.querySelector('#mode-tabs [data-mode="' + m + '"]'));
     try { history.replaceState(null, '', '#' + m); } catch (e) {}
   }
   tabs.forEach(function(t){
-    t.addEventListener('click', function(e){ e.preventDefault(); show(t.dataset.mode); });
+    t.addEventListener('click', function(){ show(t.dataset.mode); });
   });
   var h = location.hash.slice(1);
   show(['cloning', 'speed'].indexOf(h) >= 0 ? h : 'default');  // old #board/#listen too
@@ -193,7 +160,7 @@ def _scores():
 def _health_td(flags):
     """Same Health cell as the Scores page: a muted check, or a flag naming the prompts."""
     if not flags:
-        return '<td class="num muted" data-sort="0">✓</td>'
+        return '<td class="num" data-sort="0"><span class="yes">✓</span></td>'
     by = defaultdict(set)
     for pid, f in flags:
         by[f].add(pid)
@@ -307,7 +274,7 @@ def _main_table(rows):
               f'{_ms(ms)}{mark}</td>'
             f'<td class="num"{_ds(_price_sort(d["price"]))}{ptitle}>{escape(d["price"])}{note}'
             f'</td><td class="muted">{escape(" ".join(sorted(cls.langs)))}</td></tr>')
-    return (f'<div class="scores-table-scroll"><table class="hosted-board">{head}<tbody>'
+    return (f'<div class="table-scroll"><table data-src="hosted">{head}<tbody>'
             f'{"".join(body)}</tbody></table></div>')
 
 
@@ -338,7 +305,7 @@ def _detail_grid(rows):
             f'<div class="num">{_lbl("calls · errors")}{sp["n"]} · {sp["err"]}</div>',
             f'<div class="num">{_lbl("delivery")}{_fmt(d["p3"], ".1f")} s</div>',
             f'<div class="num">{_lbl("SR")}{sr}</div>']
-    return '<div class="hgrid det">' + "".join(cells) + "</div>"
+    return '<div class="panel hgrid det">' + "".join(cells) + "</div>"
 
 
 def _ab_table(samples):
@@ -353,7 +320,7 @@ def _ab_table(samples):
                   f'<span class="muted">({b["n"]}/{b["err"]})</span></div>',
                   f'<div>{_lbl("board uses")}{escape(transport(ADAPTERS[slug]))}</div>',
                   f'<div class="muted note">{escape(TRANSPORT_NOTE.get(slug, ""))}</div>']
-    return '<div class="hgrid ab">' + "".join(cells) + "</div>"
+    return '<div class="panel hgrid ab">' + "".join(cells) + "</div>"
 
 
 def _clone_slugs():
@@ -393,7 +360,7 @@ def _clone_table(scores):
             f'<td class="num muted"{_ds(_first_num(mn))}>{sec(mn)}</td>'
             f'<td class="num muted"{_ds(_first_num(rec))}>{sec(rec)}</td>'
             f'<td class="muted">{escape(" ".join(sorted(cls.clone_langs or cls.langs)))}</td></tr>')
-    table = (f'<div class="scores-table-scroll"><table class="hosted-board">{head}<tbody>'
+    table = (f'<div class="table-scroll"><table data-src="hosted">{head}<tbody>'
              f'{"".join(body)}</tbody></table></div>')
     missing = [s for s in ADAPTERS if s not in reg and s not in SKIP]
     why = "".join(f"<li>{escape(CATALOG[s][0])}: {escape(NO_CLONE.get(s, 'pending'))}</li>"
@@ -417,7 +384,7 @@ def _listen(worktree, lens="default"):
             name = escape(CATALOG.get(slug, (slug,))[0])
             langs = (cls.clone_langs or cls.langs) if lens == "cloning" else cls.langs
             if lang not in langs:
-                rows.append(f'<div>{name}</div><div class="muted wide">not offered in '
+                rows.append(f'<div class="name">{name}</div><div class="muted wide">not offered in '
                             f'{escape(lang)}</div>')
                 continue
             cells = []
@@ -431,7 +398,7 @@ def _listen(worktree, lens="default"):
                 shutil.copy2(src, d / src.name)
                 cells.append(f'<div><audio controls preload="none" '
                              f'src="hosted/{slug}/{lens}/{src.name}"></audio></div>')
-            rows.append(f'<div>{name}</div>{"".join(cells)}')
+            rows.append(f'<div class="name">{name}</div>{"".join(cells)}')
         short = escape(text[:90]) + ("…" if len(text) > 90 else "")
         out.append(f'<details class="panel" id="{lens[0]}p{pid}"{" open" if pid == 1 else ""}>'
                    f'<summary>Prompt {pid} <span class="summ-text">[{escape(lang)}] "{short}"'
@@ -465,14 +432,12 @@ def build(worktree, head, foot):
     days = sorted({r["ts"][:10] for r in samples})
     span = f"{days[0]} → {days[-1]}" if days else "sampling pending"
     rows = _row_data(samples, scores)
-    from publish import score_chart  # publish.py imports this module lazily: no cycle at load
+    from publish import guide, score_chart, segmented  # publish.py imports this module lazily: no cycle at load
     tabs = [("default", "Default voice"), ("cloning", f"Cloning ({len(_clone_slugs())})"),
             ("speed", "Speed detail")]
-    tab_links = "".join(f'<a class="lens-tab{" active" if k == "default" else ""}" '
-                        f'data-mode="{k}" href="#{k}">{v}</a>' for k, v in tabs)
     page = [
-        head, STYLE, '<h1>Hosted APIs</h1>',
-        f'<div class="reading-guide">{len(rows)} paid TTS APIs, each with its documented default '
+        head,
+        guide(f'{len(rows)} paid TTS APIs, each with its documented default '
         'voice, on the same prompts as the local board. Kept off the local board by default; '
         'the Scores page can show them side by side (default voice only). <strong>First speech</strong> = ms until audible speech on a warm '
         f'connection, measured from Eastern US ({escape(span)}); hover it for p90 and call '
@@ -481,8 +446,8 @@ def build(worktree, head, foot):
         'mean over every clip (3 takes of each prompt). Prices are list $/1M characters; '
         '* = hover for a note. † = provisional (sweep only, or fewer than 10 calls across 3 days; '
         'excluded from the speed ranking). ‡ = no streaming (the whole file arrives at once), so no '
-        'first-speech time.</div>',
-        f'<div class="mode-select"><div class="lens-tabs" id="mode-tabs">{tab_links}</div></div>',
+        'first-speech time.'),
+        f'<div class="pickers">{segmented("Section", "mode", tabs, "mode-tabs")}</div>',
         '<div class="subsection" data-mode="default"><h3 class="sub-head">Default voice '
         '<span class="muted">· naturalness, intelligibility, speed, price</span></h3>',
         score_chart([("utmos", "UTMOS ↑"), ("wer", "WER ↓", {"dir": "asc"}),
@@ -506,7 +471,7 @@ def build(worktree, head, foot):
         '<h3 class="sub-head">HTTP vs WebSocket</h3>',
         '<div class="meta">Vendors offering both, sampled in alternating calls: median ms to '
         'first speech (calls/errors).</div>', _ab_table(samples), '</div>',
-        '<div class="scores-foot">Each clip\'s request, model id, voice id and timings are in '
+        '<div class="page-foot">Each clip\'s request, model id, voice id and timings are in '
         'its JSON sidecar.</div>',
         # colIdx 1 = the lead metric in both tables (UTMOS / SIM), as on Scores.
         '<script>window.__defaultSort = {colIdx: 1, dir: -1};</script>', TAB_SCRIPT, foot]

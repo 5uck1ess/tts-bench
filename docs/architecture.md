@@ -82,6 +82,8 @@ tts-bench/
 ├── compare.py            # one-shot A/B listening tool — every model × every device, plays out loud
 ├── speak.py              # interactive REPL — feel warm-run latency for one model
 ├── report.py             # build HTML report (table + inline audio players, light/dark, sort, filter) from a results/ dir
+├── assets/site.css       # the one stylesheet (theme tokens + components) inlined into every generated page
+├── pareto.py             # homepage chart (NAQ vs word error rate); drawn by assets/pareto.js
 ├── publish.py            # ship a chosen run to the gh-pages branch for GitHub Pages hosting (managed via a git worktree at _gh-pages/)
 ├── docs/                 # documentation pages (you are here)
 ├── install.ps1           # Windows installer
