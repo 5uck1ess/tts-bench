@@ -83,7 +83,15 @@ THEME_SCRIPT = """<script>
   label();
   // On a phone the nav scrolls sideways: start with the current page in view.
   const nav = document.querySelector('.site-nav'), here = nav.querySelector('.active');
-  if (here) nav.scrollLeft = here.offsetLeft - nav.offsetLeft - 60;
+  if (here) {
+    const reveal = () => {
+      const tab = here.getBoundingClientRect(), bar = nav.getBoundingClientRect();
+      if (tab.left < bar.left || tab.right > bar.right)
+        nav.scrollLeft += tab.left - bar.left - (bar.width - tab.width) / 2;
+    };
+    reveal();
+    window.addEventListener('resize', reveal);
+  }
   btn.addEventListener('click', () => {
     const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
     root.setAttribute('data-theme', next);
