@@ -51,3 +51,10 @@ def test_cached_clone_without_seconds_keeps_the_file_length(tmp_path, monkeypatc
     ad = _Ad()
     core.prepare_clone(None, ad)
     assert ad.clone_ref["seconds"] == 24.8
+
+
+def test_cached_per_language_clone_picks_the_voice_for_the_language(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch, {"voice_id": {"en": "v1", "es": "v2"}, "cut": "30"})
+    ad = _Ad()
+    core.prepare_clone(None, ad)
+    assert (ad.voice("en"), ad.voice("es")) == ("v1", "v2")

@@ -91,14 +91,14 @@ def test_socket_skips_reset_reply_and_stale_audio(monkeypatch):
     assert json.loads(ws.sent[1])["text"] == "Hello. <STOP>"
 
 
-def test_clone_request_and_english_only():
+def test_one_cloned_voice_per_language():
     calls = []
 
     class _Resp:
         status_code = 200
 
         def json(self):
-            return {"data": {"message": "ok", "voice_id": "v-1"}}
+            return {"data": {"message": "ok", "voice_id": f"v-{len(calls)}"}}
 
     class _Client:
         def post(self, url, **kw):
@@ -106,9 +106,9 @@ def test_clone_request_and_english_only():
             return _Resp()
 
     ad = NeuTTSMaxWS("k")
-    assert ad.create_clone(_Client(), {"wav": b"RIFF", "text": "t"}) == "v-1"
+    assert ad.create_clone(_Client(), {"wav": b"RIFF", "text": "t"}) == {"en": "v-1", "es": "v-2"}
     assert calls == [("https://api.neuphonic.com/voices", {
-        "headers": {"X-API-KEY": "k"}, "params": {"voice_name": NAME, "lang_code": "en"},
-        "files": {"voice_file": (WAV, b"RIFF", "audio/wav")}})]
-    assert (ad.clone_cut, ad.clone_langs) == ("10", {"en"})
+        "headers": {"X-API-KEY": "k"}, "params": {"voice_name": f"{NAME} {lang}", "lang_code": lang},
+        "files": {"voice_file": (WAV, b"RIFF", "audio/wav")}}) for lang in ("en", "es")]
+    assert (ad.clone_cut, ad.clone_langs) == ("10", {"en", "es"})
     assert MIN_REC["neutts_max"] == ("3", "3–10")

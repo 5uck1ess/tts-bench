@@ -435,20 +435,24 @@ _setup(BosonHiggs31, "30", _boson)
 
 # Neuphonic: POST /voices, one WAV/MP3 <=10 MB, longer than 3 s and at most 10 s -> the 10 s cut
 # (9.8 s). Neuphonic transcribes it itself (no transcript field). A voice speaks only the language
-# it was created for (docs), and the reference is English, so the clone runs in English only.
+# it was created for (docs), so each language gets its own voice from the same English recording.
+# French is left out: POST /voices?lang_code=fr refuses the recording (HTTP 400, "no transcript was
+# produced for this recording", 2026-12-29). Needs a paid plan; the free one returns 403.
 from .neuphonic import NeuTTSMax  # noqa: E402
 
 
 def _neuphonic(self, client, ref):
-    r = client.post("https://api.neuphonic.com/voices", headers={"X-API-KEY": self.key},
-                    params={"voice_name": NAME, "lang_code": "en"},
-                    files={"voice_file": (WAV, ref["wav"], "audio/wav")})
-    j = _check(r, self.slug, key=self.key)
-    vid = (j.get("data") or j).get("voice_id")
-    if not isinstance(vid, str) or not vid:
-        raise RuntimeError(f"{self.slug} clone: no voice_id in the response")
-    return vid
+    vids = {}
+    for lang in sorted(self.clone_langs):
+        r = client.post("https://api.neuphonic.com/voices", headers={"X-API-KEY": self.key},
+                        params={"voice_name": f"{NAME} {lang}", "lang_code": lang},
+                        files={"voice_file": (WAV, ref["wav"], "audio/wav")})
+        j = _check(r, self.slug, key=self.key)
+        vids[lang] = (j.get("data") or j).get("voice_id")
+        if not isinstance(vids[lang], str) or not vids[lang]:
+            raise RuntimeError(f"{self.slug} clone: no voice_id in the {lang} response")
+    return vids
 
 
-_setup(NeuTTSMax, "10", _neuphonic, langs={"en"})
+_setup(NeuTTSMax, "10", _neuphonic, langs={"en", "es"})
 MIN_REC["neutts_max"] = ("3", "3–10")

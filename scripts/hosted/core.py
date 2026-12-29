@@ -68,7 +68,8 @@ class Adapter:
     raw_pcm = False
 
     def create_clone(self, client, ref):
-        """Create a cloned voice from `ref` (see prepare_clone) and return its voice id."""
+        """Create a cloned voice from `ref` (see prepare_clone) and return its voice id, or
+        {lang: voice id} when the vendor needs one voice per language."""
         raise NotImplementedError
 
     def __init__(self, key):
@@ -361,7 +362,8 @@ def prepare_clone(client, ad, recreate=False):
                         "utc": datetime.now(timezone.utc).isoformat(timespec="seconds")}
         CLONES.parent.mkdir(parents=True, exist_ok=True)
         CLONES.write_text(json.dumps(reg, indent=2), encoding="utf-8")
-    ad.voice = lambda lang, _v=vid: _v
+    # A dict = one cloned voice per language (vendors whose voices speak a single language).
+    ad.voice = lambda lang, _v=vid: _v[lang] if isinstance(_v, dict) else _v
     return vid
 
 
@@ -384,7 +386,8 @@ def cell_status(ad, lens, pid, take):
 def warmup(client, ad, text="Hello."):
     """Untimed, unsaved call so the sweep's timed calls all run on a warm connection.
     WebSocket adapters open one socket per language, so they warm each one."""
-    for lang in (sorted(ad.langs) if hasattr(ad, "synth_ws") else ["en"]):
+    langs = ad.clone_langs if ad.clone_ref and ad.clone_langs else ad.langs
+    for lang in (sorted(langs) if hasattr(ad, "synth_ws") else ["en"]):
         try:
             synth(client, ad, text, lang)
         except Exception as e:
