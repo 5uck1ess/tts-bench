@@ -1329,3 +1329,9 @@
 {"pass": "20261204T201225Z", "ts": "2026-12-04T20:12:27+00:00", "slug": "spero_v1", "transport": "http", "call": 1, "ttfa_speech_ms": 221.7, "ttfa_ms": 221.6, "total_ms": 1257.3, "cold": false, "error": null}
 {"pass": "20261204T201225Z", "ts": "2026-12-04T20:12:28+00:00", "slug": "spero_v1", "transport": "http", "call": 2, "ttfa_speech_ms": 151.4, "ttfa_ms": 151.4, "total_ms": 1177.9, "cold": false, "error": null}
 {"pass": "20261204T201225Z", "ts": "2026-12-04T20:12:29+00:00", "slug": "spero_v1", "transport": "http", "call": 3, "ttfa_speech_ms": 228.2, "ttfa_ms": 228.1, "total_ms": 1250.0, "cold": false, "error": null}
+{"pass": "20261229T205229Z", "ts": "2026-12-29T20:52:31+00:00", "slug": "neutts_max", "transport": "http", "call": 1, "ttfa_speech_ms": 102.3, "ttfa_ms": 102.3, "total_ms": 1057.5, "cold": false, "error": null}
+{"pass": "20261229T205229Z", "ts": "2026-12-29T20:52:32+00:00", "slug": "neutts_max", "transport": "websocket", "call": 1, "ttfa_speech_ms": 71.6, "ttfa_ms": 71.6, "total_ms": 1027.7, "cold": false, "error": null}
+{"pass": "20261229T205229Z", "ts": "2026-12-29T20:52:33+00:00", "slug": "neutts_max", "transport": "http", "call": 2, "ttfa_speech_ms": 253.7, "ttfa_ms": 253.7, "total_ms": 1206.2, "cold": false, "error": null}
+{"pass": "20261229T205229Z", "ts": "2026-12-29T20:52:34+00:00", "slug": "neutts_max", "transport": "websocket", "call": 2, "ttfa_speech_ms": 70.8, "ttfa_ms": 70.8, "total_ms": 1051.4, "cold": false, "error": null}
+{"pass": "20261229T205229Z", "ts": "2026-12-29T20:52:36+00:00", "slug": "neutts_max", "transport": "http", "call": 3, "ttfa_speech_ms": 238.5, "ttfa_ms": 238.5, "total_ms": 1207.6, "cold": false, "error": null}
+{"pass": "20261229T205229Z", "ts": "2026-12-29T20:52:37+00:00", "slug": "neutts_max", "transport": "websocket", "call": 3, "ttfa_speech_ms": 74.2, "ttfa_ms": 74.2, "total_ms": 1047.5, "cold": false, "error": null}

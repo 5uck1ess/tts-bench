@@ -431,3 +431,24 @@ def _boson(self, client, ref):
 
 
 _setup(BosonHiggs31, "30", _boson)
+
+
+# Neuphonic: POST /voices, one WAV/MP3 <=10 MB, longer than 3 s and at most 10 s -> the 10 s cut
+# (9.8 s). Neuphonic transcribes it itself (no transcript field). A voice speaks only the language
+# it was created for (docs), and the reference is English, so the clone runs in English only.
+from .neuphonic import NeuTTSMax  # noqa: E402
+
+
+def _neuphonic(self, client, ref):
+    r = client.post("https://api.neuphonic.com/voices", headers={"X-API-KEY": self.key},
+                    params={"voice_name": NAME, "lang_code": "en"},
+                    files={"voice_file": (WAV, ref["wav"], "audio/wav")})
+    j = _check(r, self.slug, key=self.key)
+    vid = (j.get("data") or j).get("voice_id")
+    if not isinstance(vid, str) or not vid:
+        raise RuntimeError(f"{self.slug} clone: no voice_id in the response")
+    return vid
+
+
+_setup(NeuTTSMax, "10", _neuphonic, langs={"en"})
+MIN_REC["neutts_max"] = ("3", "3–10")
