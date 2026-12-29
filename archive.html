@@ -2,209 +2,320 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>tts-bench — Archive</title>
 <link rel="icon" type="image/svg+xml" href="logo-mark.svg"><link rel="icon" type="image/png" sizes="32x32" href="favicon.png"><link rel="apple-touch-icon" sizes="180x180" href="favicon-180.png">
+<script>
+(function(){
+  let t = null;
+  try { t = localStorage.getItem('tts-bench-theme'); } catch (e) {}
+  document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
+  window.pickOne = (buttons, on) => buttons.forEach(b => {
+    b.classList.toggle('active', b === on);
+    b.setAttribute('aria-pressed', String(b === on));
+  });
+})();
+</script>
 <style>
-  :root {
-    color-scheme: dark light;
-    --bg: #1a1a1a;
-    --panel: #242424;
-    --text: #e0e0e0;
-    --muted: #888;
-    --accent: #6cf;
-    --num: #cfc;
-    --fail: #f88;
-    --border: #333;
-    --row-hover: #2a2a2a;
-    --th-bg: #2c2c2c;
-    --th-hover: #353535;
-    --input-bg: #2a2a2a;
-    --input-border: #444;
-    --controls-border: #2a2a2a;
-    --dev-cpu: #ddd;
-    --dev-cuda: #9cf;
-    --dev-mps: #fc9;
-    --lang: #6cf;
-    --prompt-text: #9c9;
-    --code-bg: #2a2a2a;
-  }
-  [data-theme="light"] {
-    color-scheme: light;
-    --bg: #f7f8fa;
-    --panel: #ffffff;
-    --text: #1a1d22;
-    --muted: #6b7280;
-    --accent: #1a73e8;
-    --num: #137333;
-    --fail: #c5221f;
-    --border: #e2e6eb;
-    --row-hover: #f0f4f8;
-    --th-bg: #eef1f4;
-    --th-hover: #e2e6eb;
-    --input-bg: #ffffff;
-    --input-border: #cdd3da;
-    --controls-border: #e2e6eb;
-    --dev-cpu: #555;
-    --dev-cuda: #1a73e8;
-    --dev-mps: #c2410c;
-    --lang: #1a73e8;
-    --prompt-text: #2d6a4f;
-    --code-bg: #eef1f4;
-  }
-  * { box-sizing: border-box; }
-  body { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-         background: var(--bg); color: var(--text);
-         margin: 0; padding: 1.5rem 2rem 3rem;
-         max-width: 1400px; margin-inline: auto;
-         transition: background 0.15s, color 0.15s; }
-  h1, h2 { color: var(--text); margin-top: 0; }
-  h1 { font-size: 1.5em; }
-  h2 { font-size: 1.05em; }
-  .meta { color: var(--muted); font-size: 0.88em; margin-bottom: 0.4rem; }
-  .prompt { background: var(--panel); padding: 1rem 1.2rem;
-            border-radius: 10px; margin-bottom: 1.4rem;
-            border: 1px solid var(--border); }
-  .prompt-text { color: var(--prompt-text); font-style: italic;
-                 display: block; margin: 0.2rem 0 0.8rem 0; }
-  .lang { color: var(--lang); font-style: normal; margin-right: 0.4rem;
-          font-weight: 500; }
-  table { border-collapse: collapse; width: 100%; font-size: 0.92em; }
-  th, td { padding: 7px 10px; text-align: left;
-           border-bottom: 1px solid var(--border); }
-  th { background: var(--th-bg); color: var(--text);
-       cursor: pointer; user-select: none; white-space: nowrap;
-       font-weight: 600; }
-  th:hover { background: var(--th-hover); }
-  td.num { text-align: right; font-variant-numeric: tabular-nums;
-           color: var(--num); }
-  th.num { text-align: right; }
-  td.fail { color: var(--fail); font-style: italic; }
-  td.dev-cuda { color: var(--dev-cuda); }
-  td.dev-mps  { color: var(--dev-mps); }
-  td.dev-cpu  { color: var(--dev-cpu); }
-  .muted { color: var(--muted); }
-  audio { width: 220px; height: 30px; vertical-align: middle; }
-  tr:hover td { background: var(--row-hover); }
-  code { background: var(--code-bg); padding: 1px 6px; border-radius: 3px;
-         font-size: 0.92em; }
-  a { color: var(--accent); text-decoration: none; }
-  a:hover { text-decoration: underline; }
-  .nav { margin-bottom: 0.6rem; }
-  .controls { position: sticky; top: 0; background: var(--bg); z-index: 10;
-              padding: 0.7rem 0 0.7rem; margin-bottom: 1rem;
-              display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap;
-              border-bottom: 1px solid var(--controls-border); }
-  .controls input { background: var(--input-bg); color: var(--text);
-                    border: 1px solid var(--input-border);
-                    border-radius: 6px; padding: 7px 11px; font: inherit;
-                    min-width: 320px; }
-  .controls input:focus { outline: none; border-color: var(--accent); }
-  .controls .hint { color: var(--muted); font-size: 0.85em; }
-  .controls button { background: var(--input-bg); color: var(--text);
-                     border: 1px solid var(--input-border);
-                     border-radius: 6px; padding: 6px 12px; font: inherit;
-                     cursor: pointer; transition: border-color 0.15s; }
-  .controls button:hover { border-color: var(--accent); }
-  .spacer { flex: 1; }
+/* The one stylesheet for every generated page: report.py inlines it (STYLE), so the top-level
+   Pages, the per-rig reports and compare.py share it. Chart-only rules for the homepage are in
+   pareto.py. Colours are tokens; nothing below the two palettes names a hex value.
+   Meaning: --local blue = runs locally, --hosted amber = paid API, --good emerald = frontier,
+   best or supported, --fail red = defect. An active control is inverted text/background, never
+   one of those colours. */
+:root {
+  color-scheme: dark;
+  --bg: #1b1d20; --panel: #232629; --raised: #2d3135; --hover: #2a2e32;
+  --border: #383d42; --control-border: #50575e;
+  --text: #e9ebed; --muted: #adb4bb;
+  --accent: #74b6ff;
+  --local: #4c9dff; --hosted: #ffb020; --hosted-text: #ffc154;
+  --good: #3ecf8e; --on-good: #14201a; --fail: #ff9a91;
+  --mark-edge: #15171a; --logo: #00e67a;
+  --r-control: 8px; --r-panel: 12px;
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f6f8; --panel: #ffffff; --raised: #e9edf1; --hover: #f0f3f6;
+  --border: #d7dde3; --control-border: #a9b3bd;
+  --text: #1b2026; --muted: #53606c;
+  --accent: #1559b7;
+  --local: #1f6fe0; --hosted: #c77700; --hosted-text: #8a5200;
+  --good: #0d7b4b; --on-good: #ffffff; --fail: #b3261e;
+  --mark-edge: #ffffff; --logo: #00a862;
+}
 
-  /* Lens picker grid */
-  .lens-grid { display: grid; grid-template-columns: repeat(3, 1fr);
-               gap: 1rem; margin: 1.5rem 0; }
-  @media (max-width: 760px) { .lens-grid { grid-template-columns: 1fr; } }
-  .lens-card { background: var(--panel); border: 1px solid var(--border);
-               border-radius: 10px; padding: 1.2rem 1.4rem;
-               transition: border-color 0.15s; }
-  .lens-card:hover { border-color: var(--accent); }
-  .lens-card a { display: block; text-decoration: none; color: var(--text); }
-  .lens-card h3 { margin: 0 0 0.4rem 0; font-size: 1.1em; color: var(--accent); }
-  .lens-card .desc { color: var(--muted); font-size: 0.9em; }
+/* ---------- base ---------- */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg); color: var(--text); max-width: 1400px; margin: 0 auto; padding: 0 2rem 3rem; }
+h1, h2, h3 { margin: 0; line-height: 1.25; }
+h1 { font-size: 1.6rem; letter-spacing: -.015em; }
+h2 { font-size: 1.1rem; }
+h3 { font-size: 1.05rem; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code { background: var(--raised); padding: .1em .4em; border-radius: 4px; font-size: .86em; }
+audio { width: 220px; height: 32px; vertical-align: middle; }
+button, input { font: inherit; }
+.muted, .meta { color: var(--muted); }
+.meta { font-size: .92rem; margin: 0 0 .6rem; max-width: 110ch; }
+h3 .muted, h2 .muted { font-weight: 400; font-size: .92rem; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-  /* TLDR callout used by speed.html */
-  .tldr { background: var(--panel); border-left: 3px solid var(--accent);
-          padding: 0.8rem 1.1rem; margin: 1rem 0 1.4rem; border-radius: 4px; }
-  .tldr h2 { margin: 0 0 0.4rem 0; font-size: 1em; }
-  .tldr p { margin: 0.2rem 0; color: var(--text); }
-  .tldr strong { color: var(--accent); }
+/* ---------- site bar and page head ---------- */
+.site-bar { position: sticky; top: 0; z-index: 10; background: var(--bg);
+  border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 1.1rem;
+  padding: .55rem 0; margin-bottom: 1.2rem; }
+.site-logo { flex: none; color: var(--text); line-height: 0; }
+.site-logo svg { height: 30px; width: auto; }
+.site-nav { display: flex; gap: .1rem; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.site-nav a { color: var(--muted); padding: .4rem .7rem; border-radius: var(--r-control);
+  white-space: nowrap; font-size: .94rem; }
+.site-nav a:hover { background: var(--hover); color: var(--text); text-decoration: none; }
+.site-nav a.active { background: var(--raised); color: var(--text); font-weight: 650; }
+.site-nav a.vote { color: var(--accent); font-weight: 600; }
+.site-nav a:focus-visible { outline-offset: -2px; }
+.page-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: 1rem; }
+.page-head h1 { overflow-wrap: anywhere; }
+.page-head p { margin: 0; color: var(--muted); }
+.page-tools { display: flex; gap: .5rem; margin-left: auto; }
 
-  /* Secondary-axis "badge" pill cells */
-  td.pill { font-size: 0.82em; color: var(--muted); }
-  td.pill[data-sort] { font-variant-numeric: tabular-nums; }
-  td.pill a { color: inherit; }
+/* ---------- controls ---------- */
+.button, .field { background: var(--panel); color: var(--text); border: 1px solid var(--control-border);
+  border-radius: var(--r-control); padding: .4rem .8rem; font-size: .92rem; }
+.button { cursor: pointer; white-space: nowrap; }
+.button:hover { background: var(--raised); }
+.field { width: 15rem; min-width: 0; }
+.field::placeholder { color: var(--muted); opacity: 1; }
+/* Segmented control: pick one of a few. Every toggle on the site uses it. */
+.seg { display: inline-flex; max-width: 100%; border: 1px solid var(--control-border);
+  border-radius: var(--r-control); overflow: hidden; }
+.seg button { background: var(--panel); color: var(--text); border: 0; padding: .42rem .85rem;
+  font-size: .92rem; cursor: pointer; display: inline-flex; align-items: center;
+  justify-content: center; gap: .45rem; }
+.seg button + button { border-left: 1px solid var(--control-border); }
+.seg button:hover { background: var(--raised); }
+.seg button.active { background: var(--text); color: var(--bg); font-weight: 600; }
+.seg button:focus-visible { outline-offset: -3px; }
+.seg button.active:focus-visible { outline-color: var(--bg); }
+.pickers { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1.4rem; margin: 1rem 0; }
+.picker { display: inline-flex; align-items: center; gap: .6rem; max-width: 100%; }
+.picker-label { color: var(--muted); font-size: .92rem; }
+/* Combinable filters: independent checkboxes, unlike .seg. */
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
+.chip { position: relative; background: var(--panel); border: 1px solid var(--control-border);
+  border-radius: 999px; padding: .32rem .85rem; font-size: .92rem; cursor: pointer; user-select: none; }
+.chip:hover { background: var(--raised); }
+.chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.chip:has(:checked) { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+.chip:has(:checked)::before { content: "\2713\00a0"; }
+.chip:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-  /* Prompt jumper for samples.html */
-  .prompt-jumper { position: sticky; top: 3rem; background: var(--bg);
-                   padding: 0.4rem 0; margin-bottom: 0.8rem;
-                   border-bottom: 1px solid var(--border); font-size: 0.9em; }
-  .prompt-jumper a { margin-right: 0.6rem; }
+/* ---------- marks: blue circle = local, amber diamond = hosted, as on the homepage chart ---------- */
+.key { display: inline-block; flex: none; width: .72rem; height: .72rem; background: var(--local); border-radius: 50%; }
+.key.hosted { background: var(--hosted); border-radius: 1px; transform: rotate(45deg) scale(.88); }
+.key.line { width: 22px; height: 0; border-top: 3px solid var(--text); background: none; border-radius: 0; }
+/* An active segment is inverted, so its mark needs the edge colour to stand out. */
+.seg .active .key { box-shadow: 0 0 0 1.5px var(--mark-edge); }
+.legend { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; font-size: .9rem; }
+.legend[hidden] { display: none; }
+.legend span { display: inline-flex; align-items: center; gap: .45rem; }
+.badge { display: inline-block; font-size: .78rem; font-weight: 400; line-height: 1.5; padding: 0 .5em;
+  border-radius: 999px; border: 1px solid var(--border); color: var(--muted); margin-left: .4rem;
+  vertical-align: middle; white-space: nowrap; }
+.badge.warn { color: var(--fail); border-color: currentColor; }
+.badge.hosted { color: var(--hosted-text); border-color: currentColor; }
+.yes, .winners strong { color: var(--good); font-weight: 600; }
+.health-flag { color: var(--fail); white-space: nowrap; }
+.model-id { color: var(--muted); margin-left: .4em; white-space: nowrap; }
 
-  /* Lens-to-lens nav tabs at top of each lens page */
-  .lens-tabs { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; margin-right: 0.6rem;
-               align-items: center; }
-  .lens-tab { display: inline-block; padding: 4px 12px; border-radius: 6px;
-              border: 1px solid var(--border); color: var(--text);
-              text-decoration: none; font-size: 0.92em;
-              transition: border-color 0.15s, background 0.15s; }
-  .lens-tab:hover { border-color: var(--accent); text-decoration: none; }
-  .lens-tab.active { background: var(--accent); color: var(--bg);
-                     border-color: var(--accent); }
-  .lens-arrow { display: inline-block; padding: 4px 10px; border-radius: 6px;
-                border: 1px solid var(--border); color: var(--muted);
-                text-decoration: none; font-size: 0.92em;
-                transition: border-color 0.15s, color 0.15s; }
-  .lens-arrow:hover { border-color: var(--accent); color: var(--accent);
-                      text-decoration: none; }
-  .lens-arrow-disabled { opacity: 0.35; cursor: default;
-                         border-style: dashed; }
-  .lens-arrow-disabled:hover { border-color: var(--border); color: var(--muted); }
+/* ---------- panels ---------- */
+.panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-panel);
+  padding: 1rem 1.1rem; margin: 0 0 1rem; }
+.panel > :last-child { margin-bottom: 0; }
+details.panel { padding: 0 1.1rem; margin-bottom: .7rem; }
+details.panel > summary { cursor: pointer; padding: .7rem 0; font-weight: 600; list-style: none; }
+details.panel > summary::-webkit-details-marker { display: none; }
+details.panel > summary::before { content: "\25B8"; color: var(--muted); margin-right: .55rem;
+  display: inline-block; transition: transform .12s; }
+details.panel[open] > summary::before { transform: rotate(90deg); }
+details.panel[open] { padding-bottom: 1rem; }
+.summ-text, .summary-meta { color: var(--muted); font-weight: 400; }
+.guide > :not(summary) { margin: 0 0 .7rem; max-width: 85ch; line-height: 1.6; }
+.guide > :last-child { margin-bottom: 0; }
+.prompt-text { color: var(--muted); margin: .2rem 0 .8rem; }
+.sub-head { margin: 1.5rem 0 .7rem; }
+.sub-head:first-child { margin-top: .4rem; }
+details.panel .subsection.cloning { border-top: 1px solid var(--border); margin-top: 1.3rem; padding-top: .8rem; }
+.ref-row { display: flex; align-items: center; gap: .4rem .8rem; flex-wrap: wrap; margin: 0 0 1rem; }
+.ref-row audio { width: 280px; max-width: 100%; }
+.ref-label { font-weight: 600; }
+.prompt-jumper { position: sticky; top: 3.1rem; z-index: 5; background: var(--bg); color: var(--muted);
+  padding: .45rem 0; margin-bottom: .6rem; font-size: .92rem; }
+/* Jump targets stop below the sticky bar and jumper. */
+[id^="p"], [id^="m-"], [id^="dp"], [id^="cp"] { scroll-margin-top: 6.2rem; }
+.page-foot { color: var(--muted); font-size: .9rem; border-top: 1px solid var(--border);
+  padding-top: .8rem; margin-top: 1.4rem; }
 
-  /* "Reading this report" explainer above tables */
-  .reading-guide { background: var(--panel); border-left: 3px solid var(--muted);
-                   padding: 0.55rem 0.9rem; margin: 0.7rem 0 1rem;
-                   border-radius: 4px; font-size: 0.88em; color: var(--text); }
-  .reading-guide strong { color: var(--accent); }
-  .reading-guide a { color: var(--accent); }
+/* ---------- tables: every table sits in a .table-scroll box (SCRIPT adds it when missing) ---------- */
+.table-scroll { max-width: 100%; overflow-x: auto; background: var(--panel);
+  border: 1px solid var(--border); border-radius: var(--r-panel); margin-bottom: 1rem; }
+.panel .table-scroll { border: 0; border-radius: 0; margin-bottom: 0; }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+th, td { padding: .5rem .8rem; text-align: left; border-bottom: 1px solid var(--border); }
+td code, td.nowrap { white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+th { background: var(--raised); font-weight: 600; white-space: nowrap; }
+th[tabindex] { cursor: pointer; user-select: none; }
+th[tabindex]:hover { text-decoration: underline; text-underline-offset: 3px; }
+th[aria-sort] { box-shadow: inset 0 -2px var(--text); }
+th:focus-visible { outline-offset: -2px; }
+tbody tr:hover td { background: var(--hover); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.fail { color: var(--fail); }
+td.dev { color: var(--muted); white-space: nowrap; }
+tr.flagged td { color: var(--muted); }
+tr.flagged td:first-child::after { content: " \26A0"; color: var(--fail); }
+.subsection[data-source="local"] tr[data-src="hosted"],
+.subsection[data-source="hosted"] tr[data-src="local"] { display: none; }
+#caps-table td:first-child a { color: var(--text); text-decoration: underline;
+  text-decoration-color: var(--control-border); text-underline-offset: 3px; }
+#caps-table td:first-child a:hover { color: var(--accent); }
 
-  /* Phones: a table wider than the screen scrolls in its own box (wrapped by SCRIPT) rather
-     than widening the page; the controls bar scrolls away instead of pinning a fifth of the
-     screen; 16px side gutters. */
-  .table-scroll { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-  @media (max-width: 760px) {
-    body { padding: 0.75rem 1rem 2.5rem; }
-    .controls { position: static; gap: 0.5rem; }
-    .controls input { min-width: 0; flex: 1 1 100%; }
-    .controls .hint { display: none; }
-    .prompt-jumper { top: 0; z-index: 5; }
-    th, td { padding: 6px 8px; }
-    /* The model name stays in view while a wide table scrolls sideways. */
-    .table-scroll th:first-child, .table-scroll td:first-child,
-    .scores-table-scroll th:first-child, .scores-table-scroll td:first-child {
-      position: sticky; left: 0; z-index: 1; background: var(--bg); }
-    .table-scroll th:first-child, .scores-table-scroll th:first-child {
-      background: var(--th-bg); }
-  }
+/* ---------- bar chart on Scores, Speed and Hosted APIs ---------- */
+.score-chart { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-panel);
+  padding: 1rem 1.1rem; margin-bottom: 1rem; }
+.score-chart-head { display: flex; align-items: center; gap: .6rem 1rem; flex-wrap: wrap; margin-bottom: .9rem; }
+.score-bars { display: grid; gap: .45rem; }
+.score-bar-row { display: grid; grid-template-columns: minmax(9rem, 13rem) 1fr 4.5rem;
+  align-items: center; gap: .65rem; font-size: .92rem; }
+.score-bar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.score-bar-id { display: block; color: var(--muted); font-size: .78rem; line-height: 1.25;
+  overflow: hidden; text-overflow: ellipsis; }
+.score-bar-track { height: .9rem; background: var(--raised); border-radius: 3px; overflow: hidden; }
+.score-bar-fill { display: block; width: 0; height: 100%; background: var(--local); }
+.hosted .score-bar-fill { background: var(--hosted); }
+.flagged .score-bar-fill { opacity: .5; }
+.score-bar-row.flagged .score-bar-name::after { content: " \26A0"; color: var(--fail); }
+.score-bar-value { text-align: right; font-variant-numeric: tabular-nums; }
+.score-bar-row:first-child .score-bar-value { font-weight: 650; }
+.score-chart-scale { color: var(--muted); font-size: .85rem; margin-top: .7rem; text-align: right; }
+
+/* ---------- Hosted APIs: clip and speed grids (tables would join the shared sort) ---------- */
+.hgrid { display: grid; gap: .5rem .9rem; align-items: center; font-size: .92rem; }
+.hgrid > .h { font-weight: 600; border-bottom: 1px solid var(--border); padding-bottom: .4rem; }
+.hgrid.ab { grid-template-columns: minmax(9rem, 1.2fr) repeat(3, auto) minmax(10rem, 2fr); }
+.hgrid.det { grid-template-columns: minmax(10rem, 1.5fr) repeat(6, auto); }
+.hgrid.listen { grid-template-columns: minmax(9rem, 1fr) repeat(3, minmax(0, 1.3fr)); }
+.hgrid.listen audio { width: 100%; }
+.hgrid .wide { grid-column: span 3; }
+.hgrid .lbl { display: none; color: var(--muted); }
+
+/* ---------- homepage links, per-run summary cards ---------- */
+.home-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .5rem 2rem;
+  list-style: none; padding: 0; margin: 1.4rem 0; color: var(--muted); }
+.home-links a { font-weight: 600; }
+.lens-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin: 1.2rem 0; }
+.lens-card { display: block; margin: 0; color: var(--muted); }
+.lens-card h2 { color: var(--accent); margin-bottom: .2rem; }
+.lens-card:hover { border-color: var(--accent); text-decoration: none; }
+
+/* ---------- phones ---------- */
+@media (max-width: 760px) {
+  body { padding: 0 1rem 2.5rem; }
+  /* The bar scrolls away instead of pinning a fifth of the screen. */
+  .site-bar { position: static; flex-wrap: wrap; gap: .3rem .8rem; justify-content: space-between; }
+  .site-nav { order: 3; flex: 1 0 100%; margin: 0 -.4rem; }
+  .site-nav a { padding: .5rem .6rem; }
+  .prompt-jumper { top: 0; }
+  [id^="p"], [id^="m-"], [id^="dp"], [id^="cp"] { scroll-margin-top: 3rem; }
+  .page-tools { flex: 1 0 100%; }
+  .field { flex: 1; font-size: 16px; }  /* smaller text makes iOS zoom in on focus */
+  .button, .seg button { padding-block: .55rem; }
+  .seg { flex-wrap: nowrap; }
+  .seg button { flex: 1 1 auto; padding-inline: .65rem; }
+  details.panel, .panel, .score-chart { padding-inline: .8rem; }
+  th, td { padding: .45rem .6rem; }
+  /* Wide tables scroll, so let cells keep readable widths instead of stacking word by word. */
+  .table-scroll table { width: max-content; min-width: 100%; }
+  .table-scroll td { max-width: 9rem; }
+  .panel .table-scroll table { width: 100%; }
+  /* The model name stays in view while a wide table scrolls sideways. */
+  .table-scroll :is(th, td):first-child { position: sticky; left: 0; z-index: 1;
+    min-width: 8.5rem; max-width: 46vw; overflow-wrap: break-word; }
+  .table-scroll td:first-child { background: var(--panel); }
+  .model-id { display: block; margin-left: 0; width: fit-content; max-width: 100%; white-space: normal; }
+  /* By-prompt clips: model, source and a usable player in one row; Size is on Capabilities. */
+  #view-by-prompt :is(th, td):nth-child(2) { display: none; }
+  details.panel :is(th, td) { padding-inline: .35rem; }
+  details.panel :is(th, td):first-child { min-width: 0; }
+  details.panel td audio { width: 112px; }
+  .hgrid .lbl { display: inline; }
+  .hgrid.ab, .hgrid.det { grid-template-columns: 1fr 1fr; }
+  .hgrid.ab .num, .hgrid.det .num { text-align: left; }
+  .hgrid > .h { display: none; }
+  .hgrid > .name { grid-column: 1 / -1; margin-top: .6rem; font-weight: 600; }
+  .hgrid.ab > .note { grid-column: 1 / -1; }
+  .hgrid.listen { grid-template-columns: 1fr; }
+  .hgrid .wide { grid-column: auto; }
+}
+@media (max-width: 600px) {
+  .score-bar-row { grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .6rem; }
+  .score-bar-name { white-space: normal; }
+  .score-bar-track { grid-column: 1 / -1; grid-row: 2; }
+  .score-bar-value { grid-column: 2; grid-row: 1; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
-<style>.site-header{margin:1rem 0 1.25rem;}.site-logo-link{display:inline-block;text-decoration:none;}.site-logo-link:hover{text-decoration:none;}.site-logo{display:block;height:auto;max-width:min(320px,80vw);}.site-logo--light{display:none;}[data-theme="light"] .site-logo--dark{display:none;}[data-theme="light"] .site-logo--light{display:block;}</style>
 </head><body>
-<div class="controls">
-<input id="filter" type="search" placeholder="filter rows (model, device, value)…" autocomplete="off">
-<button type="button" id="reset-sort">reset sort</button>
-<span class="hint">click any column header to sort</span>
-<span class="spacer"></span>
-<button type="button" id="theme-toggle" title="Toggle theme">☾ dark</button>
-</div>
-<header class="site-header"><a href="index.html" class="site-logo-link" title="Home"><img class="site-logo site-logo--dark" src="logo-flat-dark.svg" alt="tts-bench" width="320" height="auto"><img class="site-logo site-logo--light" src="logo-flat-light.svg" alt="tts-bench" width="320" height="auto"></a></header>
-<div class="nav"><a href="index.html">← home</a></div>
-<h1>Archive — per-rig reports</h1>
+<header class="site-bar"><a class="site-logo" href="index.html" aria-label="tts-bench home"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 180" width="680" height="180">
+  <g fill="var(--logo)" transform="translate(48,40)">
+    <rect x="0"   y="50" width="10" height="20"  rx="2"/>
+    <rect x="16"  y="40" width="10" height="40"  rx="2"/>
+    <rect x="32"  y="24" width="10" height="72"  rx="2"/>
+    <rect x="48"  y="8"  width="10" height="104" rx="2"/>
+    <rect x="64"  y="0"  width="10" height="120" rx="2"/>
+    <rect x="80"  y="8"  width="10" height="104" rx="2"/>
+    <rect x="96"  y="28" width="10" height="64"  rx="2"/>
+    <rect x="112" y="46" width="10" height="28"  rx="2"/>
+  </g>
+  <text x="208" y="112"
+        font-family="ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace"
+        font-size="84" font-weight="700" fill="currentColor"
+        letter-spacing="-3">tts-bench</text>
+</svg></a><nav class="site-nav" aria-label="Site"><a href="index.html">Overview</a><a href="listen.html">Listen</a><a href="scores.html">Scores</a><a href="speed.html">Speed</a><a href="hosted.html">Hosted APIs</a><a href="capabilities.html">Capabilities</a><a class=active aria-current=page href="archive.html">Archive</a><a class="vote" href="https://5uck1ess-tts-arena.hf.space" target="_blank" rel="noopener">Vote ↗</a></nav><button type="button" class="button" id="theme-toggle" title="Switch theme"></button></header><script>
+(function(){
+  const btn = document.getElementById('theme-toggle'), root = document.documentElement;
+  const label = () => { btn.textContent = root.getAttribute('data-theme') === 'light' ? '☀ light' : '☾ dark'; };
+  label();
+  // On a phone the nav scrolls sideways: start with the current page in view.
+  const nav = document.querySelector('.site-nav'), here = nav.querySelector('.active');
+  if (here) {
+    const reveal = () => {
+      const tab = here.getBoundingClientRect(), bar = nav.getBoundingClientRect();
+      if (tab.left < bar.left || tab.right > bar.right)
+        nav.scrollLeft += tab.left - bar.left - (bar.width - tab.width) / 2;
+    };
+    reveal();
+    window.addEventListener('resize', reveal);
+  }
+  btn.addEventListener('click', () => {
+    const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('tts-bench-theme', next); } catch (e) {}
+    label();
+  });
+})();
+</script><div class="page-head"><h1>Archive</h1><p>43 per-rig reports</p><div class="page-tools"><input class="field" id="filter" type="search" placeholder="Filter by name" aria-label="Filter rows" autocomplete="off"><button type="button" class="button" id="reset-sort">Reset</button></div></div>
 <div class="meta">The full per-rig run reports behind the consolidated <a href="listen.html">Listen</a> / <a href="speed.html">Speed</a> pages. Each row is one rig × voice-mode, with its own speed table and by-prompt samples gallery.</div>
-<div class="meta">43 run(s)</div>
 <table><thead><tr>
 <th>Run</th>
 <th>Label</th>
 <th>Rig</th>
 <th>Models</th>
 <th>Devices</th>
-<th>Prompts</th>
-<th>Rows</th>
-<th>OK</th>
+<th class=num>Prompts</th>
+<th class=num>Rows</th>
+<th class=num>OK</th>
 <th>Report</th>
 </tr></thead><tbody>
 <tr>
@@ -683,27 +794,11 @@
 </tbody></table>
 <script>
 (function(){
-  // ---------- theme toggle ----------
-  const themeBtn = document.getElementById('theme-toggle');
-  function applyTheme(name) {
-    document.documentElement.setAttribute('data-theme', name);
-    themeBtn.textContent = name === 'light' ? '☀ light' : '☾ dark';
-    try { localStorage.setItem('tts-bench-theme', name); } catch (e) {}
-  }
-  let stored = null;
-  try { stored = localStorage.getItem('tts-bench-theme'); } catch (e) {}
-  applyTheme(stored === 'light' ? 'light' : 'dark');
-  themeBtn.addEventListener('click', () => {
-    const cur = document.documentElement.getAttribute('data-theme') || 'dark';
-    applyTheme(cur === 'dark' ? 'light' : 'dark');
-  });
-
-  // ---------- sort + filter ----------
   const tables = document.querySelectorAll('table');
   // Wide tables scroll inside their own box instead of widening the page: on a phone a
   // too-wide table makes the browser zoom the whole page out until nothing is readable.
   tables.forEach(table => {
-    if (table.parentElement.closest('.table-scroll, .scores-table-scroll')) return;
+    if (table.parentElement.closest('.table-scroll')) return;
     const box = document.createElement('div');
     box.className = 'table-scroll';
     table.parentNode.insertBefore(box, table);
@@ -751,6 +846,8 @@
     table.querySelectorAll('thead th').forEach((th, i) => {
       const arrow = (i === st.col && st.dir !== 0) ? (st.dir === 1 ? ' ▲' : ' ▼') : '';
       th.textContent = th.dataset.label + arrow;
+      if (arrow) th.setAttribute('aria-sort', st.dir === 1 ? 'ascending' : 'descending');
+      else th.removeAttribute('aria-sort');
     });
   }
 
@@ -798,6 +895,10 @@
 
   tables.forEach(table => {
     table.querySelectorAll('thead th').forEach((th, idx) => {
+      th.tabIndex = 0;
+      th.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); th.click(); }
+      });
       th.addEventListener('click', () => {
         sortTable(table, idx);
         const st = states.get(table);

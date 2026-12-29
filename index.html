@@ -1,213 +1,838 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>tts-bench — local TTS benchmark</title>
+<title>tts-bench: text-to-speech models compared</title>
+<meta name="description" content="Local and hosted text-to-speech models compared on naturalness, accuracy and speed, with audio for every model.">
 <link rel="icon" type="image/svg+xml" href="logo-mark.svg"><link rel="icon" type="image/png" sizes="32x32" href="favicon.png"><link rel="apple-touch-icon" sizes="180x180" href="favicon-180.png">
-<style>
-  :root {
-    color-scheme: dark light;
-    --bg: #1a1a1a;
-    --panel: #242424;
-    --text: #e0e0e0;
-    --muted: #888;
-    --accent: #6cf;
-    --num: #cfc;
-    --fail: #f88;
-    --border: #333;
-    --row-hover: #2a2a2a;
-    --th-bg: #2c2c2c;
-    --th-hover: #353535;
-    --input-bg: #2a2a2a;
-    --input-border: #444;
-    --controls-border: #2a2a2a;
-    --dev-cpu: #ddd;
-    --dev-cuda: #9cf;
-    --dev-mps: #fc9;
-    --lang: #6cf;
-    --prompt-text: #9c9;
-    --code-bg: #2a2a2a;
-  }
-  [data-theme="light"] {
-    color-scheme: light;
-    --bg: #f7f8fa;
-    --panel: #ffffff;
-    --text: #1a1d22;
-    --muted: #6b7280;
-    --accent: #1a73e8;
-    --num: #137333;
-    --fail: #c5221f;
-    --border: #e2e6eb;
-    --row-hover: #f0f4f8;
-    --th-bg: #eef1f4;
-    --th-hover: #e2e6eb;
-    --input-bg: #ffffff;
-    --input-border: #cdd3da;
-    --controls-border: #e2e6eb;
-    --dev-cpu: #555;
-    --dev-cuda: #1a73e8;
-    --dev-mps: #c2410c;
-    --lang: #1a73e8;
-    --prompt-text: #2d6a4f;
-    --code-bg: #eef1f4;
-  }
-  * { box-sizing: border-box; }
-  body { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-         background: var(--bg); color: var(--text);
-         margin: 0; padding: 1.5rem 2rem 3rem;
-         max-width: 1400px; margin-inline: auto;
-         transition: background 0.15s, color 0.15s; }
-  h1, h2 { color: var(--text); margin-top: 0; }
-  h1 { font-size: 1.5em; }
-  h2 { font-size: 1.05em; }
-  .meta { color: var(--muted); font-size: 0.88em; margin-bottom: 0.4rem; }
-  .prompt { background: var(--panel); padding: 1rem 1.2rem;
-            border-radius: 10px; margin-bottom: 1.4rem;
-            border: 1px solid var(--border); }
-  .prompt-text { color: var(--prompt-text); font-style: italic;
-                 display: block; margin: 0.2rem 0 0.8rem 0; }
-  .lang { color: var(--lang); font-style: normal; margin-right: 0.4rem;
-          font-weight: 500; }
-  table { border-collapse: collapse; width: 100%; font-size: 0.92em; }
-  th, td { padding: 7px 10px; text-align: left;
-           border-bottom: 1px solid var(--border); }
-  th { background: var(--th-bg); color: var(--text);
-       cursor: pointer; user-select: none; white-space: nowrap;
-       font-weight: 600; }
-  th:hover { background: var(--th-hover); }
-  td.num { text-align: right; font-variant-numeric: tabular-nums;
-           color: var(--num); }
-  th.num { text-align: right; }
-  td.fail { color: var(--fail); font-style: italic; }
-  td.dev-cuda { color: var(--dev-cuda); }
-  td.dev-mps  { color: var(--dev-mps); }
-  td.dev-cpu  { color: var(--dev-cpu); }
-  .muted { color: var(--muted); }
-  audio { width: 220px; height: 30px; vertical-align: middle; }
-  tr:hover td { background: var(--row-hover); }
-  code { background: var(--code-bg); padding: 1px 6px; border-radius: 3px;
-         font-size: 0.92em; }
-  a { color: var(--accent); text-decoration: none; }
-  a:hover { text-decoration: underline; }
-  .nav { margin-bottom: 0.6rem; }
-  .controls { position: sticky; top: 0; background: var(--bg); z-index: 10;
-              padding: 0.7rem 0 0.7rem; margin-bottom: 1rem;
-              display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap;
-              border-bottom: 1px solid var(--controls-border); }
-  .controls input { background: var(--input-bg); color: var(--text);
-                    border: 1px solid var(--input-border);
-                    border-radius: 6px; padding: 7px 11px; font: inherit;
-                    min-width: 320px; }
-  .controls input:focus { outline: none; border-color: var(--accent); }
-  .controls .hint { color: var(--muted); font-size: 0.85em; }
-  .controls button { background: var(--input-bg); color: var(--text);
-                     border: 1px solid var(--input-border);
-                     border-radius: 6px; padding: 6px 12px; font: inherit;
-                     cursor: pointer; transition: border-color 0.15s; }
-  .controls button:hover { border-color: var(--accent); }
-  .spacer { flex: 1; }
-
-  /* Lens picker grid */
-  .lens-grid { display: grid; grid-template-columns: repeat(3, 1fr);
-               gap: 1rem; margin: 1.5rem 0; }
-  @media (max-width: 760px) { .lens-grid { grid-template-columns: 1fr; } }
-  .lens-card { background: var(--panel); border: 1px solid var(--border);
-               border-radius: 10px; padding: 1.2rem 1.4rem;
-               transition: border-color 0.15s; }
-  .lens-card:hover { border-color: var(--accent); }
-  .lens-card a { display: block; text-decoration: none; color: var(--text); }
-  .lens-card h3 { margin: 0 0 0.4rem 0; font-size: 1.1em; color: var(--accent); }
-  .lens-card .desc { color: var(--muted); font-size: 0.9em; }
-
-  /* TLDR callout used by speed.html */
-  .tldr { background: var(--panel); border-left: 3px solid var(--accent);
-          padding: 0.8rem 1.1rem; margin: 1rem 0 1.4rem; border-radius: 4px; }
-  .tldr h2 { margin: 0 0 0.4rem 0; font-size: 1em; }
-  .tldr p { margin: 0.2rem 0; color: var(--text); }
-  .tldr strong { color: var(--accent); }
-
-  /* Secondary-axis "badge" pill cells */
-  td.pill { font-size: 0.82em; color: var(--muted); }
-  td.pill[data-sort] { font-variant-numeric: tabular-nums; }
-  td.pill a { color: inherit; }
-
-  /* Prompt jumper for samples.html */
-  .prompt-jumper { position: sticky; top: 3rem; background: var(--bg);
-                   padding: 0.4rem 0; margin-bottom: 0.8rem;
-                   border-bottom: 1px solid var(--border); font-size: 0.9em; }
-  .prompt-jumper a { margin-right: 0.6rem; }
-
-  /* Lens-to-lens nav tabs at top of each lens page */
-  .lens-tabs { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; margin-right: 0.6rem;
-               align-items: center; }
-  .lens-tab { display: inline-block; padding: 4px 12px; border-radius: 6px;
-              border: 1px solid var(--border); color: var(--text);
-              text-decoration: none; font-size: 0.92em;
-              transition: border-color 0.15s, background 0.15s; }
-  .lens-tab:hover { border-color: var(--accent); text-decoration: none; }
-  .lens-tab.active { background: var(--accent); color: var(--bg);
-                     border-color: var(--accent); }
-  .lens-arrow { display: inline-block; padding: 4px 10px; border-radius: 6px;
-                border: 1px solid var(--border); color: var(--muted);
-                text-decoration: none; font-size: 0.92em;
-                transition: border-color 0.15s, color 0.15s; }
-  .lens-arrow:hover { border-color: var(--accent); color: var(--accent);
-                      text-decoration: none; }
-  .lens-arrow-disabled { opacity: 0.35; cursor: default;
-                         border-style: dashed; }
-  .lens-arrow-disabled:hover { border-color: var(--border); color: var(--muted); }
-
-  /* "Reading this report" explainer above tables */
-  .reading-guide { background: var(--panel); border-left: 3px solid var(--muted);
-                   padding: 0.55rem 0.9rem; margin: 0.7rem 0 1rem;
-                   border-radius: 4px; font-size: 0.88em; color: var(--text); }
-  .reading-guide strong { color: var(--accent); }
-  .reading-guide a { color: var(--accent); }
-
-  /* Phones: a table wider than the screen scrolls in its own box (wrapped by SCRIPT) rather
-     than widening the page; the controls bar scrolls away instead of pinning a fifth of the
-     screen; 16px side gutters. */
-  .table-scroll { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-  @media (max-width: 760px) {
-    body { padding: 0.75rem 1rem 2.5rem; }
-    .controls { position: static; gap: 0.5rem; }
-    .controls input { min-width: 0; flex: 1 1 100%; }
-    .controls .hint { display: none; }
-    .prompt-jumper { top: 0; z-index: 5; }
-    th, td { padding: 6px 8px; }
-    /* The model name stays in view while a wide table scrolls sideways. */
-    .table-scroll th:first-child, .table-scroll td:first-child,
-    .scores-table-scroll th:first-child, .scores-table-scroll td:first-child {
-      position: sticky; left: 0; z-index: 1; background: var(--bg); }
-    .table-scroll th:first-child, .scores-table-scroll th:first-child {
-      background: var(--th-bg); }
-  }
-</style>
-<style>.site-header{margin:1rem 0 1.25rem;}.site-logo-link{display:inline-block;text-decoration:none;}.site-logo-link:hover{text-decoration:none;}.site-logo{display:block;height:auto;max-width:min(320px,80vw);}.site-logo--light{display:none;}[data-theme="light"] .site-logo--dark{display:none;}[data-theme="light"] .site-logo--light{display:block;}</style>
-<style>.home-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1.2rem;margin:1.8rem 0;}@media(max-width:680px){.home-grid{grid-template-columns:1fr;}}.home-card{background:var(--panel);border:1px solid var(--border);border-radius:14px;transition:border-color .15s,transform .15s;}.home-card:hover{border-color:var(--accent);transform:translateY(-2px);}.home-card a{display:block;text-decoration:none;color:var(--text);padding:1.8rem 1.6rem;}.home-card h2{color:var(--accent);font-size:1.5em;margin:0 0 .5rem;}.home-card p{color:var(--muted);margin:0;font-size:.95em;line-height:1.5;}.home-foot{color:var(--muted);font-size:.9em;margin-top:1.6rem;border-top:1px solid var(--border);padding-top:1rem;}.home-foot a{color:var(--accent);}.home-controls{display:flex;justify-content:flex-end;padding:.6rem 0;}.home-controls button{background:var(--input-bg);color:var(--text);border:1px solid var(--input-border);border-radius:6px;padding:6px 12px;font:inherit;cursor:pointer;}</style>
-</head><body>
-<div class="home-controls"><button type="button" id="theme-toggle">☾ dark</button></div>
-<header class="site-header"><a href="index.html" class="site-logo-link" title="Home"><img class="site-logo site-logo--dark" src="logo-flat-dark.svg" alt="tts-bench" width="320" height="auto"><img class="site-logo site-logo--light" src="logo-flat-light.svg" alt="tts-bench" width="320" height="auto"></a></header>
-<div class="meta">Open-source TTS models benchmarked side-by-side. Three lenses plus a blind community vote — pick one:</div>
-<div class="home-grid">
-<div class="home-card"><a href="listen.html"><h2>▶ Listen</h2><p>Hear every model on the same prompts — default voice and voice cloning, side by side. One clip per model, sourced from the highest-fidelity rig. Quality and prosody are obvious in seconds.</p></a></div>
-<div class="home-card"><a href="speed.html"><h2>▶ Speed</h2><p>Time-to-first-audio, realtime speed (RTFx), and memory for every model — per rig (windows-5090 · linux-3090 · mac-m4), cold and warm. Sortable.</p></a></div>
-<div class="home-card"><a href="scores.html"><h2>▶ Scores</h2><p>Objective metrics for every model — UTMOS naturalness, WER intelligibility, and cloning-fidelity SIM. Sortable, default voice and cloning. Human votes remain the ground truth; these are backstops.</p></a></div>
-<div class="home-card"><a href="capabilities.html"><h2>▶ Capabilities</h2><p>What each model can actually do — voice cloning, cross-lingual cloning, languages, expressive control, sample rate, license, CPU support. Toggle filters that combine, plus sort by any column.</p></a></div>
-<div class="home-card"><a href="hosted.html"><h2>▶ Hosted</h2><p>Paid TTS APIs (ElevenLabs, Cartesia, Gemini, OpenAI and 22 more) on the same prompts: clips, time to first speech, scores and price. A separate board, never ranked against the local models.</p></a></div>
-<div class="home-card"><a href="https://5uck1ess-tts-arena.hf.space" target="_blank" rel="noopener"><h2>🗳 Vote ↗</h2><p>Hear two clips blind and pick the better one — default voice or voice cloning. No install, ~5 seconds a vote, feeding a live human-preference Elo leaderboard. This is the ground truth the Scores lens is measured against.</p></a></div>
-</div>
-<div class="home-foot">106 models · 3 rigs · <a href="archive.html">Archive — full per-rig reports</a> · <a href="https://github.com/5uck1ess/tts-bench">GitHub →</a></div>
 <script>
 (function(){
-  var b = document.getElementById('theme-toggle');
-  function apply(n){ document.documentElement.setAttribute('data-theme', n);
-    b.textContent = n === 'light' ? '☀ light' : '☾ dark';
-    try { localStorage.setItem('tts-bench-theme', n); } catch (e) {} }
-  var s = null; try { s = localStorage.getItem('tts-bench-theme'); } catch (e) {}
-  apply(s === 'light' ? 'light' : 'dark');
-  b.addEventListener('click', function(){
-    var c = document.documentElement.getAttribute('data-theme') || 'dark';
-    apply(c === 'dark' ? 'light' : 'dark'); });
+  let t = null;
+  try { t = localStorage.getItem('tts-bench-theme'); } catch (e) {}
+  document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
+  window.pickOne = (buttons, on) => buttons.forEach(b => {
+    b.classList.toggle('active', b === on);
+    b.setAttribute('aria-pressed', String(b === on));
+  });
 })();
 </script>
+<style>
+/* The one stylesheet for every generated page: report.py inlines it (STYLE), so the top-level
+   Pages, the per-rig reports and compare.py share it. Chart-only rules for the homepage are in
+   pareto.py. Colours are tokens; nothing below the two palettes names a hex value.
+   Meaning: --local blue = runs locally, --hosted amber = paid API, --good emerald = frontier,
+   best or supported, --fail red = defect. An active control is inverted text/background, never
+   one of those colours. */
+:root {
+  color-scheme: dark;
+  --bg: #1b1d20; --panel: #232629; --raised: #2d3135; --hover: #2a2e32;
+  --border: #383d42; --control-border: #50575e;
+  --text: #e9ebed; --muted: #adb4bb;
+  --accent: #74b6ff;
+  --local: #4c9dff; --hosted: #ffb020; --hosted-text: #ffc154;
+  --good: #3ecf8e; --on-good: #14201a; --fail: #ff9a91;
+  --mark-edge: #15171a; --logo: #00e67a;
+  --r-control: 8px; --r-panel: 12px;
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f6f8; --panel: #ffffff; --raised: #e9edf1; --hover: #f0f3f6;
+  --border: #d7dde3; --control-border: #a9b3bd;
+  --text: #1b2026; --muted: #53606c;
+  --accent: #1559b7;
+  --local: #1f6fe0; --hosted: #c77700; --hosted-text: #8a5200;
+  --good: #0d7b4b; --on-good: #ffffff; --fail: #b3261e;
+  --mark-edge: #ffffff; --logo: #00a862;
+}
+
+/* ---------- base ---------- */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg); color: var(--text); max-width: 1400px; margin: 0 auto; padding: 0 2rem 3rem; }
+h1, h2, h3 { margin: 0; line-height: 1.25; }
+h1 { font-size: 1.6rem; letter-spacing: -.015em; }
+h2 { font-size: 1.1rem; }
+h3 { font-size: 1.05rem; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code { background: var(--raised); padding: .1em .4em; border-radius: 4px; font-size: .86em; }
+audio { width: 220px; height: 32px; vertical-align: middle; }
+button, input { font: inherit; }
+.muted, .meta { color: var(--muted); }
+.meta { font-size: .92rem; margin: 0 0 .6rem; max-width: 110ch; }
+h3 .muted, h2 .muted { font-weight: 400; font-size: .92rem; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- site bar and page head ---------- */
+.site-bar { position: sticky; top: 0; z-index: 10; background: var(--bg);
+  border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 1.1rem;
+  padding: .55rem 0; margin-bottom: 1.2rem; }
+.site-logo { flex: none; color: var(--text); line-height: 0; }
+.site-logo svg { height: 30px; width: auto; }
+.site-nav { display: flex; gap: .1rem; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.site-nav a { color: var(--muted); padding: .4rem .7rem; border-radius: var(--r-control);
+  white-space: nowrap; font-size: .94rem; }
+.site-nav a:hover { background: var(--hover); color: var(--text); text-decoration: none; }
+.site-nav a.active { background: var(--raised); color: var(--text); font-weight: 650; }
+.site-nav a.vote { color: var(--accent); font-weight: 600; }
+.site-nav a:focus-visible { outline-offset: -2px; }
+.page-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: 1rem; }
+.page-head h1 { overflow-wrap: anywhere; }
+.page-head p { margin: 0; color: var(--muted); }
+.page-tools { display: flex; gap: .5rem; margin-left: auto; }
+
+/* ---------- controls ---------- */
+.button, .field { background: var(--panel); color: var(--text); border: 1px solid var(--control-border);
+  border-radius: var(--r-control); padding: .4rem .8rem; font-size: .92rem; }
+.button { cursor: pointer; white-space: nowrap; }
+.button:hover { background: var(--raised); }
+.field { width: 15rem; min-width: 0; }
+.field::placeholder { color: var(--muted); opacity: 1; }
+/* Segmented control: pick one of a few. Every toggle on the site uses it. */
+.seg { display: inline-flex; max-width: 100%; border: 1px solid var(--control-border);
+  border-radius: var(--r-control); overflow: hidden; }
+.seg button { background: var(--panel); color: var(--text); border: 0; padding: .42rem .85rem;
+  font-size: .92rem; cursor: pointer; display: inline-flex; align-items: center;
+  justify-content: center; gap: .45rem; }
+.seg button + button { border-left: 1px solid var(--control-border); }
+.seg button:hover { background: var(--raised); }
+.seg button.active { background: var(--text); color: var(--bg); font-weight: 600; }
+.seg button:focus-visible { outline-offset: -3px; }
+.seg button.active:focus-visible { outline-color: var(--bg); }
+.pickers { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1.4rem; margin: 1rem 0; }
+.picker { display: inline-flex; align-items: center; gap: .6rem; max-width: 100%; }
+.picker-label { color: var(--muted); font-size: .92rem; }
+/* Combinable filters: independent checkboxes, unlike .seg. */
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
+.chip { position: relative; background: var(--panel); border: 1px solid var(--control-border);
+  border-radius: 999px; padding: .32rem .85rem; font-size: .92rem; cursor: pointer; user-select: none; }
+.chip:hover { background: var(--raised); }
+.chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.chip:has(:checked) { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+.chip:has(:checked)::before { content: "\2713\00a0"; }
+.chip:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- marks: blue circle = local, amber diamond = hosted, as on the homepage chart ---------- */
+.key { display: inline-block; flex: none; width: .72rem; height: .72rem; background: var(--local); border-radius: 50%; }
+.key.hosted { background: var(--hosted); border-radius: 1px; transform: rotate(45deg) scale(.88); }
+.key.line { width: 22px; height: 0; border-top: 3px solid var(--text); background: none; border-radius: 0; }
+/* An active segment is inverted, so its mark needs the edge colour to stand out. */
+.seg .active .key { box-shadow: 0 0 0 1.5px var(--mark-edge); }
+.legend { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; font-size: .9rem; }
+.legend[hidden] { display: none; }
+.legend span { display: inline-flex; align-items: center; gap: .45rem; }
+.badge { display: inline-block; font-size: .78rem; font-weight: 400; line-height: 1.5; padding: 0 .5em;
+  border-radius: 999px; border: 1px solid var(--border); color: var(--muted); margin-left: .4rem;
+  vertical-align: middle; white-space: nowrap; }
+.badge.warn { color: var(--fail); border-color: currentColor; }
+.badge.hosted { color: var(--hosted-text); border-color: currentColor; }
+.yes, .winners strong { color: var(--good); font-weight: 600; }
+.health-flag { color: var(--fail); white-space: nowrap; }
+.model-id { color: var(--muted); margin-left: .4em; white-space: nowrap; }
+
+/* ---------- panels ---------- */
+.panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-panel);
+  padding: 1rem 1.1rem; margin: 0 0 1rem; }
+.panel > :last-child { margin-bottom: 0; }
+details.panel { padding: 0 1.1rem; margin-bottom: .7rem; }
+details.panel > summary { cursor: pointer; padding: .7rem 0; font-weight: 600; list-style: none; }
+details.panel > summary::-webkit-details-marker { display: none; }
+details.panel > summary::before { content: "\25B8"; color: var(--muted); margin-right: .55rem;
+  display: inline-block; transition: transform .12s; }
+details.panel[open] > summary::before { transform: rotate(90deg); }
+details.panel[open] { padding-bottom: 1rem; }
+.summ-text, .summary-meta { color: var(--muted); font-weight: 400; }
+.guide > :not(summary) { margin: 0 0 .7rem; max-width: 85ch; line-height: 1.6; }
+.guide > :last-child { margin-bottom: 0; }
+.prompt-text { color: var(--muted); margin: .2rem 0 .8rem; }
+.sub-head { margin: 1.5rem 0 .7rem; }
+.sub-head:first-child { margin-top: .4rem; }
+details.panel .subsection.cloning { border-top: 1px solid var(--border); margin-top: 1.3rem; padding-top: .8rem; }
+.ref-row { display: flex; align-items: center; gap: .4rem .8rem; flex-wrap: wrap; margin: 0 0 1rem; }
+.ref-row audio { width: 280px; max-width: 100%; }
+.ref-label { font-weight: 600; }
+.prompt-jumper { position: sticky; top: 3.1rem; z-index: 5; background: var(--bg); color: var(--muted);
+  padding: .45rem 0; margin-bottom: .6rem; font-size: .92rem; }
+/* Jump targets stop below the sticky bar and jumper. */
+[id^="p"], [id^="m-"], [id^="dp"], [id^="cp"] { scroll-margin-top: 6.2rem; }
+.page-foot { color: var(--muted); font-size: .9rem; border-top: 1px solid var(--border);
+  padding-top: .8rem; margin-top: 1.4rem; }
+
+/* ---------- tables: every table sits in a .table-scroll box (SCRIPT adds it when missing) ---------- */
+.table-scroll { max-width: 100%; overflow-x: auto; background: var(--panel);
+  border: 1px solid var(--border); border-radius: var(--r-panel); margin-bottom: 1rem; }
+.panel .table-scroll { border: 0; border-radius: 0; margin-bottom: 0; }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+th, td { padding: .5rem .8rem; text-align: left; border-bottom: 1px solid var(--border); }
+td code, td.nowrap { white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+th { background: var(--raised); font-weight: 600; white-space: nowrap; }
+th[tabindex] { cursor: pointer; user-select: none; }
+th[tabindex]:hover { text-decoration: underline; text-underline-offset: 3px; }
+th[aria-sort] { box-shadow: inset 0 -2px var(--text); }
+th:focus-visible { outline-offset: -2px; }
+tbody tr:hover td { background: var(--hover); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.fail { color: var(--fail); }
+td.dev { color: var(--muted); white-space: nowrap; }
+tr.flagged td { color: var(--muted); }
+tr.flagged td:first-child::after { content: " \26A0"; color: var(--fail); }
+.subsection[data-source="local"] tr[data-src="hosted"],
+.subsection[data-source="hosted"] tr[data-src="local"] { display: none; }
+#caps-table td:first-child a { color: var(--text); text-decoration: underline;
+  text-decoration-color: var(--control-border); text-underline-offset: 3px; }
+#caps-table td:first-child a:hover { color: var(--accent); }
+
+/* ---------- bar chart on Scores, Speed and Hosted APIs ---------- */
+.score-chart { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-panel);
+  padding: 1rem 1.1rem; margin-bottom: 1rem; }
+.score-chart-head { display: flex; align-items: center; gap: .6rem 1rem; flex-wrap: wrap; margin-bottom: .9rem; }
+.score-bars { display: grid; gap: .45rem; }
+.score-bar-row { display: grid; grid-template-columns: minmax(9rem, 13rem) 1fr 4.5rem;
+  align-items: center; gap: .65rem; font-size: .92rem; }
+.score-bar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.score-bar-id { display: block; color: var(--muted); font-size: .78rem; line-height: 1.25;
+  overflow: hidden; text-overflow: ellipsis; }
+.score-bar-track { height: .9rem; background: var(--raised); border-radius: 3px; overflow: hidden; }
+.score-bar-fill { display: block; width: 0; height: 100%; background: var(--local); }
+.hosted .score-bar-fill { background: var(--hosted); }
+.flagged .score-bar-fill { opacity: .5; }
+.score-bar-row.flagged .score-bar-name::after { content: " \26A0"; color: var(--fail); }
+.score-bar-value { text-align: right; font-variant-numeric: tabular-nums; }
+.score-bar-row:first-child .score-bar-value { font-weight: 650; }
+.score-chart-scale { color: var(--muted); font-size: .85rem; margin-top: .7rem; text-align: right; }
+
+/* ---------- Hosted APIs: clip and speed grids (tables would join the shared sort) ---------- */
+.hgrid { display: grid; gap: .5rem .9rem; align-items: center; font-size: .92rem; }
+.hgrid > .h { font-weight: 600; border-bottom: 1px solid var(--border); padding-bottom: .4rem; }
+.hgrid.ab { grid-template-columns: minmax(9rem, 1.2fr) repeat(3, auto) minmax(10rem, 2fr); }
+.hgrid.det { grid-template-columns: minmax(10rem, 1.5fr) repeat(6, auto); }
+.hgrid.listen { grid-template-columns: minmax(9rem, 1fr) repeat(3, minmax(0, 1.3fr)); }
+.hgrid.listen audio { width: 100%; }
+.hgrid .wide { grid-column: span 3; }
+.hgrid .lbl { display: none; color: var(--muted); }
+
+/* ---------- homepage links, per-run summary cards ---------- */
+.home-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .5rem 2rem;
+  list-style: none; padding: 0; margin: 1.4rem 0; color: var(--muted); }
+.home-links a { font-weight: 600; }
+.lens-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin: 1.2rem 0; }
+.lens-card { display: block; margin: 0; color: var(--muted); }
+.lens-card h2 { color: var(--accent); margin-bottom: .2rem; }
+.lens-card:hover { border-color: var(--accent); text-decoration: none; }
+
+/* ---------- phones ---------- */
+@media (max-width: 760px) {
+  body { padding: 0 1rem 2.5rem; }
+  /* The bar scrolls away instead of pinning a fifth of the screen. */
+  .site-bar { position: static; flex-wrap: wrap; gap: .3rem .8rem; justify-content: space-between; }
+  .site-nav { order: 3; flex: 1 0 100%; margin: 0 -.4rem; }
+  .site-nav a { padding: .5rem .6rem; }
+  .prompt-jumper { top: 0; }
+  [id^="p"], [id^="m-"], [id^="dp"], [id^="cp"] { scroll-margin-top: 3rem; }
+  .page-tools { flex: 1 0 100%; }
+  .field { flex: 1; font-size: 16px; }  /* smaller text makes iOS zoom in on focus */
+  .button, .seg button { padding-block: .55rem; }
+  .seg { flex-wrap: nowrap; }
+  .seg button { flex: 1 1 auto; padding-inline: .65rem; }
+  details.panel, .panel, .score-chart { padding-inline: .8rem; }
+  th, td { padding: .45rem .6rem; }
+  /* Wide tables scroll, so let cells keep readable widths instead of stacking word by word. */
+  .table-scroll table { width: max-content; min-width: 100%; }
+  .table-scroll td { max-width: 9rem; }
+  .panel .table-scroll table { width: 100%; }
+  /* The model name stays in view while a wide table scrolls sideways. */
+  .table-scroll :is(th, td):first-child { position: sticky; left: 0; z-index: 1;
+    min-width: 8.5rem; max-width: 46vw; overflow-wrap: break-word; }
+  .table-scroll td:first-child { background: var(--panel); }
+  .model-id { display: block; margin-left: 0; width: fit-content; max-width: 100%; white-space: normal; }
+  /* By-prompt clips: model, source and a usable player in one row; Size is on Capabilities. */
+  #view-by-prompt :is(th, td):nth-child(2) { display: none; }
+  details.panel :is(th, td) { padding-inline: .35rem; }
+  details.panel :is(th, td):first-child { min-width: 0; }
+  details.panel td audio { width: 112px; }
+  .hgrid .lbl { display: inline; }
+  .hgrid.ab, .hgrid.det { grid-template-columns: 1fr 1fr; }
+  .hgrid.ab .num, .hgrid.det .num { text-align: left; }
+  .hgrid > .h { display: none; }
+  .hgrid > .name { grid-column: 1 / -1; margin-top: .6rem; font-weight: 600; }
+  .hgrid.ab > .note { grid-column: 1 / -1; }
+  .hgrid.listen { grid-template-columns: 1fr; }
+  .hgrid .wide { grid-column: auto; }
+}
+@media (max-width: 600px) {
+  .score-bar-row { grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .6rem; }
+  .score-bar-name { white-space: normal; }
+  .score-bar-track { grid-column: 1 / -1; grid-row: 2; }
+  .score-bar-value { grid-column: 2; grid-row: 1; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+<style>
+#pareto{background:var(--panel);border:1px solid var(--border);border-radius:var(--r-panel);margin-bottom:1rem;
+ display:grid;grid-template-columns:minmax(0,1fr) 300px;overflow:hidden}
+#pareto:not(.ready){display:none}
+.pf-main{padding:.9rem 1rem .8rem;min-width:0}
+.pf-bar{display:flex;flex-wrap:wrap;gap:.5rem .8rem;align-items:center;margin-bottom:.6rem}
+.pf-find{width:11rem;margin-left:auto}
+.pf-plot{position:relative;touch-action:pan-y}
+.pf-plot svg{display:block;max-width:100%;font-family:system-ui,"Segoe UI",sans-serif}
+.pf-g0{stop-color:var(--good);stop-opacity:.22}.pf-g1{stop-color:var(--good);stop-opacity:0}
+.pf-axis line{stroke:var(--border);stroke-width:1}
+.pf-axis text{fill:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+.pf-title{fill:var(--text);font-size:13.5px;font-weight:600}
+.pf-better rect{fill:var(--good)}.pf-better text{fill:var(--on-good);font-size:14px;font-weight:700}
+.pf-line{fill:none;stroke:var(--text);stroke-width:2.5;stroke-linejoin:round;opacity:.85}
+.pf-dot{fill:var(--local);stroke:var(--mark-edge);stroke-width:1.5}
+.pf-dot.hosted{fill:var(--hosted)}
+.pf-dot:not(.front):not(.selected){fill-opacity:.72}
+.pf-dot.front{stroke:var(--text);stroke-width:2.25;outline:none}
+.pf-dot.front:focus-visible{stroke:var(--accent);stroke-width:5}
+.pf-ring{fill:none;stroke:var(--text);stroke-width:2.5}
+.pf-labels line{stroke:var(--text);stroke-width:1.5;opacity:.85}
+.pf-names text{fill:var(--text);font-weight:650;paint-order:stroke;stroke:var(--panel);
+ stroke-width:4px;stroke-linejoin:round}
+.pf-hover,.pf-names{pointer-events:none}
+.pf-tip{position:absolute;pointer-events:none;background:var(--text);color:var(--bg);border-radius:7px;
+ padding:.45rem .65rem;font-size:.85rem;line-height:1.35;white-space:nowrap;z-index:2}
+.pf-tip[hidden]{display:none}.pf-tip>*{display:block}
+.pf-note{margin:.5rem 0 0;color:var(--muted);font-size:.88rem;line-height:1.45}
+.pf-link{background:none;border:0;padding:0;color:var(--accent);font:inherit;cursor:pointer;text-decoration:underline}
+.pf-side{border-left:1px solid var(--border);padding:1rem;font-size:.92rem;min-width:0}
+.pf-d-head{display:flex;align-items:center;gap:.55rem}
+.pf-d-head h2{margin:0;font-size:1.1rem;overflow-wrap:anywhere}
+.pf-status{margin:.3rem 0 .7rem;color:var(--muted);font-size:.86rem;line-height:1.4}
+.pf-status.on{color:var(--good)}
+.pf-big{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;margin-bottom:.7rem}
+.pf-big b{display:block;font-size:1.35rem;font-variant-numeric:tabular-nums;line-height:1.2}
+.pf-big span{color:var(--muted);font-size:.8rem}
+.pf-detail dl{display:grid;grid-template-columns:auto 1fr;gap:.2rem .8rem;margin:0 0 .7rem;font-size:.86rem}
+.pf-detail dt{color:var(--muted)}.pf-detail dd{margin:0;overflow-wrap:anywhere}
+.pf-detail audio{width:100%;height:34px}
+.pf-links{display:flex;gap:1rem;margin:.5rem 0 0}
+.pf-side h3{font-size:.92rem;margin:1rem 0 .3rem;padding-top:.9rem;border-top:1px solid var(--border)}
+.pf-list{list-style:none;margin:0 -.4rem;padding:0}
+.pf-list button{width:100%;display:grid;grid-template-columns:12px minmax(0,1fr) 2.3rem 3.5rem;gap:.5rem;
+ align-items:center;background:none;border:0;border-radius:6px;color:var(--text);font:inherit;
+ font-size:.87rem;text-align:left;padding:.32rem .4rem;cursor:pointer}
+.pf-list button:hover,.pf-list button.active{background:var(--hover)}
+.pf-list button.active{background:var(--raised)}
+.pf-list .active .pf-n{font-weight:650}
+.pf-v{text-align:right;font-variant-numeric:tabular-nums}
+.pf-data .table-scroll{max-height:28rem;overflow:auto}
+@media(max-width:980px){#pareto{grid-template-columns:1fr}
+ .pf-side{border-left:0;border-top:1px solid var(--border)}}
+@media(max-width:760px){.pf-main{padding:.7rem .6rem}.pf-bar .seg{width:100%}
+ .pf-find{flex:1 0 100%;width:100%;margin:0}}
+</style>
+</head><body>
+<header class="site-bar"><a class="site-logo" href="index.html" aria-label="tts-bench home"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 180" width="680" height="180">
+  <g fill="var(--logo)" transform="translate(48,40)">
+    <rect x="0"   y="50" width="10" height="20"  rx="2"/>
+    <rect x="16"  y="40" width="10" height="40"  rx="2"/>
+    <rect x="32"  y="24" width="10" height="72"  rx="2"/>
+    <rect x="48"  y="8"  width="10" height="104" rx="2"/>
+    <rect x="64"  y="0"  width="10" height="120" rx="2"/>
+    <rect x="80"  y="8"  width="10" height="104" rx="2"/>
+    <rect x="96"  y="28" width="10" height="64"  rx="2"/>
+    <rect x="112" y="46" width="10" height="28"  rx="2"/>
+  </g>
+  <text x="208" y="112"
+        font-family="ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace"
+        font-size="84" font-weight="700" fill="currentColor"
+        letter-spacing="-3">tts-bench</text>
+</svg></a><nav class="site-nav" aria-label="Site"><a class=active aria-current=page href="index.html">Overview</a><a href="listen.html">Listen</a><a href="scores.html">Scores</a><a href="speed.html">Speed</a><a href="hosted.html">Hosted APIs</a><a href="capabilities.html">Capabilities</a><a href="archive.html">Archive</a><a class="vote" href="https://5uck1ess-tts-arena.hf.space" target="_blank" rel="noopener">Vote ↗</a></nav><button type="button" class="button" id="theme-toggle" title="Switch theme"></button></header><script>
+(function(){
+  const btn = document.getElementById('theme-toggle'), root = document.documentElement;
+  const label = () => { btn.textContent = root.getAttribute('data-theme') === 'light' ? '☀ light' : '☾ dark'; };
+  label();
+  // On a phone the nav scrolls sideways: start with the current page in view.
+  const nav = document.querySelector('.site-nav'), here = nav.querySelector('.active');
+  if (here) {
+    const reveal = () => {
+      const tab = here.getBoundingClientRect(), bar = nav.getBoundingClientRect();
+      if (tab.left < bar.left || tab.right > bar.right)
+        nav.scrollLeft += tab.left - bar.left - (bar.width - tab.width) / 2;
+    };
+    reveal();
+    window.addEventListener('resize', reveal);
+  }
+  btn.addEventListener('click', () => {
+    const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('tts-bench-theme', next); } catch (e) {}
+    label();
+  });
+})();
+</script><div class="page-head"><h1>Naturalness vs. word error rate</h1><p>Default voices. Upper left is better.</p></div>
+<section id="pareto" aria-label="Naturalness and accuracy chart">
+<div class="pf-main">
+<div class="pf-bar">
+<div class="seg" role="group" aria-label="Which models"><button type="button" data-source="both" aria-pressed="true" class=active>Both</button><button type="button" data-source="local" aria-pressed="false">Local</button><button type="button" data-source="hosted" aria-pressed="false">Hosted</button></div>
+<div class="seg" role="group" aria-label="Chart range"><button type="button" data-view="focus" aria-pressed="true" class=active>Best region</button><button type="button" data-view="all" aria-pressed="false">All models</button></div>
+<input class="field pf-find" type="search" list="pf-names" placeholder="Find a model" aria-label="Find a model">
+<datalist id="pf-names"><option value="AssemblyAI TTS-1"><option value="Async Flash v1.5"><option value="Audio8 TTS 0.6B (compiled)"><option value="Audio8 TTS Preview 0.1B"><option value="Audio8 TTS Preview 0.6B"><option value="Audio8 TTS Realistic 0.6B"><option value="AuroraTTS-100K"><option value="Bland Speech v3"><option value="Boson AI Higgs TTS 3.1"><option value="Cartesia Sonic 3.6"><option value="Chatterbox"><option value="Chatterbox Turbo"><option value="Chotu-TTS v0.3"><option value="Coqui XTTS-v2"><option value="Deepgram Flux TTS"><option value="Dia 1.6B-0626"><option value="dots.tts (soar)"><option value="DramaBox"><option value="ElevenLabs Eleven v4"><option value="ElevenLabs Eleven v4 Turbo"><option value="Fish Audio Drama 3"><option value="Fish Audio S3 Pro"><option value="Flock Speech Goldfinch"><option value="Flock Speech Junco"><option value="Gemini 3.8 Flash TTS"><option value="Giggy TTS"><option value="Gradium"><option value="HeyGen Voice 1"><option value="Higgs Audio v3 TTS"><option value="Hojo-TTS-Light 40M"><option value="Inflect-Micro v2"><option value="Inflect-Nano v2"><option value="Inworld TTS-2"><option value="KittenTTS 2"><option value="KittenTTS 2 (C++ CPU)"><option value="KittenTTS Nano 0.1"><option value="KittenTTS Nano 0.8"><option value="Kokoro"><option value="Kokoro-Turbo"><option value="LFM2.5-Audio 1.5B"><option value="LFM3-Audio 2B"><option value="LinnetTTS"><option value="LongCat-AudioDiT 1B"><option value="LongCat-AudioDiT 3.5B"><option value="Magpie-TTS"><option value="Mars5-TTS"><option value="Maya1"><option value="MeloTTS"><option value="Microsoft MAI-Voice-2.1"><option value="Ming-3.0-TTS 0.5B"><option value="Ming-3.0-TTS tiny"><option value="MiniMax speech-2.8-hd"><option value="Miso TTS 8B"><option value="Mistral Voxtral TTS 3"><option value="Murf Falcon 2.1"><option value="Neuphonic NeuTTS-Max"><option value="NeuTTS Mini 1"><option value="OmniVoice"><option value="OpenAI gpt-4o-mini-tts"><option value="OpenAI gpt-realtime-2.1"><option value="Orpheus-TTS 3B"><option value="OuteTTS 1.0 1B"><option value="Palabra TTS"><option value="Parler-TTS Mini v1"><option value="Phonic Merritt"><option value="Phonon 31m"><option value="Phonon 40m"><option value="Piper"><option value="Pocket-TTS 18M"><option value="Pocket-TTS v4.0.0"><option value="Qwen3-TTS 0.6B CustomVoice"><option value="Resemble Ultra"><option value="Reverb-TTS"><option value="ribt"><option value="Rime Coda"><option value="sanoTTS Amy"><option value="sanoTTS Heart-Nano"><option value="Scylla&#x27;s Band"><option value="Sesame CSM-1B"><option value="Smallest.ai Lightning v3.1 Pro"><option value="Soniox TTS v2"><option value="Soprano 1.1 80M"><option value="Speechify SIMBA 3.5"><option value="Spero TTS"><option value="SteerTTS"><option value="SteerTTS (no refiner)"><option value="StepFun Step-Audio 3 TTS"><option value="StyleTTS 2"><option value="Supertonic 3"><option value="SupraTTS 0.1 Beta"><option value="tiny-voca"><option value="TontaubeV1.1 (int4)"><option value="Underdog Woof"><option value="Vaniq-Edge"><option value="VelvetVoice Small"><option value="VibeVoice Realtime 0.5B"><option value="Voicefinder Voyager 1"><option value="VoxCPM2 2B"><option value="Voxtral 4B TTS"><option value="VUI Labs Luna"><option value="xAI TTS"><option value="ZONOS3-Mini (ggml Q4)"></datalist>
+</div>
+<div class="legend"><span><i class="key local"></i>Local</span>
+<span><i class="key hosted"></i>Hosted API</span>
+<span><i class="key line"></i>Pareto frontier</span></div>
+<div class="pf-plot"><div class="pf-tip" hidden></div></div>
+<p class="pf-note" aria-live="polite"></p>
+</div>
+<aside class="pf-side"><div class="pf-detail" aria-live="polite"></div>
+<h3>On the frontier <span class="muted">(NAQ, word errors)</span></h3><ol class="pf-list"></ol></aside>
+</section>
+<noscript><p>The chart needs JavaScript. The table below has the same scores.</p></noscript>
+<details class="panel guide"><summary>How to read this chart</summary><p><strong>NAQ</strong> is the estimated chance, 0–100, that a listener picks a model over a typical bench
+model in a blind A/B. <strong>Word error rate</strong> is how much of the text a speech recognizer gets
+wrong when it transcribes the clips. A model is on the <strong>frontier</strong> if no other model in the selected group
+improves one score without making the other worse. Local models have different licenses.</p>
+<p>These are the default-voice averages from the <a href="scores.html">Scores</a> page. The prompt set is
+small, so word error rate catches failures better than it ranks clean models: treat gaps of a few points as
+ties, and listen before you choose. Speed, price, license and cloning are not part of the
+frontier.</p></details>
+<details class="panel pf-data"><summary>Chart data as a table</summary><div class="table-scroll"><table><thead><tr><th>Model</th><th>Type</th><th class="num">NAQ</th><th class="num">Word error rate</th><th>On combined frontier</th></tr></thead><tbody><tr><td>Chatterbox</td><td>Local</td><td class="num">87.9</td><td class="num">6.06%</td><td><span class=yes>Yes</span></td></tr><tr><td>Cartesia Sonic 3.6</td><td>Hosted API</td><td class="num">86.8</td><td class="num">5.35%</td><td><span class=yes>Yes</span></td></tr><tr><td>Phonon 40m</td><td>Local</td><td class="num">83.2</td><td class="num">6.50%</td><td></td></tr><tr><td>StepFun Step-Audio 3 TTS</td><td>Hosted API</td><td class="num">82.3</td><td class="num">4.43%</td><td><span class=yes>Yes</span></td></tr><tr><td>Kokoro</td><td>Local</td><td class="num">81.3</td><td class="num">5.39%</td><td></td></tr><tr><td>Neuphonic NeuTTS-Max</td><td>Hosted API</td><td class="num">81.3</td><td class="num">5.56%</td><td></td></tr><tr><td>VUI Labs Luna</td><td>Hosted API</td><td class="num">80.2</td><td class="num">5.81%</td><td></td></tr><tr><td>Kokoro-Turbo</td><td>Local</td><td class="num">80.0</td><td class="num">6.69%</td><td></td></tr><tr><td>Giggy TTS</td><td>Hosted API</td><td class="num">80.0</td><td class="num">6.06%</td><td></td></tr><tr><td>HeyGen Voice 1</td><td>Hosted API</td><td class="num">79.5</td><td class="num">6.50%</td><td></td></tr><tr><td>Speechify SIMBA 3.5</td><td>Hosted API</td><td class="num">78.7</td><td class="num">6.67%</td><td></td></tr><tr><td>Ming-3.0-TTS tiny</td><td>Local</td><td class="num">78.0</td><td class="num">4.14%</td><td><span class=yes>Yes</span></td></tr><tr><td>Phonon 31m</td><td>Local</td><td class="num">77.7</td><td class="num">8.08%</td><td></td></tr><tr><td>Chatterbox Turbo</td><td>Local</td><td class="num">77.1</td><td class="num">7.45%</td><td></td></tr><tr><td>Gemini 3.8 Flash TTS</td><td>Hosted API</td><td class="num">76.6</td><td class="num">3.85%</td><td><span class=yes>Yes</span></td></tr><tr><td>Resemble Ultra</td><td>Hosted API</td><td class="num">76.0</td><td class="num">5.39%</td><td></td></tr><tr><td>Phonic Merritt</td><td>Hosted API</td><td class="num">74.3</td><td class="num">6.03%</td><td></td></tr><tr><td>Boson AI Higgs TTS 3.1</td><td>Hosted API</td><td class="num">73.6</td><td class="num">5.58%</td><td></td></tr><tr><td>MiniMax speech-2.8-hd</td><td>Hosted API</td><td class="num">73.6</td><td class="num">5.64%</td><td></td></tr><tr><td>Murf Falcon 2.1</td><td>Hosted API</td><td class="num">73.4</td><td class="num">5.81%</td><td></td></tr><tr><td>Inworld TTS-2</td><td>Hosted API</td><td class="num">73.0</td><td class="num">5.17%</td><td></td></tr><tr><td>OpenAI gpt-realtime-2.1</td><td>Hosted API</td><td class="num">73.0</td><td class="num">3.68%</td><td><span class=yes>Yes</span></td></tr><tr><td>OpenAI gpt-4o-mini-tts</td><td>Hosted API</td><td class="num">71.9</td><td class="num">4.53%</td><td></td></tr><tr><td>Underdog Woof</td><td>Local</td><td class="num">71.3</td><td class="num">8.21%</td><td></td></tr><tr><td>Supertonic 3</td><td>Local</td><td class="num">71.0</td><td class="num">5.39%</td><td></td></tr><tr><td>Rime Coda</td><td>Hosted API</td><td class="num">70.9</td><td class="num">4.85%</td><td></td></tr><tr><td>Fish Audio S3 Pro</td><td>Hosted API</td><td class="num">70.9</td><td class="num">3.09%</td><td><span class=yes>Yes</span></td></tr><tr><td>Deepgram Flux TTS</td><td>Hosted API</td><td class="num">70.7</td><td class="num">4.36%</td><td></td></tr><tr><td>LongCat-AudioDiT 3.5B</td><td>Local</td><td class="num">70.6</td><td class="num">7.96%</td><td></td></tr><tr><td>Mistral Voxtral TTS 3</td><td>Hosted API</td><td class="num">70.0</td><td class="num">4.33%</td><td></td></tr><tr><td>Orpheus-TTS 3B</td><td>Local</td><td class="num">69.3</td><td class="num">10.23%</td><td></td></tr><tr><td>LongCat-AudioDiT 1B</td><td>Local</td><td class="num">69.0</td><td class="num">9.34%</td><td></td></tr><tr><td>LFM2.5-Audio 1.5B</td><td>Local</td><td class="num">68.9</td><td class="num">6.57%</td><td></td></tr><tr><td>Higgs Audio v3 TTS</td><td>Local</td><td class="num">68.8</td><td class="num">6.46%</td><td></td></tr><tr><td>AssemblyAI TTS-1</td><td>Hosted API</td><td class="num">68.7</td><td class="num">5.05%</td><td></td></tr><tr><td>Voicefinder Voyager 1</td><td>Hosted API</td><td class="num">68.3</td><td class="num">4.15%</td><td></td></tr><tr><td>OmniVoice</td><td>Local</td><td class="num">67.8</td><td class="num">4.04%</td><td></td></tr><tr><td>LFM3-Audio 2B</td><td>Local</td><td class="num">67.5</td><td class="num">6.55%</td><td></td></tr><tr><td>Sesame CSM-1B</td><td>Local</td><td class="num">67.4</td><td class="num">11.36%</td><td></td></tr><tr><td>NeuTTS Mini 1</td><td>Local</td><td class="num">67.0</td><td class="num">3.05%</td><td><span class=yes>Yes</span></td></tr><tr><td>ElevenLabs Eleven v4</td><td>Hosted API</td><td class="num">66.2</td><td class="num">4.21%</td><td></td></tr><tr><td>Gradium</td><td>Hosted API</td><td class="num">65.7</td><td class="num">11.08%</td><td></td></tr><tr><td>Pocket-TTS v4.0.0</td><td>Local</td><td class="num">65.5</td><td class="num">7.03%</td><td></td></tr><tr><td>ElevenLabs Eleven v4 Turbo</td><td>Hosted API</td><td class="num">65.4</td><td class="num">4.54%</td><td></td></tr><tr><td>Microsoft MAI-Voice-2.1</td><td>Hosted API</td><td class="num">65.1</td><td class="num">5.22%</td><td></td></tr><tr><td>Spero TTS</td><td>Hosted API</td><td class="num">63.4</td><td class="num">7.20%</td><td></td></tr><tr><td>Soprano 1.1 80M</td><td>Local</td><td class="num">63.3</td><td class="num">5.93%</td><td></td></tr><tr><td>Scylla&#x27;s Band</td><td>Local</td><td class="num">62.6</td><td class="num">1.94%</td><td><span class=yes>Yes</span></td></tr><tr><td>Fish Audio Drama 3</td><td>Hosted API</td><td class="num">62.4</td><td class="num">3.23%</td><td></td></tr><tr><td>Palabra TTS</td><td>Hosted API</td><td class="num">62.2</td><td class="num">7.73%</td><td></td></tr><tr><td>dots.tts (soar)</td><td>Local</td><td class="num">62.0</td><td class="num">5.86%</td><td></td></tr><tr><td>Ming-3.0-TTS 0.5B</td><td>Local</td><td class="num">61.9</td><td class="num">3.37%</td><td></td></tr><tr><td>VelvetVoice Small</td><td>Local</td><td class="num">61.3</td><td class="num">11.65%</td><td></td></tr><tr><td>Reverb-TTS</td><td>Local</td><td class="num">60.5</td><td class="num">6.34%</td><td></td></tr><tr><td>xAI TTS</td><td>Hosted API</td><td class="num">59.9</td><td class="num">3.23%</td><td></td></tr><tr><td>Magpie-TTS</td><td>Local</td><td class="num">59.8</td><td class="num">8.72%</td><td></td></tr><tr><td>Qwen3-TTS 0.6B CustomVoice</td><td>Local</td><td class="num">59.6</td><td class="num">11.01%</td><td></td></tr><tr><td>Pocket-TTS 18M</td><td>Local</td><td class="num">59.0</td><td class="num">6.69%</td><td></td></tr><tr><td>ribt</td><td>Local</td><td class="num">58.3</td><td class="num">7.20%</td><td></td></tr><tr><td>DramaBox</td><td>Local</td><td class="num">57.8</td><td class="num">9.34%</td><td></td></tr><tr><td>Smallest.ai Lightning v3.1 Pro</td><td>Hosted API</td><td class="num">57.7</td><td class="num">4.50%</td><td></td></tr><tr><td>Inflect-Micro v2</td><td>Local</td><td class="num">57.1</td><td class="num">3.03%</td><td></td></tr><tr><td>Vaniq-Edge</td><td>Local</td><td class="num">57.1</td><td class="num">11.49%</td><td></td></tr><tr><td>VibeVoice Realtime 0.5B</td><td>Local</td><td class="num">57.1</td><td class="num">14.77%</td><td></td></tr><tr><td>Soniox TTS v2</td><td>Hosted API</td><td class="num">56.7</td><td class="num">3.50%</td><td></td></tr><tr><td>Inflect-Nano v2</td><td>Local</td><td class="num">54.6</td><td class="num">5.93%</td><td></td></tr><tr><td>Async Flash v1.5</td><td>Hosted API</td><td class="num">54.0</td><td class="num">3.59%</td><td></td></tr><tr><td>TontaubeV1.1 (int4)</td><td>Local</td><td class="num">53.7</td><td class="num">4.97%</td><td></td></tr><tr><td>OuteTTS 1.0 1B</td><td>Local</td><td class="num">51.0</td><td class="num">6.97%</td><td></td></tr><tr><td>Chotu-TTS v0.3</td><td>Local</td><td class="num">50.5</td><td class="num">5.81%</td><td></td></tr><tr><td>VoxCPM2 2B</td><td>Local</td><td class="num">50.4</td><td class="num">2.32%</td><td></td></tr><tr><td>tiny-voca</td><td>Local</td><td class="num">50.3</td><td class="num">6.57%</td><td></td></tr><tr><td>Voxtral 4B TTS</td><td>Local</td><td class="num">49.0</td><td class="num">8.11%</td><td></td></tr><tr><td>KittenTTS Nano 0.8</td><td>Local</td><td class="num">48.7</td><td class="num">4.42%</td><td></td></tr><tr><td>Hojo-TTS-Light 40M</td><td>Local</td><td class="num">48.1</td><td class="num">20.96%</td><td></td></tr><tr><td>KittenTTS 2 (C++ CPU)</td><td>Local</td><td class="num">47.9</td><td class="num">2.86%</td><td></td></tr><tr><td>Miso TTS 8B</td><td>Local</td><td class="num">47.9</td><td class="num">58.60%</td><td></td></tr><tr><td>StyleTTS 2</td><td>Local</td><td class="num">46.9</td><td class="num">15.78%</td><td></td></tr><tr><td>Flock Speech Junco</td><td>Local</td><td class="num">45.9</td><td class="num">5.81%</td><td></td></tr><tr><td>KittenTTS 2</td><td>Local</td><td class="num">45.7</td><td class="num">3.45%</td><td></td></tr><tr><td>Audio8 TTS Realistic 0.6B</td><td>Local</td><td class="num">44.5</td><td class="num">4.80%</td><td></td></tr><tr><td>Parler-TTS Mini v1</td><td>Local</td><td class="num">44.4</td><td class="num">14.90%</td><td></td></tr><tr><td>Audio8 TTS Preview 0.6B</td><td>Local</td><td class="num">39.2</td><td class="num">4.90%</td><td></td></tr><tr><td>Audio8 TTS 0.6B (compiled)</td><td>Local</td><td class="num">38.0</td><td class="num">3.97%</td><td></td></tr><tr><td>Coqui XTTS-v2</td><td>Local</td><td class="num">37.9</td><td class="num">5.39%</td><td></td></tr><tr><td>LinnetTTS</td><td>Local</td><td class="num">35.5</td><td class="num">8.84%</td><td></td></tr><tr><td>Maya1</td><td>Local</td><td class="num">33.1</td><td class="num">6.57%</td><td></td></tr><tr><td>MeloTTS</td><td>Local</td><td class="num">32.6</td><td class="num">5.95%</td><td></td></tr><tr><td>Audio8 TTS Preview 0.1B</td><td>Local</td><td class="num">31.1</td><td class="num">3.74%</td><td></td></tr><tr><td>Flock Speech Goldfinch</td><td>Local</td><td class="num">28.5</td><td class="num">7.32%</td><td></td></tr><tr><td>Dia 1.6B-0626</td><td>Local</td><td class="num">28.0</td><td class="num">31.69%</td><td></td></tr><tr><td>Piper</td><td>Local</td><td class="num">26.4</td><td class="num">5.49%</td><td></td></tr><tr><td>Bland Speech v3</td><td>Hosted API</td><td class="num">25.2</td><td class="num">7.60%</td><td></td></tr><tr><td>Mars5-TTS</td><td>Local</td><td class="num">23.6</td><td class="num">36.09%</td><td></td></tr><tr><td>ZONOS3-Mini (ggml Q4)</td><td>Local</td><td class="num">23.6</td><td class="num">3.87%</td><td></td></tr><tr><td>SupraTTS 0.1 Beta</td><td>Local</td><td class="num">20.6</td><td class="num">8.44%</td><td></td></tr><tr><td>KittenTTS Nano 0.1</td><td>Local</td><td class="num">19.1</td><td class="num">9.34%</td><td></td></tr><tr><td>SteerTTS</td><td>Local</td><td class="num">18.6</td><td class="num">6.49%</td><td></td></tr><tr><td>sanoTTS Amy</td><td>Local</td><td class="num">17.7</td><td class="num">6.69%</td><td></td></tr><tr><td>SteerTTS (no refiner)</td><td>Local</td><td class="num">12.1</td><td class="num">6.49%</td><td></td></tr><tr><td>AuroraTTS-100K</td><td>Local</td><td class="num">11.9</td><td class="num">11.58%</td><td></td></tr><tr><td>sanoTTS Heart-Nano</td><td>Local</td><td class="num">10.1</td><td class="num">1.85%</td><td><span class=yes>Yes</span></td></tr></tbody></table></div></details>
+<script type="application/json" id="pareto-data">{"focus": {"naq": 60, "wer": 8.5}, "points": [{"id": "local:audio8", "src": "local", "name": "Audio8 TTS Preview 0.6B", "naq": 39.175, "wer": 4.9, "utmos": 4.2261999999999995, "health": "", "url": "https://huggingface.co/Audio8/Audio8-TTS-Preview-0.6b", "size": "601M", "license": "Apache 2.0", "clip": "windows-default/audio8_cuda_p1.wav", "listen": "listen.html#m-audio8"}, {"id": "local:audio8_01b", "src": "local", "name": "Audio8 TTS Preview 0.1B", "naq": 31.125, "wer": 3.7383, "utmos": 4.121583333333334, "health": "", "url": "https://huggingface.co/Audio8/Audio8-TTS-Preview-0.1b", "size": "170M", "license": "Audio8 Community v1.0", "clip": "windows-default/audio8_01b_cuda_p1.wav", "listen": "listen.html#m-audio8_01b"}, {"id": "local:audio8_fast", "src": "local", "name": "Audio8 TTS 0.6B (compiled)", "naq": 37.975, "wer": 3.9733, "utmos": 4.123233333333333, "health": "", "url": "https://huggingface.co/scrappylabsai/audio8-tts-fastpath", "size": "601M", "license": "Apache 2.0", "clip": "windows-default/audio8_fast_cuda_p1.wav", "listen": "listen.html#m-audio8_fast"}, {"id": "local:audio8_realistic", "src": "local", "name": "Audio8 TTS Realistic 0.6B", "naq": 44.55, "wer": 4.7983, "utmos": 4.1799, "health": "", "url": "https://huggingface.co/Edge0/Audio8-TTS-Realistic-0.6b", "size": "601M", "license": "Apache 2.0", "clip": "windows-default/audio8_realistic_cuda_p1.wav", "listen": "listen.html#m-audio8_realistic"}, {"id": "local:auroratts", "src": "local", "name": "AuroraTTS-100K", "naq": 11.95, "wer": 11.58, "utmos": 3.111425, "health": "", "url": "https://huggingface.co/AuroraAI-Research/AuroraTTS-100K", "size": "95.6K", "license": "Apache 2.0", "clip": "windows-default/auroratts_cuda_p1.wav", "listen": "listen.html#m-auroratts"}, {"id": "local:chatterbox", "src": "local", "name": "Chatterbox", "naq": 87.9, "wer": 6.06, "utmos": 4.42265, "health": "", "url": "https://huggingface.co/ResembleAI/chatterbox", "size": "1.2B", "license": "MIT", "clip": "windows-default/chatterbox_cuda_p1.wav", "listen": "listen.html#m-chatterbox"}, {"id": "local:chatterbox_turbo", "src": "local", "name": "Chatterbox Turbo", "naq": 77.1, "wer": 7.45, "utmos": 4.273675, "health": "", "url": "https://huggingface.co/ResembleAI/chatterbox-turbo", "size": "744M", "license": "MIT", "clip": "windows-default/chatterbox_turbo_cuda_p1.wav", "listen": "listen.html#m-chatterbox_turbo"}, {"id": "local:chotu", "src": "local", "name": "Chotu-TTS v0.3", "naq": 50.525, "wer": 5.8075, "utmos": 4.4369499999999995, "health": "", "url": "https://huggingface.co/KingNish/Chotu-TTS-v0.3", "size": "806K", "license": "Apache 2.0", "clip": "windows-default/chotu_cpu_p1.wav", "listen": "listen.html#m-chotu"}, {"id": "local:coqui", "src": "local", "name": "Coqui XTTS-v2", "naq": 37.9, "wer": 5.3867, "utmos": 3.9355499999999997, "health": "", "url": "https://huggingface.co/coqui/XTTS-v2", "size": "750M", "license": "CPML (non-commercial)", "clip": "windows-default/coqui_cuda_p1.wav", "listen": "listen.html#m-coqui"}, {"id": "local:dia", "src": "local", "name": "Dia 1.6B-0626", "naq": 28.0, "wer": 31.6925, "utmos": 2.3867, "health": "", "url": "https://huggingface.co/nari-labs/Dia-1.6B-0626", "size": "1.6B", "license": "Apache 2.0", "clip": "windows-default/dia_cuda_p1.wav", "listen": "listen.html#m-dia"}, {"id": "local:dots_tts", "src": "local", "name": "dots.tts (soar)", "naq": 61.95, "wer": 5.858, "utmos": 3.2266800000000004, "health": "", "url": "https://huggingface.co/rednote-hilab/dots.tts-soar", "size": "2B", "license": "Apache 2.0", "clip": "linux-default/dots_tts_cuda_p1.wav", "listen": "listen.html#m-dots_tts"}, {"id": "local:dramabox", "src": "local", "name": "DramaBox", "naq": 57.8, "wer": 9.3425, "utmos": 4.303775, "health": "", "url": "https://github.com/resemble-ai/DramaBox", "size": "3.3B", "license": "LTX-2 Community (NC)", "clip": "windows-default/dramabox_cuda_p1.wav", "listen": "listen.html#m-dramabox"}, {"id": "local:flock_goldfinch", "src": "local", "name": "Flock Speech Goldfinch", "naq": 28.5, "wer": 7.3225, "utmos": 3.63715, "health": "", "url": "https://huggingface.co/flockspeech/goldfinch", "size": "24.9M (11.4M acoustic + 13.5M Vocos)", "license": "Apache 2.0 (Vocos MIT)", "clip": "windows-default/flock_goldfinch_cpu_p1.wav", "listen": "listen.html#m-flock_goldfinch"}, {"id": "local:flock_junco", "src": "local", "name": "Flock Speech Junco", "naq": 45.925, "wer": 5.8075, "utmos": 4.141925, "health": "", "url": "https://huggingface.co/flockspeech/junco", "size": "24.9M (11.4M acoustic + 13.5M Vocos)", "license": "Apache 2.0 (Vocos MIT)", "clip": "windows-default/flock_junco_cpu_p1.wav", "listen": "listen.html#m-flock_junco"}, {"id": "local:higgs_v3", "src": "local", "name": "Higgs Audio v3 TTS", "naq": 68.85, "wer": 6.464, "utmos": 4.37214, "health": "", "url": "https://huggingface.co/bosonai/higgs-audio-v3-tts-4b", "size": "4B", "license": "Research (NC)", "clip": "linux-default/higgs_v3_cuda_p1.wav", "listen": "listen.html#m-higgs_v3"}, {"id": "local:hojo_40m", "src": "local", "name": "Hojo-TTS-Light 40M", "naq": 48.15, "wer": 20.9575, "utmos": 4.35965, "health": "", "url": "https://huggingface.co/HojoAI/Hojo-TTS-Light-40M", "size": "84.5M (40.4M LM + 13.3M fine + 30.8M decoder)", "license": "Apache 2.0", "clip": "windows-default/hojo_40m_cuda_p1.wav", "listen": "listen.html#m-hojo_40m"}, {"id": "local:inflect_micro", "src": "local", "name": "Inflect-Micro v2", "naq": 57.15, "wer": 3.03, "utmos": 4.38855, "health": "", "url": "https://huggingface.co/owensong/Inflect-Micro-v2", "size": "9.36M", "license": "Apache 2.0", "clip": "windows-default/inflect_micro_cuda_p1.wav", "listen": "listen.html#m-inflect_micro"}, {"id": "local:inflect_nano", "src": "local", "name": "Inflect-Nano v2", "naq": 54.575, "wer": 5.935, "utmos": 4.354, "health": "", "url": "https://huggingface.co/owensong/Inflect-Nano-v2", "size": "3.96M", "license": "Apache 2.0", "clip": "windows-default/inflect_nano_cuda_p1.wav", "listen": "listen.html#m-inflect_nano"}, {"id": "local:kittentts", "src": "local", "name": "KittenTTS Nano 0.1", "naq": 19.125, "wer": 9.3425, "utmos": 3.6654, "health": "", "url": "https://huggingface.co/KittenML/kitten-tts-nano-0.1", "size": "\u003c100M", "license": "Apache 2.0", "clip": "windows-default/kittentts_cpu_p1.wav", "listen": "listen.html#m-kittentts"}, {"id": "local:kittentts08", "src": "local", "name": "KittenTTS Nano 0.8", "naq": 48.725, "wer": 4.42, "utmos": 4.1672, "health": "", "url": "https://huggingface.co/KittenML/kitten-tts-nano-0.8", "size": "15M", "license": "Apache 2.0", "clip": "windows-default/kittentts08_cpu_p1.wav", "listen": "listen.html#m-kittentts08"}, {"id": "local:kittentts2", "src": "local", "name": "KittenTTS 2", "naq": 45.7, "wer": 3.4517, "utmos": 4.289466666666667, "health": "", "url": "https://huggingface.co/KittenML/kitten-tts-2", "size": "1.7B", "license": "Stellon Labs Community", "clip": "windows-default/kittentts2_cuda_p1.wav", "listen": "listen.html#m-kittentts2"}, {"id": "local:kittentts2_cpp", "src": "local", "name": "KittenTTS 2 (C++ CPU)", "naq": 47.925, "wer": 2.8617, "utmos": 4.27115, "health": "", "url": "https://github.com/KittenML/kitten-tts-2-cpp", "size": "1.7B", "license": "Stellon Labs Community", "clip": "windows-default/kittentts2_cpp_cpu_p1.wav", "listen": "listen.html#m-kittentts2_cpp"}, {"id": "local:kokoro", "src": "local", "name": "Kokoro", "naq": 81.35, "wer": 5.3867, "utmos": 4.176616666666667, "health": "", "url": "https://huggingface.co/hexgrad/Kokoro-82M", "size": "82M", "license": "Apache 2.0", "clip": "windows-default/kokoro_cuda_p1.wav", "listen": "listen.html#m-kokoro"}, {"id": "local:kokoro_turbo", "src": "local", "name": "Kokoro-Turbo", "naq": 80.05, "wer": 6.6925, "utmos": 4.4954, "health": "", "url": "https://huggingface.co/kirillvh/Kokoro-Turbo", "size": "79.8M (62.1M Kokoro + 17.7M complex vocoder)", "license": "Apache 2.0", "clip": "linux-default/kokoro_turbo_cuda_p1.wav", "listen": "listen.html#m-kokoro_turbo"}, {"id": "local:lfm2_audio", "src": "local", "name": "LFM2.5-Audio 1.5B", "naq": 68.9, "wer": 6.565, "utmos": 4.3835, "health": "", "url": "https://huggingface.co/LiquidAI/LFM2.5-Audio-1.5B", "size": "1.5B", "license": "LFM Open v1.0", "clip": "windows-default/lfm2_audio_cuda_p1.wav", "listen": "listen.html#m-lfm2_audio"}, {"id": "local:lfm3_audio", "src": "local", "name": "LFM3-Audio 2B", "naq": 67.45, "wer": 6.5533, "utmos": 3.9316, "health": "", "url": "https://huggingface.co/LiquidAI/LFM3-Audio-2B", "size": "2.0B", "license": "LFM Open v1.0", "clip": "windows-default/lfm3_audio_cuda_p1.wav", "listen": "listen.html#m-lfm3_audio"}, {"id": "local:linnet", "src": "local", "name": "LinnetTTS", "naq": 35.475, "wer": 8.8375, "utmos": 4.17825, "health": "", "url": "https://huggingface.co/VoxRT/linnet-en-35m", "size": "41.4M (31.5M LM + 9.9M decoder)", "license": "Apache 2.0 code / Linnet Weights License", "clip": "windows-default/linnet_cpu_p1.wav", "listen": "listen.html#m-linnet"}, {"id": "local:longcat_1b", "src": "local", "name": "LongCat-AudioDiT 1B", "naq": 68.95, "wer": 9.3425, "utmos": 4.053425, "health": "", "url": "https://huggingface.co/meituan-longcat/LongCat-AudioDiT-1B", "size": "1.42B", "license": "MIT", "clip": "windows-default/longcat_1b_cuda_p1.wav", "listen": "listen.html#m-longcat_1b"}, {"id": "local:longcat_3p5b", "src": "local", "name": "LongCat-AudioDiT 3.5B", "naq": 70.625, "wer": 7.955, "utmos": 4.34075, "health": "", "url": "https://huggingface.co/meituan-longcat/LongCat-AudioDiT-3.5B", "size": "3.83B", "license": "MIT", "clip": "windows-default/longcat_3p5b_cuda_p1.wav", "listen": "listen.html#m-longcat_3p5b"}, {"id": "local:magpie", "src": "local", "name": "Magpie-TTS", "naq": 59.775, "wer": 8.716, "utmos": 4.19914, "health": "", "url": "https://huggingface.co/nvidia/magpie_tts_multilingual_357m", "size": "357M", "license": "NVIDIA OML", "clip": "windows-default/magpie_cuda_p1.wav", "listen": "listen.html#m-magpie"}, {"id": "local:mars5", "src": "local", "name": "Mars5-TTS", "naq": 23.575, "wer": 36.0925, "utmos": 3.5402, "health": "", "url": "https://huggingface.co/Camb-ai/mars5-tts", "size": "1.2B", "license": "AGPL-3.0", "clip": "windows-default/mars5_cuda_p1.wav", "listen": "listen.html#m-mars5"}, {"id": "local:maya1", "src": "local", "name": "Maya1", "naq": 33.1, "wer": 6.565, "utmos": 4.4872499999999995, "health": "", "url": "https://huggingface.co/maya-research/maya1", "size": "3B", "license": "Apache 2.0", "clip": "windows-default/maya1_cuda_p1.wav", "listen": "listen.html#m-maya1"}, {"id": "local:melotts", "src": "local", "name": "MeloTTS", "naq": 32.625, "wer": 5.945, "utmos": 3.495366666666667, "health": "", "url": "https://huggingface.co/myshell-ai/MeloTTS-English", "size": "~52M", "license": "MIT", "clip": "windows-default/melotts_cuda_p1.wav", "listen": "listen.html#m-melotts"}, {"id": "local:ming", "src": "local", "name": "Ming-3.0-TTS 0.5B", "naq": 61.875, "wer": 3.3667, "utmos": 3.7349333333333328, "health": "", "url": "https://huggingface.co/inclusionAI/Ming-3.0-tts-0.5B", "size": "1.48B", "license": "MIT", "clip": "windows-default/ming_cuda_p1.wav", "listen": "listen.html#m-ming"}, {"id": "local:ming_tiny", "src": "local", "name": "Ming-3.0-TTS tiny", "naq": 77.975, "wer": 4.142, "utmos": 4.292, "health": "", "url": "https://huggingface.co/inclusionAI/Ming-3.0-tts-tiny", "size": "8.98B (MoE, 1.3B active)", "license": "MIT", "clip": "linux-default/ming_tiny_cuda_p1.wav", "listen": "listen.html#m-ming_tiny"}, {"id": "local:miso", "src": "local", "name": "Miso TTS 8B", "naq": 47.85, "wer": 58.6, "utmos": 4.232025, "health": "", "url": "https://huggingface.co/MisoLabs/MisoTTS", "size": "8.2B", "license": "Modified MIT", "clip": "windows-default/miso_cuda_p1.wav", "listen": "listen.html#m-miso"}, {"id": "local:neutts_mini", "src": "local", "name": "NeuTTS Mini 1", "naq": 66.975, "wer": 3.0483, "utmos": 4.2354666666666665, "health": "", "url": "https://huggingface.co/neuphonic/neutts-mini-1", "size": "86.6M (37.0M LM + 10.7M dec + 38.9M enc)", "license": "NeuTTS Open License 1.1", "clip": "windows-default/neutts_mini_cpu_p1.wav", "listen": "listen.html#m-neutts_mini"}, {"id": "local:omnivoice", "src": "local", "name": "OmniVoice", "naq": 67.8, "wer": 4.04, "utmos": 4.10358, "health": "", "url": "https://huggingface.co/k2-fsa/OmniVoice", "size": "~1B", "license": "Apache 2.0 code / CC-BY-NC weights", "clip": "windows-default/omnivoice_cuda_p1.wav", "listen": "listen.html#m-omnivoice"}, {"id": "local:orpheus", "src": "local", "name": "Orpheus-TTS 3B", "naq": 69.325, "wer": 10.2275, "utmos": 4.0049, "health": "", "url": "https://huggingface.co/canopylabs/orpheus-3b-0.1-ft", "size": "3.3B", "license": "Apache 2.0", "clip": "linux-default/orpheus_cuda_p1.wav", "listen": "listen.html#m-orpheus"}, {"id": "local:outetts", "src": "local", "name": "OuteTTS 1.0 1B", "naq": 51.0, "wer": 6.97, "utmos": 4.38564, "health": "", "url": "https://huggingface.co/OuteAI/Llama-OuteTTS-1.0-1B", "size": "1B", "license": "CC-BY-NC-SA 4.0 + Llama 3.2", "clip": "windows-default/outetts_cuda_p1.wav", "listen": "listen.html#m-outetts"}, {"id": "local:parler", "src": "local", "name": "Parler-TTS Mini v1", "naq": 44.375, "wer": 14.8975, "utmos": 3.756525, "health": "gap", "url": "https://huggingface.co/parler-tts/parler-tts-mini-v1", "size": "878M", "license": "Apache 2.0", "clip": "windows-default/parler_cuda_p1.wav", "listen": "listen.html#m-parler"}, {"id": "local:phonon_31m", "src": "local", "name": "Phonon 31m", "naq": 77.725, "wer": 8.08, "utmos": 4.3575, "health": "", "url": "https://huggingface.co/gradium/phonon-31m-en", "size": "41.1M (30.8M LM + Mimi)", "license": "Apache 2.0", "clip": "windows-default/phonon_31m_cpu_p1.wav", "listen": "listen.html#m-phonon_31m"}, {"id": "local:phonon_40m", "src": "local", "name": "Phonon 40m", "naq": 83.2, "wer": 6.4983, "utmos": 4.211216666666667, "health": "", "url": "https://huggingface.co/gradium/phonon-40m-en", "size": "50.5M (40.2M LM + Mimi)", "license": "CC BY-NC 4.0", "clip": "windows-default/phonon_40m_cpu_p1.wav", "listen": "listen.html#m-phonon_40m"}, {"id": "local:piper", "src": "local", "name": "Piper", "naq": 26.35, "wer": 5.4883, "utmos": 3.8773666666666666, "health": "", "url": "https://github.com/OHF-Voice/piper1-gpl", "size": "~25MB", "license": "GPL-3.0", "clip": "windows-default/piper_cpu_p1.wav", "listen": "listen.html#m-piper"}, {"id": "local:pocket", "src": "local", "name": "Pocket-TTS v4.0.0", "naq": 65.475, "wer": 7.0283, "utmos": 3.9911999999999996, "health": "", "url": "https://github.com/kyutai-labs/pocket-tts", "size": "100M", "license": "Apache 2.0", "clip": "windows-default/pocket_cpu_p1.wav", "listen": "listen.html#m-pocket"}, {"id": "local:pocket_18m", "src": "local", "name": "Pocket-TTS 18M", "naq": 59.0, "wer": 6.6925, "utmos": 4.393825, "health": "", "url": "https://github.com/kyutai-labs/pocket-tts", "size": "27.9M (15.6M LM + 2.6M dec + 9.7M enc)", "license": "MIT code / CC-BY-4.0 weights", "clip": "windows-default/pocket_18m_cpu_p1.wav", "listen": "listen.html#m-pocket_18m"}, {"id": "local:qwentts_06b_custom", "src": "local", "name": "Qwen3-TTS 0.6B CustomVoice", "naq": 59.6, "wer": 11.01, "utmos": 4.26794, "health": "", "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice", "size": "0.6B", "license": "Apache 2.0", "clip": "windows-default/qwentts_06b_custom_cuda_p1.wav", "listen": "listen.html#m-qwentts_06b_custom"}, {"id": "local:reverb", "src": "local", "name": "Reverb-TTS", "naq": 60.55, "wer": 6.3383, "utmos": 4.056966666666667, "health": "", "url": "https://huggingface.co/software-mansion/Reverb-TTS", "size": "297M", "license": "Apache 2.0 code / CC-BY-NC 4.0 weights", "clip": "windows-default/reverb_cuda_p1.wav", "listen": "listen.html#m-reverb"}, {"id": "local:ribt", "src": "local", "name": "ribt", "naq": 58.325, "wer": 7.1975, "utmos": 4.255025, "health": "", "url": "https://huggingface.co/municipal-robotics/ribt", "size": "54M (18.65M acoustic + 21.88M flow + 13.5M vocoder)", "license": "MIT", "clip": "windows-default/ribt_cuda_p1.wav", "listen": "listen.html#m-ribt"}, {"id": "local:sanotts_amy", "src": "local", "name": "sanoTTS Amy", "naq": 17.725, "wer": 6.6925, "utmos": 3.82065, "health": "", "url": "https://huggingface.co/ampixa/sanoTTS", "size": "1.46M", "license": "GPL-3.0", "clip": "windows-default/sanotts_amy_cpu_p1.wav", "listen": "listen.html#m-sanotts_amy"}, {"id": "local:sanotts_heart_nano", "src": "local", "name": "sanoTTS Heart-Nano", "naq": 10.1333, "wer": 1.8533, "utmos": 2.1540666666666666, "health": "", "url": "https://huggingface.co/ampixa/sanoTTS", "size": "294K", "license": "GPL-3.0", "clip": "windows-default/sanotts_heart_nano_cpu_p1.wav", "listen": "listen.html#m-sanotts_heart_nano"}, {"id": "local:scyllasband", "src": "local", "name": "Scylla's Band", "naq": 62.65, "wer": 1.9367, "utmos": 3.9233333333333333, "health": "", "url": "https://huggingface.co/spybyscript/scyllasband", "size": "~131M", "license": "Apache 2.0", "clip": "windows-default/scyllasband_cpu_p1.wav", "listen": "listen.html#m-scyllasband"}, {"id": "local:sesame", "src": "local", "name": "Sesame CSM-1B", "naq": 67.425, "wer": 11.3625, "utmos": 4.1523, "health": "", "url": "https://huggingface.co/sesame/csm-1b", "size": "1B", "license": "Apache 2.0", "clip": "windows-default/sesame_cuda_p1.wav", "listen": "listen.html#m-sesame"}, {"id": "local:soprano", "src": "local", "name": "Soprano 1.1 80M", "naq": 63.3, "wer": 5.935, "utmos": 4.115775, "health": "", "url": "https://huggingface.co/ekwek/Soprano-1.1-80M", "size": "80M", "license": "Apache 2.0", "clip": "windows-default/soprano_cuda_p1.wav", "listen": "listen.html#m-soprano"}, {"id": "local:steertts", "src": "local", "name": "SteerTTS", "naq": 18.65, "wer": 6.4925, "utmos": 4.17795, "health": "", "url": "https://huggingface.co/WhissleAI/steer-tts", "size": "40.8M", "license": "MIT code / CC-BY-NC 4.0 weights", "clip": "windows-default/steertts_cuda_p1.wav", "listen": "listen.html#m-steertts"}, {"id": "local:steertts_noflow", "src": "local", "name": "SteerTTS (no refiner)", "naq": 12.1, "wer": 6.4925, "utmos": 3.8782, "health": "", "url": "https://huggingface.co/WhissleAI/steer-tts", "size": "23.1M", "license": "MIT code / CC-BY-NC 4.0 weights", "clip": "windows-default/steertts_noflow_cuda_p1.wav", "listen": "listen.html#m-steertts_noflow"}, {"id": "local:styletts2", "src": "local", "name": "StyleTTS 2", "naq": 46.9, "wer": 15.7825, "utmos": 4.258775, "health": "", "url": "https://github.com/yl4579/StyleTTS2", "size": "~148M", "license": "MIT", "clip": "windows-default/styletts2_cuda_p1.wav", "listen": "listen.html#m-styletts2"}, {"id": "local:supertonic", "src": "local", "name": "Supertonic 3", "naq": 71.025, "wer": 5.3867, "utmos": 4.0803, "health": "", "url": "https://huggingface.co/Supertone/supertonic-3", "size": "99M", "license": "MIT + OpenRAIL-M", "clip": "windows-default/supertonic_cpu_p1.wav", "listen": "listen.html#m-supertonic"}, {"id": "local:supratts", "src": "local", "name": "SupraTTS 0.1 Beta", "naq": 20.65, "wer": 8.44, "utmos": 3.3232999999999997, "health": "", "url": "https://huggingface.co/SupraLabs/SupraTTS-0.1-Beta", "size": "43.5M", "license": "MIT", "clip": "windows-default/supratts_cuda_p1.wav", "listen": "listen.html#m-supratts"}, {"id": "local:tinyvoca", "src": "local", "name": "tiny-voca", "naq": 50.325, "wer": 6.565, "utmos": 4.403675, "health": "", "url": "https://huggingface.co/n4ze3m/tiny-voca", "size": "4.5M", "license": "Apache 2.0", "clip": "windows-default/tinyvoca_cuda_p1.wav", "listen": "listen.html#m-tinyvoca"}, {"id": "local:tontaube", "src": "local", "name": "TontaubeV1.1 (int4)", "naq": 53.675, "wer": 4.9667, "utmos": 4.142283333333333, "health": "", "url": "https://huggingface.co/TontaubeAI/TontaubeV1.1-int4", "size": "2.90B (4 predictors; GPTQ int4)", "license": "Tontaube Community 1.0 (free \u003c €200K revenue)", "clip": "linux-default/tontaube_cuda_p1.wav", "listen": "listen.html#m-tontaube"}, {"id": "local:vaniq", "src": "local", "name": "Vaniq-Edge", "naq": 57.125, "wer": 11.49, "utmos": 4.2289, "health": "", "url": "https://huggingface.co/Abiray/Vaniq-Edge", "size": "8.91M", "license": "MIT", "clip": "windows-default/vaniq_cuda_p1.wav", "listen": "listen.html#m-vaniq"}, {"id": "local:velvet_small", "src": "local", "name": "VelvetVoice Small", "naq": 61.325, "wer": 11.6525, "utmos": 4.37115, "health": "", "url": "https://huggingface.co/YatharthS/VelvetVoice", "size": "42.0M (27.9M Pocket-18M + 14.1M LavaSR)", "license": "Apache 2.0 code / CC-BY-4.0 weights", "clip": "windows-default/velvet_small_cuda_p1.wav", "listen": "listen.html#m-velvet_small"}, {"id": "local:vibevoice", "src": "local", "name": "VibeVoice Realtime 0.5B", "naq": 57.1, "wer": 14.7725, "utmos": 4.043125, "health": "", "url": "https://huggingface.co/microsoft/VibeVoice-Realtime-0.5B", "size": "0.5B", "license": "MIT", "clip": "windows-default/vibevoice_cuda_p1.wav", "listen": "listen.html#m-vibevoice"}, {"id": "local:voxcpm", "src": "local", "name": "VoxCPM2 2B", "naq": 50.375, "wer": 2.324, "utmos": 3.47958, "health": "", "url": "https://huggingface.co/openbmb/VoxCPM2", "size": "2B", "license": "Apache 2.0", "clip": "windows-default/voxcpm_cuda_p1.wav", "listen": "listen.html#m-voxcpm"}, {"id": "local:voxtral", "src": "local", "name": "Voxtral 4B TTS", "naq": 48.975, "wer": 8.11, "utmos": 3.6921399999999998, "health": "", "url": "https://huggingface.co/mistralai/Voxtral-4B-TTS-2603", "size": "4B", "license": "CC-BY-NC 4.0", "clip": "mac-default/voxtral_mps_p1.wav", "listen": "listen.html#m-voxtral"}, {"id": "local:woof", "src": "local", "name": "Underdog Woof", "naq": 71.275, "wer": 8.2075, "utmos": 4.442375, "health": "", "url": "https://huggingface.co/ConwayResearch/Underdog-Woof", "size": "38.2M (23.0M LM + 15.3M decoder)", "license": "Underdog Non-Commercial 1.0", "clip": "windows-default/woof_cpu_p1.wav", "listen": "listen.html#m-woof"}, {"id": "local:zonos3_mini", "src": "local", "name": "ZONOS3-Mini (ggml Q4)", "naq": 23.55, "wer": 3.8717, "utmos": 3.8152500000000003, "health": "", "url": "https://huggingface.co/Zyphra/ZONOS3-Mini", "size": "800M (MoE, ~100M active; Q4/Q8 GGUF)", "license": "Apache 2.0", "clip": "windows-default/zonos3_mini_cuda_p1.wav", "listen": "listen.html#m-zonos3_mini"}, {"id": "hosted:assemblyai_tts1", "src": "hosted", "name": "AssemblyAI TTS-1", "naq": 68.6667, "wer": 5.05, "utmos": 4.46115, "health": "", "model": "assemblyai-tts-1", "price": "$15 per 1M characters", "clip": "hosted/assemblyai_tts1/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:async_flash15", "src": "hosted", "name": "Async Flash v1.5", "naq": 53.9917, "wer": 3.5917, "utmos": 4.211383333333334, "health": "", "model": "async_flash_v1.5", "price": "≈$9.3 per 1M characters; $0.50 per hour of audio", "clip": "hosted/async_flash15/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:bland_speech3", "src": "hosted", "name": "Bland Speech v3", "naq": 25.225, "wer": 7.5987, "utmos": 2.2060999999999997, "health": "", "model": "btts-3", "price": "$40 per 1M characters", "clip": "hosted/bland_speech3/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:boson_higgs31", "src": "hosted", "name": "Boson AI Higgs TTS 3.1", "naq": 73.575, "wer": 5.5778, "utmos": 4.265733333333333, "health": "", "model": "higgs-tts-3.1", "price": "$14 per 1M characters", "clip": "hosted/boson_higgs31/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:cartesia_sonic36", "src": "hosted", "name": "Cartesia Sonic 3.6", "naq": 86.8333, "wer": 5.3539, "utmos": 4.261833333333333, "health": "", "model": "sonic-3.6", "price": "$38–65 per 1M characters; by plan", "clip": "hosted/cartesia_sonic36/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:deepgram_flux_tts", "src": "hosted", "name": "Deepgram Flux TTS", "naq": 70.725, "wer": 4.3606, "utmos": 3.811338888888889, "health": "", "model": "flux-haley-en · per language", "price": "$45 per 1M characters", "clip": "hosted/deepgram_flux_tts/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:eleven_v4", "src": "hosted", "name": "ElevenLabs Eleven v4", "naq": 66.225, "wer": 4.2083, "utmos": 3.7641722222222223, "health": "", "model": "eleven_v4", "price": "$80 per 1M characters", "clip": "hosted/eleven_v4/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:eleven_v4_turbo", "src": "hosted", "name": "ElevenLabs Eleven v4 Turbo", "naq": 65.3833, "wer": 4.545, "utmos": 3.804644444444444, "health": "", "model": "eleven_v4_turbo", "price": "$40 per 1M characters", "clip": "hosted/eleven_v4_turbo/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:fish_drama3", "src": "hosted", "name": "Fish Audio Drama 3", "naq": 62.4167, "wer": 3.2267, "utmos": 4.219511111111111, "health": "", "model": "drama-3", "price": "$50 per 1M characters; per 1M UTF-8 bytes; $10 launch promo ended 2026-12-14", "clip": "hosted/fish_drama3/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:fish_s3_pro", "src": "hosted", "name": "Fish Audio S3 Pro", "naq": 70.875, "wer": 3.0861, "utmos": 4.3203, "health": "", "model": "s3-pro", "price": "$15 per 1M characters; per 1M UTF-8 bytes", "clip": "hosted/fish_s3_pro/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:gemini38_flash_tts", "src": "hosted", "name": "Gemini 3.8 Flash TTS", "naq": 76.6333, "wer": 3.85, "utmos": 4.0302444444444445, "health": "", "model": "gemini-3.8-flash-tts", "price": "≈$15 per 1M characters; token-priced; doubles 2027-01-01", "clip": "hosted/gemini38_flash_tts/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:giggy_tts", "src": "hosted", "name": "Giggy TTS", "naq": 79.975, "wer": 6.06, "utmos": 4.41985, "health": "", "model": "giggyspeech", "price": "$10 per 1M characters; streaming tier", "clip": "hosted/giggy_tts/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:gradium_tts", "src": "hosted", "name": "Gradium", "naq": 65.7417, "wer": 11.0844, "utmos": 4.226772222222222, "health": "", "model": "default · vendor picks", "price": "$35.9–57.8 per 1M characters; by plan", "clip": "hosted/gradium_tts/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:heygen_voice1", "src": "hosted", "name": "HeyGen Voice 1", "naq": 79.55, "wer": 6.4983, "utmos": 4.273766666666667, "health": "", "model": "heygen-voice-1", "price": "$30 per 1M characters; $15 via OpenRouter; HeyGen help card lists $15/1M", "clip": "hosted/heygen_voice1/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:inworld_tts2", "src": "hosted", "name": "Inworld TTS-2", "naq": 73.05, "wer": 5.1744, "utmos": 4.422833333333333, "health": "", "model": "inworld-tts-2", "price": "$20 per 1M characters; on-demand", "clip": "hosted/inworld_tts2/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:mai_voice21", "src": "hosted", "name": "Microsoft MAI-Voice-2.1", "naq": 65.0667, "wer": 5.2183, "utmos": 3.7294444444444443, "health": "", "model": "MAI-Voice-2.1", "price": "$22 per 1M characters", "clip": "hosted/mai_voice21/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:minimax_speech28hd", "src": "hosted", "name": "MiniMax speech-2.8-hd", "naq": 73.5667, "wer": 5.6392, "utmos": 4.3443, "health": "", "model": "minimax/speech-2.8-hd", "price": "$100 per 1M characters; via OpenRouter", "clip": "hosted/minimax_speech28hd/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:murf_falcon21", "src": "hosted", "name": "Murf Falcon 2.1", "naq": 73.375, "wer": 5.8083, "utmos": 3.6892277777777776, "health": "", "model": "falcon-2.1", "price": "$10 per 1M characters", "clip": "hosted/murf_falcon21/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:neutts_max", "src": "hosted", "name": "Neuphonic NeuTTS-Max", "naq": 81.3, "wer": 5.5611, "utmos": 4.248461111111111, "health": "", "model": "neutts-max · vendor picks", "price": "$16.6–20 per 1M characters; by plan ($499/30M chars, $5/250k chars a month)", "clip": "hosted/neutts_max/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:openai_gpt4o_mini_tts", "src": "hosted", "name": "OpenAI gpt-4o-mini-tts", "naq": 71.9167, "wer": 4.5289, "utmos": 4.1710777777777786, "health": "", "model": "gpt-4o-mini-tts-2025-12-15", "price": "≈$17 per 1M characters; token-priced; retires 2027-01-06", "clip": "hosted/openai_gpt4o_mini_tts/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:openai_realtime21", "src": "hosted", "name": "OpenAI gpt-realtime-2.1", "naq": 73.0167, "wer": 3.6811, "utmos": 4.064588888888888, "health": "", "model": "gpt-realtime-2.1", "price": "$64 per 1M audio-out tokens", "clip": "hosted/openai_realtime21/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:palabra_tts", "src": "hosted", "name": "Palabra TTS", "naq": 62.1667, "wer": 7.7328, "utmos": 3.800588888888889, "health": "", "model": "auto · vendor picks", "price": "$9 per 1M characters", "clip": "hosted/palabra_tts/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:phonic_merritt", "src": "hosted", "name": "Phonic Merritt", "naq": 74.3083, "wer": 6.0333, "utmos": 4.035855555555555, "health": "", "model": "merritt", "price": "TTS not priced on its own; Phonic bills speech-to-speech minutes ($0.07/min)", "clip": "hosted/phonic_merritt/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:resemble_ultra", "src": "hosted", "name": "Resemble Ultra", "naq": 75.9583, "wer": 5.3867, "utmos": 4.138711111111111, "health": "", "model": "resemble-ultra", "price": "≈$33 per 1M characters; $0.0005 per second of audio (Flex)", "clip": "hosted/resemble_ultra/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:rime_coda", "src": "hosted", "name": "Rime Coda", "naq": 70.9167, "wer": 4.8539, "utmos": 4.180772222222222, "health": "", "model": "coda", "price": "$50 per 1M characters", "clip": "hosted/rime_coda/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:smallest_lightning31pro", "src": "hosted", "name": "Smallest.ai Lightning v3.1 Pro", "naq": 57.6667, "wer": 4.5011, "utmos": 3.7541444444444445, "health": "", "model": "lightning_v3.1_pro", "price": "$19.5 per 1M characters", "clip": "hosted/smallest_lightning31pro/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:soniox_tts2", "src": "hosted", "name": "Soniox TTS v2", "naq": 56.7, "wer": 3.4967, "utmos": 4.200322222222223, "health": "", "model": "tts-rt-v2", "price": "≈$14.1 per 1M characters; $0.70 per hour of speech", "clip": "hosted/soniox_tts2/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:speechify_simba35", "src": "hosted", "name": "Speechify SIMBA 3.5", "naq": 78.675, "wer": 6.6667, "utmos": 4.395583333333333, "health": "", "model": "simba-3.5", "price": "$10–15 per 1M characters; by plan ($15/$12/$10 Starter/Pro/Scale)", "clip": "hosted/speechify_simba35/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:spero_v1", "src": "hosted", "name": "Spero TTS", "naq": 63.375, "wer": 7.1975, "utmos": 4.3014, "health": "", "model": "spero-v1", "price": "$20 per 1M characters", "clip": "hosted/spero_v1/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:stepaudio3_tts", "src": "hosted", "name": "StepFun Step-Audio 3 TTS", "naq": 82.3417, "wer": 4.4333, "utmos": 4.0163166666666665, "health": "", "model": "stepaudio-3-tts", "price": "$36 per 1M characters; ≈$18 for English", "clip": "hosted/stepaudio3_tts/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:voicefinder_voyager1", "src": "hosted", "name": "Voicefinder Voyager 1", "naq": 68.3417, "wer": 4.1528, "utmos": 4.128216666666667, "health": "", "model": "voyager-1", "price": "$80 per 1M characters; API balance ($0.08/1k; $60 launch ended 2026-12-18)", "clip": "hosted/voicefinder_voyager1/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:voxtral3_tts", "src": "hosted", "name": "Mistral Voxtral TTS 3", "naq": 69.9667, "wer": 4.3272, "utmos": 4.277911111111111, "health": "", "model": "voxtral-mini-tts-3-0", "price": "$13 per 1M characters", "clip": "hosted/voxtral3_tts/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:vui_luna", "src": "hosted", "name": "VUI Labs Luna", "naq": 80.25, "wer": 5.8075, "utmos": 4.48775, "health": "", "model": "luna-tts", "price": "$15 per 1M characters", "clip": "hosted/vui_luna/default/p1_t1.wav", "listen": "hosted.html#default"}, {"id": "hosted:xai_tts", "src": "hosted", "name": "xAI TTS", "naq": 59.9167, "wer": 3.2267, "utmos": 3.899566666666667, "health": "", "model": "xai-tts", "price": "$15 per 1M characters", "clip": "hosted/xai_tts/default/p1_t1.wav", "listen": "hosted.html#default"}]}</script>
+<script>
+/* Pareto frontier chart for the homepage. pareto.py inlines this file into index.html.
+   The top half is pure (no DOM) so scoring/tests/test_pareto.py can run it under node. */
+(function (root) {
+  'use strict';
+
+  function dominates(q, p) {
+    return q.naq >= p.naq && q.wer <= p.wer && (q.naq > p.naq || q.wer < p.wer);
+  }
+
+  /* Models no other model beats on both axes, best NAQ first. */
+  function frontier(points) {
+    return points.filter(function (p) {
+      return !points.some(function (q) { return dominates(q, p); });
+    }).sort(function (a, b) { return b.naq - a.naq || a.wer - b.wer; });
+  }
+
+  function inFocus(p, focus) { return p.naq >= focus.naq && p.wer <= focus.wer; }
+
+  function overlap(a, b, pad) {
+    var w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + pad;
+    var h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) + pad;
+    return w > 0 && h > 0 ? w * h : 0;
+  }
+
+  function cross(a, b, c, d) {  // do segments ab and cd intersect?
+    function s(p, q, r) { return (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x); }
+    return s(a, b, c) * s(a, b, d) < 0 && s(c, d, a) * s(c, d, b) < 0;
+  }
+
+  /* The point of a label box nearest its dot: where the leader line ends. */
+  function anchor(box, p) {
+    return {x: Math.max(box.x, Math.min(p.x, box.x + box.w)),
+            y: Math.max(box.y, Math.min(p.y, box.y + box.h))};
+  }
+
+  /* Place one box per item ({x, y, w, h, r}) so labels do not cover each other. Cheap local
+     search: score a ring of positions per label, then revisit each label a few times. */
+  function placeLabels(items, dots, bounds, blocks, lines) {
+    var placed = items.map(function () { return null; });
+    function cost(i, box) {
+      var it = items[i], c = 0, end = anchor(box, it);
+      var out = Math.max(0, bounds.x - box.x) + Math.max(0, box.x + box.w - bounds.x - bounds.w) +
+        Math.max(0, bounds.y - box.y) + Math.max(0, box.y + box.h - bounds.y - bounds.h);
+      if (out > 0) c += 1e6 + out * 1e3;
+      blocks.forEach(function (b) { if (overlap(box, b, 2)) c += 1e5; });
+      (lines || []).forEach(function (l) { if (overlap(box, l, 3)) c += 260; });
+      placed.forEach(function (o, j) {
+        if (!o || j === i) return;
+        var area = overlap(box, o, 5);
+        if (area) c += 1e5 + area * 100;
+        if (cross(it, end, items[j], anchor(o, items[j]))) c += 3e3;
+        if (overlap({x: Math.min(it.x, end.x), y: Math.min(it.y, end.y),
+                     w: Math.abs(it.x - end.x), h: Math.abs(it.y - end.y)}, o, 0)) c += 400;
+      });
+      dots.forEach(function (d) {
+        var area = overlap(box, {x: d.x - d.r, y: d.y - d.r, w: 2 * d.r, h: 2 * d.r}, 2);
+        if (area) c += (d.front ? 4e3 : 120) + area * (d.front ? 20 : 1.2);
+      });
+      var dist = Math.hypot(end.x - it.x, end.y - it.y) - it.r;
+      return c + Math.max(0, dist) * 5 + (box.x + box.w / 2 > it.x ? 6 : 0);
+    }
+    function best(i) {
+      var it = items[i], bestBox = null, bestCost = Infinity;
+      for (var gap = 5; gap <= 185; gap += gap < 40 ? 7 : 16) {
+        for (var a = 0; a < 24; a++) {
+          var t = a * Math.PI / 12, ux = Math.cos(t), uy = Math.sin(t), d = it.r + gap;
+          var box = {w: it.w, h: it.h,
+                     x: it.x + ux * d - it.w / 2 + ux * it.w / 2,
+                     y: it.y + uy * d - it.h / 2 + uy * it.h / 2};
+          var c = cost(i, box);
+          if (c < bestCost) { bestCost = c; bestBox = box; }
+        }
+      }
+      return bestBox;
+    }
+    // The result depends on who picks first, so try several orders and keep the cheapest.
+    var n = items.length, winner = placed, lowest = Infinity;
+    var down = items.map(function (_, i) { return i; }), orders = [down, down.slice().reverse()];
+    for (var k = 1; k < Math.min(n, 7); k++) orders.push(down.slice(k).concat(down.slice(0, k)));
+    orders.forEach(function (order) {
+      placed = items.map(function () { return null; });
+      for (var pass = 0; pass < 4; pass++) {
+        order.forEach(function (i) { placed[i] = null; placed[i] = best(i); });
+      }
+      var total = placed.reduce(function (sum, box, i) { return sum + cost(i, box); }, 0);
+      if (total < lowest) { lowest = total; winner = placed; }
+    });
+    return winner;
+  }
+
+  var api = {frontier: frontier, dominates: dominates, inFocus: inFocus,
+             placeLabels: placeLabels, overlap: overlap};
+  if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
+
+  // ---------------------------------------------------------------- browser
+  var host = document.getElementById('pareto');
+  var dataEl = document.getElementById('pareto-data');
+  if (!host || !dataEl) return;
+  var DATA = JSON.parse(dataEl.textContent), ALL = DATA.points, FOCUS = DATA.focus;
+  var plot = host.querySelector('.pf-plot'), tip = host.querySelector('.pf-tip');
+  var detail = host.querySelector('.pf-detail'), list = host.querySelector('.pf-list');
+  var note = host.querySelector('.pf-note'), find = host.querySelector('.pf-find');
+  var NS = 'http://www.w3.org/2000/svg';
+  var state = {source: 'both', view: 'focus', id: null};
+  var hits = [], svg = null, hoverId = null;
+  var ctx = document.createElement('canvas').getContext('2d');
+
+  function el(name, attrs, parent, text) {
+    var n = document.createElementNS(NS, name);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text != null) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function h(tag, cls, text, parent) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function pct(v) { return v.toFixed(2) + '%'; }
+  function pool() {
+    return ALL.filter(function (p) { return state.source === 'both' || p.src === state.source; });
+  }
+  function byId(id) { return ALL.find(function (p) { return p.id === id; }); }
+
+  function width(t) { return ctx.measureText(t).width; }
+  /* Split a name that is too wide at the space that leaves the two lines most even. */
+  function wrap(name, max) {
+    if (width(name) <= max) return [name];
+    var best = [name], w = Infinity;
+    name.split(' ').forEach(function (_, i, parts) {
+      if (!i) return;
+      var two = [parts.slice(0, i).join(' '), parts.slice(i).join(' ')];
+      var size = Math.max(width(two[0]), width(two[1]));
+      if (size < w) { w = size; best = two; }
+    });
+    return best;
+  }
+
+  function mark(parent, p, x, y, r, cls) {
+    var g = el('g', {'class': 'pf-dot ' + p.src + ' ' + cls, transform: 'translate(' + x + ',' + y + ')'}, parent);
+    if (p.src === 'hosted') {
+      var d = r * 1.25;
+      el('path', {d: 'M0 ' + -d + 'L' + d + ' 0L0 ' + d + 'L' + -d + ' 0Z'}, g);
+    } else el('circle', {r: r}, g);
+    return g;
+  }
+
+  function scales(W, H, m, pts) {
+    var x0, x1, y0, y1, xt, yt, f = function (v) { return v; };
+    if (state.view === 'focus') {
+      var wers = pts.map(function (p) { return p.wer; }), naqs = pts.map(function (p) { return p.naq; });
+      x0 = W < 600 ? 0 : Math.max(0, Math.floor(Math.min.apply(null, wers.concat(FOCUS.wer - 1)) - 0.5));
+      x1 = FOCUS.wer + 0.2;
+      y0 = FOCUS.naq - 1.5;
+      y1 = Math.min(100, Math.max.apply(null, naqs.concat(FOCUS.naq + 5)) + 4);
+      xt = []; for (var i = Math.ceil(x0); i <= x1; i++) xt.push(i);
+      yt = []; for (var j = Math.ceil(y0 / 5) * 5; j <= y1; j += 5) yt.push(j);
+    } else {
+      f = Math.sqrt;  // a linear axis would squash every good model into the first few pixels
+      x0 = 0; x1 = Math.max.apply(null, pts.map(function (p) { return p.wer; }).concat(10)) * 1.08;
+      y0 = 0; y1 = 100;
+      xt = [0, 1, 2, 5, 10, 20, 40, 60, 80, 100].filter(function (v) { return v <= x1; });
+      yt = [0, 20, 40, 60, 80, 100];
+    }
+    return {
+      x: function (v) { return m.l + (f(v) - f(x0)) / (f(x1) - f(x0)) * (W - m.l - m.r); },
+      y: function (v) { return H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b); },
+      xt: xt, yt: yt
+    };
+  }
+
+  function render() {
+    var W = Math.max(280, Math.round(plot.clientWidth)), small = W < 600;
+    var H = small ? 540 : Math.round(Math.max(480, Math.min(620, W * 0.58)));
+    var m = {l: small ? 34 : 46, r: small ? 12 : 20, t: 34, b: 50};
+    var pts = pool(), front = frontier(pts), onFront = new Set(front.map(function (p) { return p.id; }));
+    var shown = state.view === 'focus' ? pts.filter(function (p) { return inFocus(p, FOCUS); }) : pts;
+    var s = scales(W, H, m, shown), right = W - m.r, bottom = H - m.b;
+    var rBase = small ? 5.5 : 7, rFront = small ? 8 : 10.5, font = small ? 12.5 : 15;
+
+    if (svg) svg.remove();
+    svg = el('svg', {width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'group',
+                     'aria-label': 'Naturalness against word error rate. Upper left is better.'});
+    plot.insertBefore(svg, tip);
+    var defs = el('defs', {}, svg);
+    var clip = el('clipPath', {id: 'pf-clip'}, defs);
+    el('rect', {x: m.l, y: m.t, width: right - m.l, height: bottom - m.t}, clip);
+    var grad = el('linearGradient', {id: 'pf-good', x1: 0, y1: 0, x2: 0.6, y2: 0.75}, defs);
+    el('stop', {offset: 0, 'class': 'pf-g0'}, grad);
+    el('stop', {offset: 1, 'class': 'pf-g1'}, grad);
+    el('rect', {x: m.l, y: m.t, width: right - m.l, height: bottom - m.t, fill: 'url(#pf-good)'}, svg);
+
+    var axes = el('g', {'class': 'pf-axis'}, svg);
+    s.yt.forEach(function (v) {
+      el('line', {x1: m.l, x2: right, y1: s.y(v), y2: s.y(v)}, axes);
+      el('text', {x: m.l - 8, y: s.y(v) + 4, 'text-anchor': 'end'}, axes, v);
+    });
+    s.xt.forEach(function (v) {
+      el('line', {x1: s.x(v), x2: s.x(v), y1: m.t, y2: bottom}, axes);
+      el('text', {x: s.x(v), y: bottom + 18, 'text-anchor': 'middle'}, axes, v + '%');
+    });
+    el('text', {x: small ? 2 : 6, y: 17, 'class': 'pf-title'}, svg, '↑ Naturalness (NAQ), higher is better');
+    el('text', {x: small ? 2 : m.l, y: H - 8, 'class': 'pf-title'}, svg,
+       '← Word error rate, lower is better' + (state.view === 'all' && !small ? ' (square-root scale)' : ''));
+
+    var better = {x: m.l + 8, y: m.t + 8, w: small ? 74 : 86, h: 26};
+    var b = el('g', {'class': 'pf-better'}, svg);
+    el('rect', {x: better.x, y: better.y, width: better.w, height: better.h, rx: 13}, b);
+    el('text', {x: better.x + better.w / 2, y: better.y + 18, 'text-anchor': 'middle'}, b, '↖ Better');
+
+    var lines = [];
+    if (front.length) {  // a step line: nothing measured lies above or left of it
+      var up = front.slice().reverse(), first = up[0], last = up[up.length - 1];
+      var path = 'M' + s.x(first.wer) + ' ' + (bottom + 40) + 'V' + s.y(first.naq);
+      up.slice(1).forEach(function (p) { path += 'H' + s.x(p.wer) + 'V' + s.y(p.naq); });
+      path += 'H' + (right + 40);
+      up.forEach(function (p, i) {  // the same steps as thin boxes, so labels keep off the line
+        var x = s.x(p.wer), y = s.y(p.naq), next = up[i + 1];
+        var from = i ? s.y(up[i - 1].naq) : bottom;
+        lines.push({x: x - 1, y: y, w: 2, h: from - y},
+                   {x: x, y: y - 1, w: (next ? s.x(next.wer) : right) - x, h: 2});
+      });
+      el('path', {d: path, 'class': 'pf-line', 'clip-path': 'url(#pf-clip)'}, svg);
+    }
+
+    var dots = shown.map(function (p) {
+      var f = onFront.has(p.id);
+      return {p: p, x: s.x(p.wer), y: s.y(p.naq), r: f ? rFront : rBase, front: f};
+    });
+    hits = dots;
+    var layer = el('g', {}, svg);
+    dots.filter(function (d) { return !d.front; }).forEach(function (d) {
+      mark(layer, d.p, d.x, d.y, d.r, '');
+    });
+
+    var tops = dots.filter(function (d) { return d.front; })
+      .sort(function (a, c) { return c.p.naq - a.p.naq; });
+    ctx.font = '650 ' + font + 'px system-ui, "Segoe UI", sans-serif';
+    var items = tops.map(function (d) {
+      var text = wrap(d.p.name, small ? 105 : Infinity);
+      return {x: d.x, y: d.y, r: d.r, text: text, h: text.length * (font + 2) + 5,
+              w: Math.ceil(Math.max.apply(null, text.map(width))) + 8};
+    });
+    var boxes = placeLabels(items, dots, {x: m.l + 2, y: m.t + 2, w: right - m.l - 2, h: bottom - m.t - 4}, [better], lines);
+    var labels = el('g', {'class': 'pf-labels'}, svg);
+    boxes.forEach(function (box, i) {
+      var end = anchor(box, items[i]);
+      if (Math.hypot(end.x - items[i].x, end.y - items[i].y) > items[i].r + 9)
+        el('line', {x1: items[i].x, y1: items[i].y, x2: end.x, y2: end.y}, labels);
+    });
+    var topLayer = el('g', {}, svg);
+    tops.forEach(function (d) {
+      var g = mark(topLayer, d.p, d.x, d.y, d.r, 'front');
+      g.setAttribute('tabindex', '0');
+      g.setAttribute('role', 'button');
+      g.setAttribute('aria-label', d.p.name + ', on the frontier: NAQ ' + d.p.naq.toFixed(1) +
+        ', word error rate ' + pct(d.p.wer));
+      g.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        select(d.p.id);
+        var again = svg.querySelector('[data-id="' + CSS.escape(d.p.id) + '"]');
+        if (again) again.focus();
+      });
+      g.dataset.id = d.p.id;
+    });
+    var names = el('g', {'class': 'pf-names'}, svg);
+    boxes.forEach(function (box, i) {
+      items[i].text.forEach(function (t, k) {
+        el('text', {x: box.x + box.w / 2, y: box.y + font + 1 + k * (font + 2), 'text-anchor': 'middle',
+                    style: 'font-size:' + font + 'px'}, names, t);
+      });
+    });
+
+    var sel = dots.find(function (d) { return d.p.id === state.id; });
+    if (sel) {
+      var g = mark(svg, sel.p, sel.x, sel.y, sel.r, sel.front ? 'front selected' : 'selected');
+      el('circle', {r: sel.r + 7, 'class': 'pf-ring'}, g);
+    }
+    el('g', {'class': 'pf-hover'}, svg);
+    renderNote(pts, shown, front);
+    renderList(front);
+  }
+
+  function renderNote(pts, shown, front) {
+    note.replaceChildren();
+    if (state.view === 'focus') {
+      var out = front.filter(function (p) { return !inFocus(p, FOCUS); });
+      note.append('Zoomed in on NAQ ' + FOCUS.naq + '+ and word error rate up to ' + FOCUS.wer +
+        '%: ' + shown.length + ' of ' + pts.length + ' models. ');
+      if (out.length) note.append('Also on the frontier but outside this view: ' + out.map(function (p) {
+        return p.name + ' (NAQ ' + p.naq.toFixed(1) + ', ' + pct(p.wer) + ')';
+      }).join('; ') + '. ');
+      if (shown.length < pts.length) {
+        var b = h('button', 'pf-link', 'Show all ' + pts.length, note);
+        b.type = 'button';
+        b.addEventListener('click', function () { set('view', 'all'); });
+      }
+    } else {
+      note.append('All ' + pts.length + ' scored models, outliers included. The horizontal axis uses a square-root scale.');
+    }
+  }
+
+  function renderList(front) {
+    list.replaceChildren();
+    front.forEach(function (p) {
+      var li = h('li', '', null, list), b = h('button', p.id === state.id ? 'active' : '', null, li);
+      b.type = 'button';
+      h('i', 'key ' + p.src, null, b);
+      h('span', 'pf-n', p.name, b);
+      h('span', 'pf-v', p.naq.toFixed(1), b);
+      h('span', 'pf-v', pct(p.wer), b);
+      b.addEventListener('click', function () { select(p.id); });
+    });
+  }
+
+  function fact(parent, k, v) {
+    if (!v) return;
+    h('dt', '', k, parent);
+    h('dd', '', v, parent);
+  }
+
+  function renderDetail() {
+    var p = byId(state.id);
+    detail.replaceChildren();
+    if (!p) { h('p', 'muted', 'Select a point to see its scores and hear it.', detail); return; }
+    var head = h('div', 'pf-d-head', null, detail);
+    h('i', 'key ' + p.src, null, head);
+    h('h2', '', p.name, head);
+    var pts = pool(), beat = frontier(pts.filter(function (q) { return dominates(q, p); }))[0];
+    h('p', 'pf-status' + (beat ? '' : ' on'), beat ? 'Outperformed by ' + beat.name
+      : 'On the Pareto frontier', detail);
+    var big = h('div', 'pf-big', null, detail);
+    [[p.naq.toFixed(1), 'NAQ'], [pct(p.wer), 'Word errors'],
+     [p.utmos == null ? '—' : p.utmos.toFixed(2), 'UTMOS']].forEach(function (x) {
+      var d = h('div', '', null, big);
+      h('b', '', x[0], d); h('span', '', x[1], d);
+    });
+    var dl = h('dl', '', null, detail);
+    fact(dl, 'Type', p.src === 'hosted' ? 'Hosted API' : 'Runs locally');
+    fact(dl, 'Model id', p.model);
+    fact(dl, 'Size', p.size);
+    fact(dl, 'License', p.license);
+    fact(dl, 'Price', p.price);
+    fact(dl, 'Check', p.health);
+    if (p.clip) {
+      var a = h('audio', '', null, detail);
+      a.controls = true; a.preload = 'none'; a.src = p.clip;
+      a.setAttribute('aria-label', 'Sample from ' + p.name);
+    }
+    var links = h('p', 'pf-links', null, detail);
+    var l = h('a', '', 'All clips', links); l.href = p.listen;
+    if (p.url) { var u = h('a', '', 'Model page ↗', links); u.href = p.url; u.target = '_blank'; u.rel = 'noopener'; }
+  }
+
+  function press() {
+    ['source', 'view'].forEach(function (key) {
+      root.pickOne(host.querySelectorAll('[data-' + key + ']'),
+                   host.querySelector('[data-' + key + '="' + state[key] + '"]'));
+    });
+  }
+  function set(key, value) {
+    state[key] = value;
+    var p = byId(state.id), front = frontier(pool());
+    if (!p || (state.source !== 'both' && p.src !== state.source)) state.id = front.length ? front[0].id : null;
+    if (state.view === 'focus' && state.id && !inFocus(byId(state.id), FOCUS)) {
+      var visible = front.find(function (q) { return inFocus(q, FOCUS); });
+      state.id = visible ? visible.id : null;
+    }
+    hover(null);
+    press(); renderDetail(); render();
+  }
+  function select(id) {
+    state.id = id;
+    if (!inFocus(byId(id), FOCUS)) state.view = 'all';
+    hover(null); press(); renderDetail(); render();
+  }
+
+  function nearest(e) {
+    var r = svg.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    var best = null, dist = e.pointerType === 'touch' ? 30 : 20;
+    hits.forEach(function (d) {
+      var q = Math.hypot(d.x - x, d.y - y) - (d.front ? 3 : 0);
+      if (q < dist) { dist = q; best = d; }
+    });
+    return best;
+  }
+  function hover(d) {
+    var id = d ? d.p.id : null;
+    if (id === hoverId) return;
+    hoverId = id;
+    var layer = svg && svg.querySelector('.pf-hover');
+    if (layer) layer.replaceChildren();
+    tip.hidden = !d;
+    plot.style.cursor = d ? 'pointer' : '';
+    if (!d) return;
+    if (layer) mark(layer, d.p, d.x, d.y, d.r + 2, 'front');
+    tip.replaceChildren();
+    h('b', '', d.p.name, tip);
+    h('span', '', 'NAQ ' + d.p.naq.toFixed(1) + ' · ' + pct(d.p.wer) + ' word errors', tip);
+    h('span', '', d.p.src === 'hosted' ? 'Hosted API' : 'Local', tip);
+    var w = tip.offsetWidth, th = tip.offsetHeight;
+    tip.style.left = Math.max(0, Math.min(plot.clientWidth - w, d.x - w / 2)) + 'px';
+    tip.style.top = (d.y - th - 18 < 0 ? d.y + 18 : d.y - th - 18) + 'px';
+  }
+
+  plot.addEventListener('pointermove', function (e) { if (e.pointerType !== 'touch') hover(nearest(e)); });
+  plot.addEventListener('pointerleave', function () { hover(null); });
+  plot.addEventListener('click', function (e) { var d = nearest(e); if (d) select(d.p.id); });
+  ['source', 'view'].forEach(function (key) {
+    host.querySelectorAll('[data-' + key + ']').forEach(function (b) {
+      b.addEventListener('click', function () { set(key, b.dataset[key]); });
+    });
+  });
+  find.addEventListener('change', function () {
+    var q = find.value.trim().toLowerCase();
+    if (!q) return;
+    var p = ALL.find(function (x) { return x.name.toLowerCase() === q; }) ||
+      ALL.find(function (x) { return x.name.toLowerCase().indexOf(q) >= 0; });
+    find.setCustomValidity(p ? '' : 'No scored model with that name');
+    if (!p) { find.reportValidity(); return; }
+    if (state.source !== 'both' && p.src !== state.source) state.source = 'both';
+    if (!inFocus(p, FOCUS)) state.view = 'all';
+    state.id = p.id;
+    find.value = '';
+    set('view', state.view);
+  });
+  find.addEventListener('input', function () { find.setCustomValidity(''); });
+
+  host.classList.add('ready');
+  set('source', 'both');
+  var lastW = plot.clientWidth;
+  new ResizeObserver(function () {
+    if (plot.clientWidth !== lastW) { lastW = plot.clientWidth; render(); }
+  }).observe(plot);
+})(this);
+</script>
+<ul class="home-links"><li><a href="listen.html">Listen</a>: every model on the same prompts, default voice and cloning</li><li><a href="scores.html">Scores</a>: naturalness, word errors, cloning similarity</li><li><a href="speed.html">Speed</a>: first audio, realtime factor and memory on each rig</li><li><a href="hosted.html">Hosted APIs</a>: paid services: clips, latency, price</li><li><a href="capabilities.html">Capabilities</a>: languages, licenses, cloning, CPU support</li><li><a href="https://5uck1ess-tts-arena.hf.space" target=_blank rel=noopener>Vote ↗</a>: pick the better of two unnamed clips</li></ul>
+<div class="page-foot">106 local models and 34 scored hosted APIs · <a href="archive.html">Per-rig reports</a> · <a href="https://github.com/5uck1ess/tts-bench/blob/master/docs/methodology.md">Methodology</a> · <a href="https://github.com/5uck1ess/tts-bench">GitHub</a></div>
 </body></html>
