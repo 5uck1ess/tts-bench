@@ -43,6 +43,7 @@ CATALOG = {
                        "TTS not priced on its own; Phonic bills speech-to-speech minutes ($0.07/min)"),
     "boson_higgs31": ("Boson AI Higgs TTS 3.1", "$14", ""),
     "spero_v1": ("Spero TTS", "$20", ""),
+    "neutts_max": ("Neuphonic NeuTTS-Max", "$16.6–20", "by plan ($499/30M chars, $5/250k chars a month)"),
 }
 
 
@@ -83,6 +84,7 @@ MODEL_ID = {
     "phonic_merritt": "merritt",
     "boson_higgs31": "higgs-tts-3.1",
     "spero_v1": "spero-v1",
+    "neutts_max": "neutts-max",
 }
 
 
@@ -94,6 +96,8 @@ MODEL_NOTE = {
                    "no pinned version is offered, so Gradium picks the model",
     "palabra_tts": "Palabra's documented selector (\"use auto to select the best model for the "
                    "language\"); no other model id is documented, so Palabra picks the model",
+    "neutts_max": "the API has no model parameter, so no id is sent; Neuphonic's docs say every cloud "
+                  "voice runs on NeuTTS-Max, and Neuphonic picks the version",
 }
 
 

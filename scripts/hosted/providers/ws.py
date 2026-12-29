@@ -23,6 +23,7 @@ from .batch_b import (AssemblyTTS1, DeepgramFluxTTS, SmallestLightning31Pro, Son
                       StepAudio3TTS, XaiTTS)
 from .batch_c import MurfFalcon21
 from .boson import BosonHiggs31
+from .neuphonic import NeuTTSMax
 
 
 class WsMixin:
@@ -367,3 +368,28 @@ class BosonHiggs31WS(WsMixin, BosonHiggs31):
                 return
             elif t == "error":
                 raise RuntimeError(f"{self.slug}: {e.get('code')}: {e.get('message')}")
+
+
+class NeuTTSMaxWS(WsMixin, NeuTTSMax):
+    def ws_open(self, lang):
+        return connect(f"wss://api.neuphonic.com/speak/{lang}?" + urlencode(
+            {"voice_id": self.voice(lang), **self.params}),
+            additional_headers={"X-API-KEY": self.key}, max_size=core.MAX_RAW_BYTES)
+
+    def ws_send(self, ws, text, lang, voice):
+        # <RESET> first: without it an utterance carries on the prosody of the previous one on
+        # this socket, and each bench call must stand alone.
+        # <RESET> answers with its own empty stop message (no context_id), hence the id match.
+        self._ctx = uuid.uuid4().hex
+        ws.send("<RESET>")
+        ws.send(json.dumps({"text": f"{text} <STOP>", "context_id": self._ctx}))
+
+    def ws_recv(self, ws):
+        while True:
+            e = self._j(ws)
+            audio, d = self.pcm(e), e.get("data") or {}
+            if d.get("context_id") != self._ctx:
+                continue
+            yield audio
+            if d.get("stop"):
+                return

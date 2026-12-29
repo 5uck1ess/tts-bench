@@ -47,6 +47,7 @@ TRANSPORT_NOTE = {
     "murf_falcon21": "Socket somewhat faster.",
     "stepaudio3_tts": "Socket session drops or stalls often; HTTP kept.",
     "boson_higgs31": "Close on first speech; HTTP kept (unpaced delivery).",
+    "neutts_max": "Socket clearly faster to first speech; board uses it.",
 }
 
 # Vendors without API cloning on our route, and why (docs read 2026-11-01).
@@ -60,6 +61,7 @@ NO_CLONE = {
     "minimax_speech28hd": "no cloning through OpenRouter (our route)",
     "phonic_merritt": "no self-serve cloning; custom voices are provisioned by Phonic",
     "spero_v1": "no voice cloning (catalog voices only: spero-f1, spero-m1)",
+    "neutts_max": "API cloning needs a paid plan (from $5/month); not run",
 }
 
 STYLE = """<style>

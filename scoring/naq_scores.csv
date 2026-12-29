@@ -670,3 +670,15 @@ windows-default,neutts_mini_cpu_p1.wav,neutts_mini,1,73.2
 windows-default,neutts_mini_cpu_p2.wav,neutts_mini,2,68.3
 windows-default,neutts_mini_cpu_p3.wav,neutts_mini,3,57.6
 windows-default,neutts_mini_cpu_p4.wav,neutts_mini,4,68.8
+neutts_max/default,p1_t1.wav,neutts_max,1,85.1
+neutts_max/default,p1_t2.wav,neutts_max,1,90.6
+neutts_max/default,p1_t3.wav,neutts_max,1,90.3
+neutts_max/default,p2_t1.wav,neutts_max,2,83.7
+neutts_max/default,p2_t2.wav,neutts_max,2,85.8
+neutts_max/default,p2_t3.wav,neutts_max,2,88.2
+neutts_max/default,p3_t1.wav,neutts_max,3,74.0
+neutts_max/default,p3_t2.wav,neutts_max,3,74.5
+neutts_max/default,p3_t3.wav,neutts_max,3,71.3
+neutts_max/default,p4_t1.wav,neutts_max,4,74.4
+neutts_max/default,p4_t2.wav,neutts_max,4,82.5
+neutts_max/default,p4_t3.wav,neutts_max,4,75.2

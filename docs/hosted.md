@@ -68,6 +68,8 @@ Added 2026-12-03 (Tym): **Boson AI Higgs TTS 3.1** (`higgs-tts-3.1`, HTTP stream
 
 Added 2026-12-04 (Tym): **Spero TTS** (`spero-v1`, HTTP streaming). `POST /v1/audio/speech` with `stream: true`, `response_format: "pcm"` (raw PCM16 at 24 kHz, `Content-Type: audio/pcm;rate=24000;channels=1`), and pinned default voice `spero-f1` (the documented quickstart voice and the only voice supporting `stream: true`; `spero-m1` is file-only and returns HTTP 400 on streaming). English (`en-US`) only; streaming requests are limited to 1 paragraph / 600 chars and cannot combine with `speed` or `sample_rate`. No voice cloning (catalog voices only). Priced at $20/1M input chars prepaid ($2 free signup credit; Free Launch Week $0 promo 2026-12-04–11 has ended).
 
+Added 2026-12-29 (Tym): **Neuphonic NeuTTS-Max** (`neutts_max`, WebSocket). `wss://api.neuphonic.com/speak/{lang}` with PCM16 at 24 kHz; the HTTP twin is `POST /sse/speak/{lang}`. In a 10-call warm A/B (2026-12-29) the socket reached first speech in 73 ms median against 229 ms over HTTP, so the board runs the socket. Each utterance is preceded by `<RESET>`, because a warm socket otherwise carries the previous utterance's prosody over. 44 languages, but a voice speaks only its own language, so each language uses the voice `GET /voices` flags as default: Paul (en, also the quickstart voice), Camille (fr), Alois (es, Peruvian). The API has no model parameter; the docs say every cloud voice runs on NeuTTS-Max. API cloning (`POST /voices`, over 3 s and at most 10 s) returns HTTP 403 on the free plan ("not available in your subscription tier"); it needs Onigiri ($5/month), so the row is default-voice only for now. The adapter is ready to clone in English from the 9.8 s cut.
+
 Waiting: Qwen-Audio-3.1-TTS-Plus — previously held on Alibaba's ID-verified Model Studio; as of 2026-12-02 it is available on OpenRouter (`qwen/qwen-audio-3.1-tts-plus`, alongside `qwen/qwen-audio-3.1-tts-next`), unblocking a default-voice-only OpenRouter row (same route as MiniMax).
 
 Dropped: Gemini Flash-Lite (cheap tier of the same vendor); Hume Octave 2 (Hume is shutting down its
@@ -118,6 +120,7 @@ minute of speech and marked ≈. Re-check each against the vendor page on publis
 | Phonic Merritt | — | not priced on its own | phonic.ai/pricing (11-23) | Phonic bills speech-to-speech minutes ($0.07/min Starter) |
 | Boson AI Higgs TTS 3.1 | $14 | $0.014/1k chars | docs.boson.ai/pricing (12-03) | same rate for higgs-tts-3; generated audio free |
 | Spero TTS | $20 | $20/1M chars | spero.audio/docs/pricing (12-26) | prepaid; $2 signup credit (Free Launch Week ended 2026-12-11) |
+| Neuphonic NeuTTS-Max | $16.6–20 | $499/month for 30M chars · $5/month for 250k | neuphonic.com/pricing (12-29) | subscription only; free plan is 25k chars/month, non-commercial, no cloning |
 
 Already collected: Fish Drama 3 web-app clips in `hosted/drama-3-webapp/` (fidelity check for the `drama3`
 port). These are web-app clips, not API clips, and stay out of the hosted board.
@@ -250,6 +253,10 @@ gates, nonce and Turnstile as the local pools. Pairs are drawn only within a poo
     no benchmark clause, and the Higgs open-weights license explicitly permits non-commercial
     benchmarking; published under the 2026-11-01 policy below (pull if Boson objects).
   - **Spero, read 2026-12-04** (spero.audio/terms, effective 2026-12-04): no benchmarking ban (Acceptable Use prohibits only "misrepresent[ing] benchmark results"). Grants commercial output rights with no ownership claim; requires clear AI-generated disclosure where law or platform rules require it or a reasonable listener might think the audio is human (responses carry `X-Disclosure: AI-generated audio`). Public TTS API uses catalog voices only (no voice cloning).
+  - **Neuphonic, read 2026-12-29** (neuphonic.com/legal/terms-of-service and acceptable-use-policy): no
+    benchmarking clause found. You own the Output and may publish it at your own risk; free accounts are
+    non-commercial only (our clips come from a free account). The AUP bars using the Platform to build a
+    competing service, or outputs to train or improve AI models. Cloning needs the speaker's consent.
   - **Decided 2026-11-01 (Tym): publish all vendors**, after the cloning lens is done; pull any vendor that objects.
 - **Cloning consent.** See open question 1; several vendors require you to attest you have rights to
   the cloned voice.
