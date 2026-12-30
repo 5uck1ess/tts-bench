@@ -189,7 +189,7 @@
 
     if (svg) svg.remove();
     svg = el('svg', {width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'group',
-                     'aria-label': 'Naturalness against word error rate. Upper left is better.'});
+                     'aria-label': 'NAQ 4 against word error rate. Upper left is better.'});
     plot.insertBefore(svg, tip);
     var defs = el('defs', {}, svg);
     var grad = el('linearGradient', {id: 'pf-good', x1: 0, y1: 0, x2: 0.6, y2: 0.75}, defs);
@@ -206,7 +206,7 @@
       el('line', {x1: s.x(v), x2: s.x(v), y1: m.t, y2: bottom}, axes);
       el('text', {x: s.x(v), y: bottom + 18, 'text-anchor': 'middle'}, axes, v + '%');
     });
-    el('text', {x: small ? 2 : 6, y: 17, 'class': 'pf-title'}, svg, '↑ Naturalness (NAQ), higher is better');
+    el('text', {x: small ? 2 : 6, y: 17, 'class': 'pf-title'}, svg, '↑ NAQ 4, higher is better');
     el('text', {x: small ? 2 : m.l, y: H - 8, 'class': 'pf-title'}, svg,
        '← Word error rate, lower is better' + (state.view === 'all' && !small ? ' (square-root scale)' : ''));
 
@@ -323,7 +323,7 @@
     if (!p) {
       h('h2', '', 'Compare default voices', h('div', 'pf-d-head', null, detail));
       h('p', '', 'Select a point or a name below to hear a sample and see its scores.', detail);
-      h('p', 'muted', 'The dashed line shows trade-offs between predicted naturalness and word errors. It leaves out speed, price and cloning.', detail);
+      h('p', 'muted', 'The dashed line shows trade-offs between NAQ 4 and word errors. It leaves out speed, price and cloning.', detail);
       return;
     }
     var head = h('div', 'pf-d-head', null, detail);

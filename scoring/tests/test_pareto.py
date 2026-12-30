@@ -115,6 +115,7 @@ def test_points_are_the_scores_page_values(site):
 def test_landing_leads_with_the_chart_and_links_every_page(site):
     publish.build_landing()
     html = (site / "index.html").read_text(encoding="utf-8")
+    assert 'NAQ 4' in html and 'estimated chance' not in html
     assert html.index('id="pareto"') < html.index('class="home-links"')
     data = json.loads(re.search(r'id="pareto-data">(.*?)</script>', html, re.S).group(1))
     assert len(data["points"]) == 2 and data["focus"] == pareto.FOCUS

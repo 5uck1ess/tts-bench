@@ -1,4 +1,4 @@
-"""Homepage chart: naturalness (NAQ) against word error rate, with the Pareto frontier.
+"""Homepage chart: audio quality and delivery (NAQ 4) against word error rate, with the Pareto frontier.
 
 publish.py passes in the aggregates its Scores page shows, so the two pages cannot disagree.
 This module only turns those points into HTML; assets/pareto.js draws the chart and recomputes
@@ -15,7 +15,7 @@ SCRIPT_PATH = Path(__file__).parent / "assets" / "pareto.js"
 
 # The default view: the dense, high-quality corner. The page states these limits, how many
 # models they leave out, and names any frontier model outside them.
-FOCUS = {"naq": 60, "wer": 8.5}
+FOCUS = {"naq": 85, "wer": 8.5}
 
 
 def dominates(q, p):
@@ -116,15 +116,14 @@ def render(points, missing=()):
                     for p in sorted(points, key=lambda p: p["name"].lower()))
     left_out = (f' Not plotted, because a score is missing: {escape(", ".join(sorted(missing)))}.'
                 if missing else "")
-    explain = guide(f"""<strong>NAQ</strong> is the estimated chance, 0–100, that a listener picks a model over a typical bench
-model in a blind A/B. <strong>Word error rate</strong> is how much of the text a speech recognizer gets
+    explain = guide(f"""<strong>NAQ 4</strong> is an experimental 0–100 index of audio quality and delivery for default voices. Higher means fewer detected problems. It can miss robotic speech and does not predict listener preference. <strong>Word error rate</strong> is how much of the text a speech recognizer gets
 wrong when it transcribes the clips. A model is on the <strong>frontier</strong> if no other model in the selected group
 improves one score without making the other worse. Local models have different licenses.</p>
 <p>These are the default-voice averages from the <a href="scores.html">Scores</a> page. The prompt set is
 small, so word error rate catches failures better than it ranks clean models: treat gaps of a few points as
 ties, and listen before you choose. Speed, price, license and cloning are not part of the
 frontier.{left_out}""", "How to read this chart")
-    return f"""<section id="pareto" aria-label="Naturalness and accuracy chart">
+    return f"""<section id="pareto" aria-label="NAQ 4 and accuracy chart">
 <div class="pf-main">
 <div class="pf-bar">
 {segmented("Which models", "source", [("both", "Both"), ("local", "Local"), ("hosted", "Hosted")])}

@@ -10,9 +10,19 @@ Open TTS models advertise speed numbers from cherry-picked hardware, often confu
 
 `scoring/wer.py` knows only en/fr/es; any other language is transcribed as English. To score Japanese, use kana CER: convert both transcripts with `pyopenjtalk.g2p(kana=True)` before comparing, since WER needs word boundaries.
 
-**A new Scores column has to beat UTMOS at predicting held-out arena votes**, with models held out of training. Agreement on the votes it was fit to doesn't count. That's why there is no prosody column: when the F0 features were tested against the arena votes on 2026-11-10, none of them cleared that bar. With this few prompts, UTMOS and SIM rank models usefully, but WER only flags failures (truncation, runaways, wrong language). It can't rank the clean models; a rough estimate is that separating a 0.04 WER gap would take about 40 prompts.
+**A new listener preference predictor has to beat UTMOS at predicting held-out arena votes**, with models held out of training. Agreement on the votes it was fit to doesn't count. That's why there is no prosody column: when the F0 features were tested against the arena votes on 2026-11-10, none of them cleared that bar. With this few prompts, UTMOS and SIM rank models usefully, but WER only flags failures (truncation, runaways, wrong language). It can't rank the clean models; a rough estimate is that separating a 0.04 WER gap would take about 40 prompts.
 
-NAQ is not computed during a run. It is scored offline over the saved wavs by a private model trained on the arena's blind votes, and only the per-clip scores are published (`scoring/naq_scores.csv`, default voice, English prompts 1–4). `naq` = the chance (0–100) that a listener prefers the clip over a typical bench clip. The local Default board checks the exact Listen selection for each English prompt, keyed by directory and WAV filename. A selected clip without a valid NAQ score counts as **Pending**. The table shows the number scored out of the number available, and the build warns with the missing filenames. A pending row has no NAQ mean, sort value or chart bar.
+## NAQ 4
+
+NAQ 4 is an experimental 0–100 index of audio quality and delivery. It scores saved English clips offline, independently of arena votes, AI ratings and model identity. Higher scores indicate fewer detected problems. A score of 90 does not mean that 90% of listeners prefer the voice.
+
+The index is sensitive to the speaker, recording conditions and prompt. It can miss awkward phrasing or give a high score to clean but robotic speech. Use it to find samples worth hearing. Listen to the clips before choosing a model.
+
+In a blind listening check across 102 default voices, the Spearman rank correlation with the mean naturalness ratings from two AI listeners (Astra and Neon) was **0.20** for NAQ 4 and **0.75** for the previous score. The listeners heard a subset of the hosted takes. These ratings are a diagnostic comparison, and neither listener sets the scoring standard. Human preference remains a separate question.
+
+The December 2026 release replaces the old preference scale. Compare systems within one version only. [Current clip scores](../scoring/naq_scores.csv) · [Previous clip scores](https://github.com/5uck1ess/tts-bench/blob/82ba2a8d722b7d19b0d9851476edf36be36269ee/scoring/naq_scores.csv).
+
+The default board averages English prompts 1–4. Hosted results average the scored takes. The local Default board checks the exact Listen selection for each English prompt, keyed by directory and WAV filename. A selected clip without a valid NAQ score counts as **Pending**. The table shows the number scored out of the number available, and the build warns with the missing filenames. A pending row has no NAQ mean, sort value or chart bar.
 
 A prompt with no selected WAV is **unavailable** and does not enter the denominator. For example, if prompt 3 failed synthesis, scores for prompts 1, 2 and 4 give complete coverage of 3/3. The build lists unavailable prompts separately. Hover over the NAQ cell for coverage details. This check excludes cloning, other languages, alternative renders and hosted takes.
 

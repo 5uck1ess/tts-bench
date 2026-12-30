@@ -95,7 +95,7 @@ def test_build_scores_renders_both_lenses(tmp_path, monkeypatch):
 
     html = (gh / "scores.html").read_text(encoding="utf-8")
     default_sec, cloning_sec = html.split('data-mode="cloning" style', 1)
-    assert 'data-sort="71.6000">72</td>' in default_sec  # NAQ shown 0-100, no decimals
+    assert 'data-sort="71.6000">71.6</td>' in default_sec  # match the chart precision
     assert 'data-metric="naq"' not in cloning_sec     # default voice only
     assert 'data-chart-metric="naq"' in default_sec and 'naq: {min: 0, max: 100}' in html
     assert "scores.html" in html and ">Scores<" in html  # nav tab present
