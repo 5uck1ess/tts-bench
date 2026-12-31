@@ -20,9 +20,11 @@ We fixed the predictions before evaluating [VOX-DUB](https://huggingface.co/data
 
 The scorer still confuses naturalness with recording quality. In the 454 cases where a listener preferred one clip for naturalness and the other for sound quality, NAQ matched the naturalness choice only 33% of the time. Whispers and unusually slow speech can also score low. When scores are close, [listen to several prompts](https://5uck1ess.github.io/tts-bench/listen.html) before choosing.
 
-We score the saved default-voice clips for English prompts 1–4 offline and publish [one score per clip](../scoring/naq_scores.csv). The scorer is private. Hosted scores average the measured takes. The local Default board checks the exact Listen selection for each English prompt, keyed by directory and WAV filename. A selected clip without a valid NAQ score counts as **Pending**. The table shows the number scored out of the number available, and the build warns with the missing filenames. A pending row has no NAQ mean, sort value or chart bar.
+The [five-take results](../scoring/naq_takes.csv) cover four English prompts per default voice. We average the five scores for each prompt, then give each prompt equal weight. Only voices with all 20 scores qualify for the NAQ ranking. The Scores page shows incomplete coverage. For example, sanoTTS Heart-Nano scored 15/20 because prompt 3 exceeded its input limit. The Pareto chart also requires a word error rate.
 
-A prompt with no selected WAV is **unavailable** and does not enter the denominator. For example, if prompt 3 failed synthesis, scores for prompts 1, 2 and 4 give complete coverage of 3/3. The build lists unavailable prompts separately. Hover over the NAQ cell for coverage details. This check excludes cloning, other languages, alternative renders and hosted takes.
+We generated five local takes and added two hosted takes to the original three using the same voice and settings. Hosted services can change between runs. Some engines return identical audio on repeated requests. Each request counts once, and the **distinct** column counts unique decoded recordings within each prompt. Repeated audio provides less evidence about variability.
+
+The player offers a sample. WER, UTMOS and health checks still use the original benchmark recordings. The [original clip scores](../scoring/naq_scores.csv) remain available for comparison. The NAQ formula is unchanged.
 
 ## Pocket-TTS version labels
 

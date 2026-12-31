@@ -279,9 +279,41 @@ HOSTED_SCORES_CSV = REPO / "scoring" / "hosted_scores.csv"  # paid-API scores (s
 NAQ_SCORES_CSV = REPO / "scoring" / "naq_scores.csv"
 
 
+def _naq_takes():
+    """Return per-voice sets of five scores per English prompt, or None for legacy datasets."""
+    path = NAQ_SCORES_CSV.with_name("naq_takes.csv")
+    if not path.exists():
+        return None
+    voices = {}
+    for row in _plain_rows(path):
+        voice, pid = row["voice"], row["prompt_id"]
+        prompts = voices.setdefault(voice, {})
+        if pid not in NAQ_PROMPTS or pid in prompts:
+            raise ValueError(f"Invalid or duplicate NAQ prompt: {voice} / {pid}")
+        values = [float(row[f"take{i}"]) for i in range(1, 6) if row[f"take{i}"]]
+        if any(not 0 <= v <= 100 for v in values):
+            raise ValueError(f"Invalid NAQ score: {voice} / {pid}")
+        prompts[pid] = values
+    return voices
+
+
+def _take_mean(prompts):
+    if all(len(prompts.get(pid, ())) == 5 for pid in NAQ_PROMPTS):
+        return round(sum(sum(prompts[pid]) for pid in NAQ_PROMPTS) / 20, 3)
+    return None
+
+
+class _ScoreLookup(dict):
+    """Keep repeated takes separate from measurements of the Listen WAVs."""
+
+    def __init__(self):
+        super().__init__()
+        self.takes = _naq_takes()
+
+
 def _read_scores_csv():
     """Join the two independent score files by (directory, WAV filename)."""
-    look = {}
+    look = _ScoreLookup()
     for row in _plain_rows(SCORES_CSV) if SCORES_CSV.exists() else ():
         vals = {}
         for k in ("utmos", "wer", "sim"):
@@ -301,6 +333,10 @@ def _read_scores_csv():
 def _hosted_naq(mode="default"):
     """{hosted slug: mean NAQ over its scored takes}. Hosted rows in naq_scores.csv use
     the hosted/ layout, dir = "<slug>/<mode>" (local dirs never contain a slash)."""
+    takes = _naq_takes()
+    if mode == "default" and takes is not None:
+        return {key.removeprefix("hosted:"): _take_mean(prompts)
+                for key, prompts in takes.items() if key.startswith("hosted:")}
     acc = {}
     if NAQ_SCORES_CSV.exists():
         for row in _plain_rows(NAQ_SCORES_CSV):
@@ -314,12 +350,13 @@ NAQ_PROMPTS = ("1", "2", "3", "4")  # English, local default voice only
 
 
 def _model_scores(model, prompt_ids, dirs, look, *, check_naq=None):
-    """Aggregate the exact Listen picks. Count eligible WAVs before the score join."""
+    """Use Listen picks for clip metrics and the separate take set for repeated NAQ."""
     acc = {"utmos": [], "wer": [], "sim": []}
     health_flags = []
     sources = set()
     if check_naq is None:
         check_naq = dirs == LISTEN_DEFAULT_DIRS
+    takes = getattr(look, "takes", None) if check_naq else None
     naq_values, pending = [], []
     unavailable = set(NAQ_PROMPTS) if check_naq else set()
     n = 0
@@ -333,7 +370,7 @@ def _model_scores(model, prompt_ids, dirs, look, *, check_naq=None):
         row = look.get((dname, wav))
         if row is not None or eligible:
             sources.add(dname)
-        if eligible:
+        if eligible and takes is None:
             unavailable.discard(pid)
             value = row.get("naq") if row else None
             if value is not None and 0 <= value <= 100:
@@ -358,6 +395,12 @@ def _model_scores(model, prompt_ids, dirs, look, *, check_naq=None):
     out["sources"] = sources
     out["health_flags"] = health_flags
     out["n"] = n
+    if takes is not None:
+        prompts = takes.get("local:" + model, {})
+        out["naq"] = _take_mean(prompts)
+        out["take_count"] = sum(map(len, prompts.values()))
+        out["naq_count"] = sum(len(scores) == 5 for scores in prompts.values())
+        out["unavailable"] = [pid for pid in NAQ_PROMPTS if len(prompts.get(pid, ())) < 5]
     return out
 
 
@@ -908,8 +951,8 @@ def build_speed_hub():
 _SCORES_GUIDE = guide(
     '<strong>NAQ</strong> estimates how human the delivery sounds on a 0–100 scale. '
     'Higher scores indicate more natural speech. Small gaps can depend on the prompt. '
-    'Local NAQ covers English prompts 1–4. Pending shows scored / available clips. '
-    'Unavailable means no eligible WAV. Only complete averages are ranked. '
+    'NAQ averages five takes for each of four English prompts. '
+    'Unavailable means no scored takes. Only complete averages are ranked. '
     '<strong>UTMOS</strong> = predicted naturalness, mostly how clean the audio is (higher better); '
     '<strong>WER</strong> = ASR word-error rate vs the intended text — a '
     '<em>failure-detector</em>, not a fine ranking (lower better); '
@@ -919,9 +962,9 @@ _SCORES_GUIDE = guide(
     '(⚠ flags long internal silence / clipping / dead audio — a "go listen" cue, '
     'not a score). Switch '
     '<strong>Default</strong> / <strong>Cloning</strong> below; click any header to '
-    're-sort. Each score is the mean over the exact clips shown on '
+    're-sort. Other local metrics use the clips on '
     '<a href="listen.html">Listen</a>. <strong>Hosted APIs</strong> (paid, default voice only) '
-    'can be shown beside the local models: same prompts and scorers, mean over 3 takes per '
+    'can be shown beside the local models: same prompts and scorers, other metrics use 3 takes per '
     'prompt. Human votes are the preference ground truth; '
     'these objective metrics are backstops.'
 )
@@ -934,9 +977,16 @@ def _naq_cell(agg):
     note = f"{count}/{total} scored"
     if agg["unavailable"]:
         note += ". No WAV for prompts " + ", ".join(agg["unavailable"])
+    if "take_count" in agg:
+        count, total = agg["take_count"], 20
+        note = f"{count}/20 takes scored"
+        if agg["unavailable"]:
+            note += ". Incomplete prompts: " + ", ".join(agg["unavailable"])
     value = agg["naq"]
     if value is None:
         label = f"Pending ({count}/{total})" if total else "Unavailable"
+        if "take_count" in agg:
+            label = f"Incomplete ({count}/20)" if count else "Unavailable"
         return (f'<td class="num muted" data-metric="naq" title="{escape(note)}" '
                 f'data-sort="">{label}</td>')
     return (f'<td class="num" data-metric="naq" title="{escape(note)}" '
@@ -989,7 +1039,8 @@ def _scores_table(models, dirs, look, columns, fallback_dirs=None, fallback_mode
         if agg["pending"]:
             print(f"WARNING: {m} NAQ pending for {', '.join(agg['pending'])}", file=sys.stderr)
         if agg["unavailable"]:
-            print(f"{m} NAQ unavailable (no WAV) for prompts {', '.join(agg['unavailable'])}",
+            reason = "incomplete" if "take_count" in agg else "unavailable (no WAV)"
+            print(f"{m} NAQ {reason} for prompts {', '.join(agg['unavailable'])}",
                   file=sys.stderr)
         if agg["n"] == 0 and not check_naq:
             continue

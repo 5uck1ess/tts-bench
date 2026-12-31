@@ -124,7 +124,7 @@ def render(points, missing=()):
     left_out = (f' Not plotted, because a score is missing: {escape(", ".join(sorted(missing)))}.'
                 if missing else "")
     explain = guide(f"""<strong>NAQ</strong> estimates how human the delivery sounds on a 0–100 scale.
-Higher scores indicate more natural speech. <strong>Word error rate</strong> is how much of the text a speech recognizer gets
+Higher scores indicate more natural speech. NAQ averages five takes on each of four English prompts. The player gives one example. WER uses the original benchmark clips. <strong>Word error rate</strong> is how much of the text a speech recognizer gets
 wrong when it transcribes the clips. A model is on the <strong>frontier</strong> if no other model in the selected group
 improves one score without making the other worse. Local models have different licenses.</p>
 <p>These are the default-voice averages from the <a href="scores.html">Scores</a> page. The prompt set is
