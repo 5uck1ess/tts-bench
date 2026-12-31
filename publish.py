@@ -274,9 +274,8 @@ def _plain_rows(path):
 
 
 HOSTED_SCORES_CSV = REPO / "scoring" / "hosted_scores.csv"  # paid-API scores (score_hosted.py)
-# NAQ: per-clip naturalness score from a private vote-trained model (default voice
-# only). Only the scores are public; the model and its training stay private.
-# naq = chance (0-100) a listener prefers the clip over a typical bench clip.
+# NAQ estimates vocal naturalness from 0 to 100 for each default-voice clip.
+# Only the scores are public. The scorer stays private.
 NAQ_SCORES_CSV = REPO / "scoring" / "naq_scores.csv"
 
 
@@ -907,12 +906,10 @@ def build_speed_hub():
 
 
 _SCORES_GUIDE = guide(
-    'Objective scores over the available bench clips. '
-    '<strong>NAQ</strong> (default voice) = how natural it sounds to people: the chance, '
-    '0–100, that a listener picks this model over a typical bench model in a blind A/B. '
+    '<strong>NAQ</strong> estimates how human the delivery sounds on a 0–100 scale. '
+    'Higher scores indicate more natural speech. Small gaps can depend on the prompt. '
     'Local NAQ covers English prompts 1–4. Pending shows scored / available clips. '
     'Unavailable means no eligible WAV. Only complete averages are ranked. '
-    'The private model agreed with held-out blind arena votes more often than UTMOS. '
     '<strong>UTMOS</strong> = predicted naturalness, mostly how clean the audio is (higher better); '
     '<strong>WER</strong> = ASR word-error rate vs the intended text — a '
     '<em>failure-detector</em>, not a fine ranking (lower better); '
@@ -943,7 +940,7 @@ def _naq_cell(agg):
         return (f'<td class="num muted" data-metric="naq" title="{escape(note)}" '
                 f'data-sort="">{label}</td>')
     return (f'<td class="num" data-metric="naq" title="{escape(note)}" '
-            f'data-sort="{value:.4f}">{value:.0f}</td>')
+            f'data-sort="{value:.4f}">{pareto.format_naq(value)}</td>')
 
 
 def _health_cell(flags):
@@ -1022,7 +1019,7 @@ def _scores_table(models, dirs, look, columns, fallback_dirs=None, fallback_mode
                 cells.append(f'<td class="num muted" data-metric="{escape(k)}" '
                              'data-sort="">—</td>')
             else:
-                shown = f"{v:.0f}" if k == "naq" else f"{v:.3f}"
+                shown = pareto.format_naq(v) if k == "naq" else f"{v:.3f}"
                 cells.append(f'<td class="num" data-metric="{escape(k)}" '
                              f'data-sort="{v:.4f}">{shown}</td>')
         if show_health:

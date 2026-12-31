@@ -10,11 +10,11 @@
 
 ## TL;DR
 
-**102 default voices scored on naturalness and accuracy** across 68 local models and 34 hosted APIs. Higher on the chart means more natural-sounding speech according to the predictor. Farther left means fewer transcription errors. Select a point to hear the sample alongside its scores.
+**102 default voices compared on the same English prompts** across 68 local models and 34 hosted APIs. Higher means more natural-sounding delivery. Farther left means fewer word errors. Pick a point on the interactive chart to hear the voice.
 
 [![Default voices in the upper-left region of the benchmark. Blue circles are local models and amber diamonds are hosted APIs. The dashed line connects the best trade-offs between naturalness and word error rate.](assets/pareto-preview.png)](https://5uck1ess.github.io/tts-bench/)
 
-[Explore the interactive chart →](https://5uck1ess.github.io/tts-bench/) · December 2026 snapshot, zoomed in on 49 models. The dashed line shows the best trade-offs between the two scores.
+[Explore the interactive chart →](https://5uck1ess.github.io/tts-bench/) · The dashed line connects models with the best trade-offs between naturalness and accuracy.
 
 ## Explore the benchmark
 
@@ -31,14 +31,14 @@
 
 | Metric | Meaning | Better |
 |---|---|---|
-| **NAQ** | Estimated chance (0–100) that a listener picks this model over a typical bench model in a blind A/B. Default voice only | Higher |
+| **NAQ** | How human the delivery sounds, estimated on a 0–100 scale for default voices | Higher |
 | **WER** | Word error rate: how much of the text a speech recognizer gets wrong. It catches failures; small gaps are noise | Lower |
 | **UTMOS** | Predicted naturalness, mostly how clean the audio is | Higher |
 | **SIM** | How closely a clone matches the reference voice | Higher |
 | **TTFA** | Time to first audio, cold (first run) and warm | Lower |
 | **RTFx** | Speed against realtime: 2× makes two seconds of audio per second | Higher |
 
-NAQ comes from a private model trained on the arena's blind votes; only its scores are published. Your ears and the [arena](https://5uck1ess-tts-arena.hf.space) votes outrank all of these. Details: [methodology](docs/methodology.md).
+NAQ is a prediction. A few points can depend on the prompt, so [listen side by side](https://5uck1ess.github.io/tts-bench/listen.html) before choosing. See [how we checked NAQ](docs/methodology.md#naq) or [vote in the blind arena](https://5uck1ess-tts-arena.hf.space).
 
 ## Quick start
 

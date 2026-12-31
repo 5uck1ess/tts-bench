@@ -71,7 +71,7 @@ def test_history_matches_only_original_artifacts(tmp_path, monkeypatch):
 @pytest.mark.parametrize("values,label", [
     ([], "Pending (0/3)"),
     ([20, 40], "Pending (2/3)"),
-    ([20, 40, 0], "20"),
+    ([20, 40, 0], "20.0"),
 ])
 def test_coverage_uses_selected_english_wavs(tmp_path, monkeypatch, capsys, values, label):
     monkeypatch.setattr(publish, "WORKTREE", tmp_path)

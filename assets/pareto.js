@@ -16,6 +16,19 @@
 
   function inFocus(p, focus) { return p.naq >= focus.naq && p.wer <= focus.wer; }
 
+  // Keep closely spaced frontier markers distinct without moving their data coordinates.
+  // Hit testing uses the original centers and the full pointer/touch tolerance.
+  function frontierRadius(dot, tops) {
+    var r = dot.r;
+    tops.forEach(function (other) {
+      if (dot !== other) {
+        var distance = Math.hypot(dot.x - other.x, dot.y - other.y);
+        r = Math.min(r, Math.max(3.5, (distance - 1) / 2.25));
+      }
+    });
+    return r;
+  }
+
   function overlap(a, b, pad) {
     var w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + pad;
     var h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) + pad;
@@ -95,7 +108,7 @@
   }
 
   var api = {frontier: frontier, dominates: dominates, inFocus: inFocus,
-             placeLabels: placeLabels, overlap: overlap};
+             placeLabels: placeLabels, overlap: overlap, frontierRadius: frontierRadius};
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
   // ---------------------------------------------------------------- browser
@@ -222,6 +235,7 @@
     hits = dots;
     var tops = dots.filter(function (d) { return d.front; })
       .sort(function (a, c) { return c.p.naq - a.p.naq; });
+    tops.forEach(function (d) { d.r = frontierRadius(d, tops); });
     // Stop at the first and last visible frontier models.
     if (tops.length > 1) {
       var points = tops.map(function (d) { return d.x + ',' + d.y; }).join(' ');
@@ -242,8 +256,8 @@
     var labels = el('g', {'class': 'pf-labels'}, svg);
     boxes.forEach(function (box, i) {
       var end = anchor(box, items[i]);
-      if (Math.hypot(end.x - items[i].x, end.y - items[i].y) > items[i].r + 9)
-        el('line', {x1: items[i].x, y1: items[i].y, x2: end.x, y2: end.y}, labels);
+      if (items[i].r < rFront || Math.hypot(end.x - items[i].x, end.y - items[i].y) > items[i].r + 9)
+        el('line', {x1: items[i].x, y1: items[i].y, x2: end.x, y2: end.y, 'class': tops[i].p.src}, labels);
     });
     var topLayer = el('g', {}, svg);
     tops.forEach(function (d) {
@@ -265,7 +279,7 @@
     boxes.forEach(function (box, i) {
       items[i].text.forEach(function (t, k) {
         el('text', {x: box.x + box.w / 2, y: box.y + font + 1 + k * (font + 2), 'text-anchor': 'middle',
-                    style: 'font-size:' + font + 'px'}, names, t);
+                    'data-label-id': tops[i].p.id, style: 'font-size:' + font + 'px'}, names, t);
       });
     });
 
@@ -376,6 +390,9 @@
   }
 
   function nearest(e) {
+    // A label can be much easier to tap than a point in a dense cluster.
+    var id = e.target.getAttribute('data-label-id');
+    if (id) return hits.find(function (d) { return d.p.id === id; });
     var r = svg.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     var best = null, dist = e.pointerType === 'touch' ? 30 : 20;
     hits.forEach(function (d) {

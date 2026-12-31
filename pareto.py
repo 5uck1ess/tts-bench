@@ -6,6 +6,7 @@ the frontier when the reader switches between local, hosted and both.
 """
 
 import json
+from decimal import ROUND_HALF_UP, Decimal
 from html import escape
 from pathlib import Path
 
@@ -15,7 +16,12 @@ SCRIPT_PATH = Path(__file__).parent / "assets" / "pareto.js"
 
 # The default view: the dense, high-quality corner. The page states these limits, how many
 # models they leave out, and names any frontier model outside them.
-FOCUS = {"naq": 60, "wer": 8.5}
+FOCUS = {"naq": 80, "wer": 8.5}
+
+
+def format_naq(value):
+    """Match JS toFixed(1) on the four-decimal value shared by both charts."""
+    return str(Decimal.from_float(round(float(value), 4)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
 
 
 def dominates(q, p):
@@ -53,10 +59,11 @@ STYLE = """<style>
 .pf-dot.front{stroke:var(--text);stroke-width:2.25;outline:none}
 .pf-dot.front:focus-visible{stroke:var(--accent);stroke-width:5}
 .pf-ring{fill:none;stroke:var(--text);stroke-width:2.5}
-.pf-labels line{stroke:var(--text);stroke-width:1.5;opacity:.85}
-.pf-names text{fill:var(--text);font-weight:650;paint-order:stroke;stroke:var(--panel);
+.pf-labels line{stroke:var(--local);stroke-width:1.5}
+.pf-labels line.hosted{stroke:var(--hosted)}
+.pf-names text{fill:var(--text);font-weight:650;paint-order:stroke;stroke:var(--panel);cursor:pointer;
  stroke-width:4px;stroke-linejoin:round}
-.pf-hover,.pf-names{pointer-events:none}
+.pf-hover{pointer-events:none}
 .pf-tip{position:absolute;pointer-events:none;background:var(--text);color:var(--bg);border-radius:7px;
  padding:.45rem .65rem;font-size:.85rem;line-height:1.35;white-space:nowrap;z-index:2}
 .pf-tip[hidden]{display:none}.pf-tip>*{display:block}
@@ -95,7 +102,7 @@ def _table(points):
     top = {p["id"] for p in frontier(points)}
     rows = "".join(
         f'<tr><td>{escape(p["name"])}</td><td>{"Hosted API" if p["src"] == "hosted" else "Local"}</td>'
-        f'<td class="num">{p["naq"]:.1f}</td><td class="num">{p["wer"]:.2f}%</td>'
+        f'<td class="num">{format_naq(p["naq"])}</td><td class="num">{p["wer"]:.2f}%</td>'
         f'<td>{"<span class=yes>Yes</span>" if p["id"] in top else ""}</td></tr>'
         for p in sorted(points, key=lambda p: (-p["naq"], p["wer"])))
     return ('<div class="table-scroll"><table><thead><tr><th>Model</th><th>Type</th>'
@@ -116,8 +123,8 @@ def render(points, missing=()):
                     for p in sorted(points, key=lambda p: p["name"].lower()))
     left_out = (f' Not plotted, because a score is missing: {escape(", ".join(sorted(missing)))}.'
                 if missing else "")
-    explain = guide(f"""<strong>NAQ</strong> is the estimated chance, 0–100, that a listener picks a model over a typical bench
-model in a blind A/B. <strong>Word error rate</strong> is how much of the text a speech recognizer gets
+    explain = guide(f"""<strong>NAQ</strong> estimates how human the delivery sounds on a 0–100 scale.
+Higher scores indicate more natural speech. <strong>Word error rate</strong> is how much of the text a speech recognizer gets
 wrong when it transcribes the clips. A model is on the <strong>frontier</strong> if no other model in the selected group
 improves one score without making the other worse. Local models have different licenses.</p>
 <p>These are the default-voice averages from the <a href="scores.html">Scores</a> page. The prompt set is

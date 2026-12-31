@@ -51,6 +51,14 @@ def test_browser_frontier_matches_python():
     assert got == FRONT
 
 
+def test_nearby_frontier_markers_keep_both_centers_visible():
+    dots = [{"x": x, "y": y, "r": 10} for x, y in [(0, 10), (4, 2), (80, 1)]]
+    radii = _node(READ + "console.log(JSON.stringify(d.map(p=>a.frontierRadius(p,d))))", dots)
+    assert min(radii) >= 3.5
+    assert radii[0] + 1.25 * radii[1] < (4 ** 2 + 8 ** 2) ** 0.5
+    assert radii[2] == 10
+
+
 def test_labels_do_not_overlap_in_a_crowd():
     items = [{"x": 300 + 12 * i, "y": 300 - 14 * i, "r": 10, "w": 130, "h": 21} for i in range(9)]
     bounds = {"x": 40, "y": 30, "w": 900, "h": 500}
@@ -108,14 +116,23 @@ def test_points_are_the_scores_page_values(site):
     publish.build_scores()
     scores = (site / "scores.html").read_text(encoding="utf-8")
     for p in points:
-        assert f'data-sort="{p["naq"]:.4f}"' in scores
+        assert f'data-sort="{p["naq"]:.4f}">{pareto.format_naq(p["naq"])}</td>' in scores
         assert f'data-sort="{p["wer"] / 100:.4f}"' in scores
+
+
+def test_naq_precision_matches_chart_at_half_tenths():
+    # JS (80.25).toFixed(1) is 80.3. Direct Python formatting would round to 80.2.
+    assert pareto.format_naq(80.25) == "80.3"
+    assert pareto.format_naq(80.24999) == "80.3"
+    assert pareto.format_naq(80.2499) == "80.2"
+    assert pareto.format_naq(100) == "100.0"
 
 
 def test_landing_leads_with_the_chart_and_links_every_page(site):
     publish.build_landing()
     html = (site / "index.html").read_text(encoding="utf-8")
     assert html.index('id="pareto"') < html.index('class="home-links"')
+    assert "estimates how human the delivery sounds" in html and "typical bench" not in html
     data = json.loads(re.search(r'id="pareto-data">(.*?)</script>', html, re.S).group(1))
     assert len(data["points"]) == 2 and data["focus"] == pareto.FOCUS
     for page in ("listen", "scores", "speed", "hosted", "capabilities", "archive"):
