@@ -170,3 +170,25 @@ def test_hosted_naq_means_takes_per_slug(tmp_path, monkeypatch):
                  "vend_x/cloning,p1_t1.wav,vend_x,1,5.0\n", encoding="utf-8")
     monkeypatch.setattr(publish, "NAQ_SCORES_CSV", n)
     assert publish._hosted_naq("default") == {"vend_x": 70.0}
+
+
+def test_five_take_publication(monkeypatch):
+    lookup = publish._read_scores_csv()
+    monkeypatch.setattr(publish, "_pick_clip", lambda *args: None)
+    def aggregate(model):
+        return publish._model_scores(model, publish.NAQ_PROMPTS, publish.LISTEN_DEFAULT_DIRS, lookup)
+
+    assert aggregate("chatterbox")["naq"] == 92.475
+    assert publish._hosted_naq()["bland_speech3"] == 60.84
+    assert publish._hosted_naq()["heygen_voice1"] == 93.935
+    partial = aggregate("sanotts_heart_nano")
+    assert partial["naq"] is None
+    assert partial["unavailable"] == ["3"]
+    assert 'data-sort="">Incomplete (15/20)' in publish._naq_cell(partial)
+    assert publish._model_scores("chatterbox", [], (), lookup, check_naq=False)["naq"] is None
+
+
+def test_missing_take_excludes_prompt_and_model():
+    prompts = {pid: [80.0] * 5 for pid in publish.NAQ_PROMPTS}
+    prompts["2"].pop()
+    assert publish._take_mean(prompts) is None

@@ -10,7 +10,7 @@
 
 ## TL;DR
 
-**102 default voices compared on the same English prompts** across 68 local models and 34 hosted APIs. Higher means more natural-sounding delivery. Farther left means fewer word errors. Pick a point on the interactive chart to hear the voice.
+**101 default voices compared** across 67 local models and 34 hosted APIs. Each naturalness score averages [five takes on each of four English prompts](scoring/naq_takes.csv). Higher means more natural-sounding delivery. Farther left means fewer word errors. Pick a point on the interactive chart to hear the voice.
 
 [![Default voices in the upper-left region of the benchmark. Blue circles are local models and amber diamonds are hosted APIs. The dashed line connects the best trade-offs between naturalness and word error rate.](assets/pareto-preview.png)](https://5uck1ess.github.io/tts-bench/)
 
