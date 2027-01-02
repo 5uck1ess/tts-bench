@@ -172,6 +172,8 @@ SCRIPT = r'''<script>
 
   function applyFilter() {
     const q = filterInput.value.toLowerCase().trim();
+    // Listen filters whole model cards and prompt sections together with source.
+    if (document.getElementById('view-by-model')) return;
     tables.forEach(t => {
       t.querySelectorAll('tbody tr').forEach(row => {
         const text = row.textContent.toLowerCase();

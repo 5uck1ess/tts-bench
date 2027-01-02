@@ -20,10 +20,10 @@
 
 | | |
 |---|---|
-| **[Listen](https://5uck1ess.github.io/tts-bench/listen.html)** | Every model on the same prompts, default voice and cloning |
+| **[Listen](https://5uck1ess.github.io/tts-bench/listen.html)** | Compare local models and hosted APIs on the same prompts, including voice cloning |
 | **[Scores](https://5uck1ess.github.io/tts-bench/scores.html)** | Naturalness, word errors and cloning similarity |
 | **[Speed](https://5uck1ess.github.io/tts-bench/speed.html)** | Time to first audio, realtime factor and memory, per machine |
-| **[Hosted APIs](https://5uck1ess.github.io/tts-bench/hosted.html)** | Paid services: clips, latency and price |
+| **[Hosted APIs](https://5uck1ess.github.io/tts-bench/hosted.html)** | API latency, pricing and cloning details |
 | **[Capabilities](https://5uck1ess.github.io/tts-bench/capabilities.html)** | Languages, licenses, cloning, CPU support, with filters |
 | **[Vote](https://5uck1ess-tts-arena.hf.space)** | Pick the better of two unnamed clips. No login, about 5 seconds a vote |
 
