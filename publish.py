@@ -675,7 +675,13 @@ _LISTEN_SCRIPT = '''<script>
   function openHash(){
     var h = location.hash.slice(1);
     if(!h) return;
-    var d = document.getElementById(h);
+    if(h === 'hosted'){
+      var hosted = document.querySelector('[data-listen-source="hosted"]');
+      if(hosted) hosted.click();
+      return;
+    }
+    var clone = h.startsWith('clone-api-');
+    var d = document.getElementById(h.replace(/^clone-api-/, 'm-api-'));
     if(!d || d.tagName !== 'DETAILS') return;
     if(d.hidden || (byModel.contains(d) && f.value)){
       f.value = '';
@@ -689,7 +695,8 @@ _LISTEN_SCRIPT = '''<script>
     }
     if(byModel && byModel.contains(d)){  // homepage links to one model's clips
       document.querySelector('[data-view="by-model"]').click();
-      d.scrollIntoView();
+      var target = clone && d.querySelector('.subsection.cloning');
+      (target || d).scrollIntoView();
     }
   }
   window.addEventListener('hashchange', openHash);
@@ -901,7 +908,7 @@ def build_listen():
         bm.append(_model_section("Default voice", default_clips.get(m, {}), m, "default", group_name))
         bm.append(_model_section(f"Cloning — {HOUSE_REF_LABEL}", cloning_clips.get(m, {}), m, "cloning", group_name,
                                  accent=True, ref_src=cloning_ref))
-        bm.append(_model_section("Cloning — Hosted APIs", api_cloning.get(m, {}), m, "cloning",
+        bm.append(_model_section(f"Cloning — {group_name}", api_cloning.get(m, {}), m, "cloning",
                                  group_name, accent=True, ref_src=api_ref))
         bm.append('</details>')
     bm.append('</div>')

@@ -11,7 +11,7 @@ whether hosted-only models can enter the gallery and arena).
 - **Speed:** time to first speech (first sample above −40 dBFS), measured from the US East Coast. The board shows warm-connection numbers, sampled over several days. HTTP and WebSocket are compared for vendors that offer both.
 - **Quality:** UTMOS, WER and Health, scored with the same pipeline as the local Scores lens.
 - **Price:** dollars per 1M characters, read from each vendor's pricing page.
-- Every clip is published.
+- [Listen](https://5uck1ess.github.io/tts-bench/listen.html#hosted) has all published takes and the cloning reference. The model names on Hosted APIs link directly to their recordings.
 
 **Cloning lens.** **25 of the 34 can clone over their API or console.** Each clones the same consented reference voice, published as "Reference voice". Each vendor gets the longest sample it accepts, so a product that needs more audio isn't penalised. The page shows each vendor's documented minimum and recommended length, and SIM scores the clone against the reference. The other 9 are listed with the reason they can't clone on our route: enterprise-only, sales-gated, dashboard-only, or none.
 
@@ -233,7 +233,7 @@ gates, nonce and Turnstile as the local pools. Pairs are drawn only within a poo
   that `merge.py` never reads.
 - `report.py` → a "Hosted" tab rendered from `results_hosted/` only.
 - Publishing: rebuild with `publish.py --rebuild-pages`, which doesn't commit. It writes new
-  `hosted/<slug>/` clip dirs and `hosted/_reference.wav` into `_gh-pages`, and they must be committed together with `hosted.html`,
+  `hosted/<slug>/` clip dirs and `hosted/_reference.wav` into `_gh-pages`, and they must be committed together with `hosted.html` and `listen.html`,
   or the clips 404. The rebuild also adds float-rounding noise to other pages; leave that out of the commit.
   Hosted is rebuilt only where the collector's `hosted/*/default/p1_t1.json` sidecars exist (the Windows
   collector); anywhere else the rebuild exits 0 and leaves `hosted.html` untouched. The exit code proves nothing: if any hosted provider's
@@ -311,6 +311,6 @@ gates, nonce and Turnstile as the local pools. Pairs are drawn only within a poo
 
 1. Answer the open questions; Tym enters keys (DPAPI, own terminal).
 2. Refactor the collector into adapters; `--probe` each provider; check ToS.
-3. One sweep per provider (both lenses, 3 takes) → score on Linux → Hosted tab (Listen + Scores).
+3. One sweep per provider (both lenses, 3 takes) → score on Linux → Listen for audio, Hosted APIs for measurements.
 4. Speed sampling over ≥3 days → hosted speed table.
 5. Arena pools.
