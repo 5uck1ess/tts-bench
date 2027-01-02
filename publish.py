@@ -568,16 +568,12 @@ def _pick_clip(dirs, model, pid):
 
 
 _LISTEN_GUIDE = guide(
-    'One clip per model per voice mode. Audio is '
-    '<strong>rig-independent</strong> (same weights → same output), so each sample is sourced '
-    'once from the highest-fidelity available rig — Windows RTX 5090 where possible, else Linux, '
-    'else Mac. The small tag on each row shows the source rig·device. '
-    '<strong>Default voice</strong> = the model\'s own preset/built-in speaker; '
-    '<strong>Cloning</strong> = the model imitating one reference voice '
-    '(the house reference). Switch <strong>By prompt</strong> (compare every '
-    'model on one sentence) and <strong>By model</strong> (audition one model across prompts) '
-    'below; only one clip plays at a time. Speed per rig is on the '
-    '<a href="speed.html">Speed</a> page.'
+    'Choose <strong>By prompt</strong> to hear the same sentence across models or '
+    '<strong>By model</strong> to hear one voice across prompts. Only one clip plays at a time. '
+    'Local clips come from the first available rig in Windows, Linux, Mac order. '
+    'For hosted APIs, switch takes beside the player. '
+    'Cloning uses different reference speakers for local models and hosted APIs. '
+    'Play the reference above each group to hear its target.'
 )
 
 NAV = (("index", "Overview"), ("listen", "Listen"), ("scores", "Scores"), ("speed", "Speed"),
@@ -616,19 +612,64 @@ _LISTEN_SCRIPT = '''<script>
     });
   });
 
-  // Filtering: open collapsed panels so matches inside are visible, and hide
-  // whole model cards in the by-model view whose name doesn't match.
   var f = document.getElementById('filter');
-  if(f) f.addEventListener('input', function(){
-    var q = this.value.trim().toLowerCase();
-    if(q){ document.querySelectorAll('#view-by-prompt details.panel').forEach(function(d){ d.open = true; }); }
-    document.querySelectorAll('#view-by-model details.panel').forEach(function(d){
-      var name = d.querySelector('summary').textContent.toLowerCase();
-      var hit = !q || name.indexOf(q) !== -1;
-      d.style.display = hit ? '' : 'none';
+  var sources = document.querySelectorAll('[data-listen-source]');
+  var source = 'both';
+  function matches(node){
+    return source === 'both' || node.dataset.origin === source;
+  }
+  function refresh(){
+    var q = f.value.trim().toLowerCase();
+    var count = 0;
+    byModel.querySelectorAll('details.panel').forEach(function(d){
+      var hit = matches(d) && d.dataset.search.includes(q);
+      d.hidden = !hit;
+      if(hit) count++;
       if(hit && q) d.open = true;
     });
+    byPrompt.querySelectorAll('details.panel').forEach(function(d){
+      var total = 0;
+      d.querySelectorAll('.subsection').forEach(function(section){
+        var n = 0;
+        section.querySelectorAll('tbody tr').forEach(function(row){
+          row.hidden = !matches(row) || !row.dataset.search.includes(q);
+          if(!row.hidden) n++;
+        });
+        section.hidden = !n;
+        section.querySelector('.sub-head .muted').textContent = '(' + n + ')';
+        total += n;
+      });
+      d.hidden = !total;
+      var jump = byPrompt.querySelector('a[href="#' + d.id + '"]');
+      if(jump) jump.hidden = !total;
+      if(total && q) d.open = true;
+    });
+    var jumpers = byPrompt.querySelector('.prompt-jumper');
+    if(jumpers) jumpers.hidden = !count;
+    document.getElementById('listen-result').textContent = count ?
+      count + (count === 1 ? ' model' : ' models') : 'No models match. Try another name or source.';
+    document.querySelectorAll('audio').forEach(function(a){
+      if(!a.paused && a.closest('[hidden]')) a.pause();
+    });
+  }
+  sources.forEach(function(b){
+    b.addEventListener('click', function(){
+      source = b.dataset.listenSource;
+      pickOne(sources, b);
+      refresh();
+    });
   });
+  f.addEventListener('input', refresh);
+  document.getElementById('reset-sort').addEventListener('click', refresh);
+  document.addEventListener('change', function(e){
+    if(e.target.matches('.listen-take')){
+      var player = e.target.previousElementSibling;
+      var playing = !player.paused;
+      player.src = e.target.value;
+      if(playing) player.play().catch(function(){});
+    }
+  });
+  refresh();
 
   // Prompt-jumper anchors expand their target prompt.
   function openHash(){
@@ -636,7 +677,16 @@ _LISTEN_SCRIPT = '''<script>
     if(!h) return;
     var d = document.getElementById(h);
     if(!d || d.tagName !== 'DETAILS') return;
+    if(d.hidden || (byModel.contains(d) && f.value)){
+      f.value = '';
+      if(sources.length) sources[0].click();
+      else refresh();
+    }
     d.open = true;
+    if(byPrompt.contains(d)){
+      document.querySelector('[data-view="by-prompt"]').click();
+      d.scrollIntoView();
+    }
     if(byModel && byModel.contains(d)){  // homepage links to one model's clips
       document.querySelector('[data-view="by-model"]').click();
       d.scrollIntoView();
@@ -659,10 +709,37 @@ def _audio_name(model, sources):
     return "Pocket-TTS (mixed sources)" if names else "Pocket-TTS"
 
 
+def _hosted_takes(slug, mode, pid):
+    """Use only public recordings, including on builds without provider credentials."""
+    folder = WORKTREE / "hosted" / slug / mode
+    return [(t, wav.relative_to(WORKTREE).as_posix()) for t in (1, 2, 3)
+            if (wav := folder / f"p{pid}_t{t}.wav").is_file()]
+
+
 def build_listen():
     """Build listen.html — one consolidated gallery: every model on every prompt,
-    default voice + cloning, one clip per model sourced from the best rig."""
-    prompts = _all_prompt_ids(LISTEN_DEFAULT_DIRS) or _all_prompt_ids(LISTEN_CLONING_DIRS)
+    one local clip from the best available rig plus the published API takes."""
+    from scripts.hosted.catalog import CATALOG
+
+    hosted_names = {"api-" + slug: info[0] for slug, info in CATALOG.items()}
+    takes = {}
+
+    def hosted_clips(mode):
+        clips = {}
+        for slug in CATALOG:
+            for pid in PROMPT_INFO:
+                paths = _hosted_takes(slug, mode, pid)
+                if paths:
+                    first = paths[0][1]
+                    takes[first] = paths
+                    clips.setdefault("api-" + slug, {})[pid] = (first, "API", "")
+        return clips
+
+    api_default = hosted_clips("default")
+    api_cloning = hosted_clips("cloning")
+    api_ref = "hosted/_reference.wav" if (WORKTREE / "hosted/_reference.wav").is_file() else None
+    prompts = _sort_prompt_ids(set(_all_prompt_ids(LISTEN_DEFAULT_DIRS + LISTEN_CLONING_DIRS))
+                               | {pid for mp in [*api_default.values(), *api_cloning.values()] for pid in mp})
     raw_default = set().union(*(_ok_models(n) for n in LISTEN_DEFAULT_DIRS)) if LISTEN_DEFAULT_DIRS else set()
     raw_cloning = set().union(*(_ok_models(n) for n in LISTEN_CLONING_DIRS)) if LISTEN_CLONING_DIRS else set()
     # No-preset models clone the reference even in their "default" run, so their
@@ -682,7 +759,7 @@ def build_listen():
             break
 
     def _by_name(models):
-        return sorted(models, key=lambda m: _display_name(m).lower())
+        return sorted(models, key=lambda m: (hosted_names.get(m) or _display_name(m)).lower())
 
     # Pick each clip once, then render it into both the by-prompt and by-model views.
     def _clips_for(dirs, models):
@@ -706,17 +783,28 @@ def build_listen():
                 picked[m] = mp
         return picked
 
-    default_clips = _clips_for(LISTEN_DEFAULT_DIRS, default_models)
+    default_clips = {**_clips_for(LISTEN_DEFAULT_DIRS, default_models), **api_default}
     cloning_clips = _cloning_clips(cloning_models)
 
     @cache  # Only for this build. A later build may pick up replacement WAVs.
     def _clip_name(model, directory):
-        return _audio_name(model, [directory])
+        return hosted_names.get(model) or _audio_name(model, [directory])
 
     def _audio(src):
-        return f'<audio controls preload="none" src="{escape(src)}"></audio>'
+        player = f'<audio controls preload="none" src="{escape(src)}"></audio>'
+        if len(takes.get(src, ())) > 1:
+            options = "".join(f'<option value="{escape(path)}">Take {number}</option>'
+                              for number, path in takes[src])
+            player += f'<select class="listen-take field" aria-label="Choose recording">{options}</select>'
+        return player
+
+    def _attrs(m, name):
+        origin = "hosted" if m in hosted_names else "local"
+        return f'data-origin="{origin}" data-search="{escape((name + " " + m).lower())}"'
 
     def _src_cell(rig_short, dev):
+        if rig_short == "API":
+            return '<td><span class="badge hosted">Hosted API</span></td>'
         return f'<td class="dev">{escape(rig_short)}·{escape(dev)}</td>'
 
     def _badges(m):
@@ -745,8 +833,9 @@ def build_listen():
         b.append('<table><thead><tr><th>Model</th><th>Size</th>'
                  '<th>Source</th><th>Audio</th></tr></thead><tbody>')
         for (m, (src, rig_short, dev)) in rows:
-            b.append('<tr>'
-                     f'<td>{escape(_clip_name(m, src.split("/", 1)[0]))}{_issue_badge(m, mode)}</td>'
+            name = _clip_name(m, src.split("/", 1)[0])
+            b.append(f'<tr {_attrs(m, name)}>'
+                     f'<td>{escape(name)}{_issue_badge(m, mode)}</td>'
                      f'<td class="muted">{escape(MODEL_SIZE.get(m, "—"))}</td>'
                      f'{_src_cell(rig_short, dev)}'
                      f'<td>{_audio(src)}</td></tr>')
@@ -756,7 +845,7 @@ def build_listen():
     bp = ['<div id="view-by-prompt">']
     if len(prompts) > 3:
         bp.append('<nav class="prompt-jumper">Jump to: '
-                  + " · ".join(f'<a href="#p{escape(pid)}">P{escape(pid)}</a>' for pid in prompts)
+                  + " ".join(f'<a href="#p{escape(pid)}">P{escape(pid)}</a>' for pid in prompts)
                   + '</nav>')
     for i, pid in enumerate(prompts):
         summ = f'Prompt {escape(pid)}'
@@ -769,6 +858,8 @@ def build_listen():
         bp.append(_prompt_section("Default voice", default_clips, pid, "default"))
         bp.append(_prompt_section(f"Cloning — {HOUSE_REF_LABEL}", cloning_clips, pid, "cloning",
                                   accent=True, ref_src=cloning_ref))
+        bp.append(_prompt_section("Cloning — Hosted APIs", api_cloning, pid, "cloning",
+                                  accent=True, ref_src=api_ref))
         bp.append('</details>')
     bp.append('</div>')
 
@@ -790,36 +881,42 @@ def build_listen():
             # Show the source version per clip when the group spans releases.
             name = _clip_name(model, src.split("/", 1)[0])
             detail = f' · {escape(name)}' if name != group_name else ""
-            # Hidden model name so the shared text filter matches by-model rows.
-            b.append(f'<tr><td>P{escape(pid)}<span hidden> {escape(model)} '
-                     f'{escape(name)}</span>{detail}</td>'
+            b.append(f'<tr><td>P{escape(pid)}{detail}</td>'
                      f'{_src_cell(rig_short, dev)}<td>{_audio(src)}</td></tr>')
         b.append('</tbody></table></div>')
         return "".join(b)
 
     bm = ['<div id="view-by-model" style="display:none">']
-    for m in _by_name(set(default_clips) | set(cloning_clips)):
+    for m in _by_name(set(default_clips) | set(cloning_clips) | set(api_cloning)):
         rel = _release_label(m)
         meta = escape(MODEL_SIZE.get(m, "—")) + (f' · {escape(rel)}' if rel else "")
         sources = {clip[0].split("/", 1)[0] for group in (default_clips, cloning_clips)
                    for clip in group.get(m, {}).values()}
-        group_name = _audio_name(m, sources)
-        bm.append(f'<details class="panel" id="m-{escape(m)}"><summary>{escape(group_name)} '
+        group_name = hosted_names.get(m) or _audio_name(m, sources)
+        if m in hosted_names:
+            meta = '<span class="badge hosted">Hosted API</span>'
+        bm.append(f'<details class="panel" id="m-{escape(m)}" {_attrs(m, group_name)}><summary>{escape(group_name)} '
                   f'<span class="summary-meta">{meta}</span> '
                   f'{_badges(m)}{_issue_badge(m, "default")}{_issue_badge(m, "cloning")}</summary>')
         bm.append(_model_section("Default voice", default_clips.get(m, {}), m, "default", group_name))
         bm.append(_model_section(f"Cloning — {HOUSE_REF_LABEL}", cloning_clips.get(m, {}), m, "cloning", group_name,
                                  accent=True, ref_src=cloning_ref))
+        bm.append(_model_section("Cloning — Hosted APIs", api_cloning.get(m, {}), m, "cloning",
+                                 group_name, accent=True, ref_src=api_ref))
         bm.append('</details>')
     bm.append('</div>')
 
+    switch = segmented("Model source", "listen-source", [
+        ("both", "Both"), ("local", '<i class="key"></i>Local'),
+        ("hosted", '<i class="key hosted"></i>Hosted APIs')]) if takes else ""
     out = ['<!doctype html>',
            '<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
            '<title>tts-bench — Listen</title>',
            FAVICON_LINK, STYLE,
            '</head><body>', _site_top("listen", "Listen"), _LISTEN_GUIDE,
            '<div class="pickers">' + segmented("Group clips", "view", [
-               ("by-prompt", "By prompt"), ("by-model", "By model")]) + '</div>',
+               ("by-prompt", "By prompt"), ("by-model", "By model")]) + switch +
+           '<span class="muted" id="listen-result" role="status"></span></div>',
            "".join(bp), "".join(bm),
            SCRIPT, _LISTEN_SCRIPT, '</body></html>']
     (WORKTREE / "listen.html").write_text("\n".join(out), encoding="utf-8")
@@ -1259,10 +1356,11 @@ def frontier_points():
         name, price, note = CATALOG[slug]
         # A dash or "token" is not a price per character, so only the note is shown.
         per = f"{price} per 1M characters" if any(c.isdigit() for c in price) else ""
-        clip = f"hosted/{slug}/default/p1_t1.wav"
+        clip = next((path for pid in PROMPT_INFO
+                     for _, path in _hosted_takes(slug, "default", pid)), None)
         add(slug, "hosted", name, agg, model=model_shown(slug),
             price="; ".join(x for x in (per, note) if x),
-            clip=clip if (WORKTREE / clip).exists() else None, listen="hosted.html#default")
+            clip=clip, listen=f"listen.html#m-api-{slug}" if clip else "hosted.html#default")
     return points, missing
 
 
@@ -1475,10 +1573,10 @@ def build_landing():
     points, missing = frontier_points()
     n_hosted = sum(p["src"] == "hosted" for p in points)
     links = (
-        ("listen", "Listen", "every model on the same prompts, default voice and cloning"),
+        ("listen", "Listen", "local models and hosted APIs on the same prompts"),
         ("scores", "Scores", "naturalness, word errors, cloning similarity"),
         ("speed", "Speed", "first audio, realtime factor and memory on each rig"),
-        ("hosted", "Hosted APIs", "paid services: clips, latency, price"),
+        ("hosted", "Hosted APIs", "API latency, price and cloning details"),
         ("capabilities", "Capabilities", "languages, licenses, cloning, CPU support"),
         ("https://5uck1ess-tts-arena.hf.space", "Vote ↗", "pick the better of two unnamed clips"),
     )
@@ -1606,11 +1704,11 @@ def build_hosted():
 def build_top_level():
     """Regenerate every top-level landing page from the canonical dirs in the worktree."""
     _copy_branding_assets()
+    build_hosted()  # Stage API samples before building the shared gallery.
     build_listen()
     build_speed_hub()
     build_scores()
     build_capabilities()
-    build_hosted()
     build_archive_index()
     build_landing()  # last: counts depend on the dirs, not the other pages
 

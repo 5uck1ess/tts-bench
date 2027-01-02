@@ -437,8 +437,8 @@ def build(worktree, head, foot):
     page = [
         head,
         guide(f'{len(rows)} paid TTS APIs, each with its documented default '
-        'voice, on the same prompts as the local board. Kept off the local board by default; '
-        'the Scores page can show them side by side (default voice only). <strong>First speech</strong> = ms until audible speech on a warm '
+        'voice, on the same prompts as the local board. Compare them side by side on <a href="listen.html">Listen</a>. '
+        '<strong>First speech</strong> = ms until audible speech on a warm '
         f'connection, measured from Eastern US ({escape(span)}); hover it for p90 and call '
         'counts. <strong>UTMOS</strong>, <strong>WER</strong>, <strong>SIM</strong> and '
         '<strong>Health</strong> mean the same as on the <a href="scores.html">Scores</a> page: the '

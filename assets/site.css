@@ -77,6 +77,8 @@ h3 .muted, h2 .muted { font-weight: 400; font-size: .92rem; }
 .button { cursor: pointer; white-space: nowrap; }
 .button:hover { background: var(--raised); }
 .field { width: 15rem; min-width: 0; }
+.listen-take.field { width: auto; margin-left: .5rem; vertical-align: middle; padding: .3rem .45rem; }
+#view-by-prompt .prompt-jumper a { margin-right: .55rem; }
 .field::placeholder { color: var(--muted); opacity: 1; }
 /* Segmented control: pick one of a few. Every toggle on the site uses it. */
 .seg { display: inline-flex; max-width: 100%; border: 1px solid var(--control-border);
@@ -241,6 +243,8 @@ tr.flagged td:first-child::after { content: " \26A0"; color: var(--fail); }
   details.panel :is(th, td) { padding-inline: .35rem; }
   details.panel :is(th, td):first-child { min-width: 0; }
   details.panel td audio { width: 112px; }
+  .listen-take.field { display: block; width: 112px; margin: .25rem 0 0; }
+  #view-by-prompt td:first-child { overflow-wrap: anywhere; }
   .hgrid .lbl { display: inline; }
   .hgrid.ab, .hgrid.det { grid-template-columns: 1fr 1fr; }
   .hgrid.ab .num, .hgrid.det .num { text-align: left; }

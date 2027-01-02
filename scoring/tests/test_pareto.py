@@ -160,3 +160,27 @@ def test_every_page_uses_the_one_stylesheet(site):
     assert len(pages) >= 6
     for page in pages:
         assert page.read_text(encoding="utf-8").count(css) == 1, page.name
+
+
+def test_listen_mixes_public_api_takes_with_local_clips(site):
+    for rel in ("hosted/neutts_max/default/p1_t2.wav", "hosted/neutts_max/default/p1_t3.wav",
+                "hosted/neutts_max/cloning/p2_t1.wav", "hosted/_reference.wav",
+                "hosted/not_a_vendor/default/p1_t1.wav"):
+        path = site / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"x")
+    publish.build_listen()
+    html = (site / "listen.html").read_text(encoding="utf-8")
+    prompt, model = html.split('<div id="view-by-model"')
+    for view in (prompt, model):
+        assert 'src="windows-default/kokoro_cuda_p1.wav"' in view
+        assert 'src="hosted/neutts_max/default/p1_t2.wav"' in view
+        assert 'value="hosted/neutts_max/default/p1_t3.wav">Take 3' in view
+        assert "hosted/neutts_max/default/p1_t1.wav" not in view
+        assert 'src="hosted/neutts_max/cloning/p2_t1.wav"' in view
+        assert 'src="hosted/_reference.wav"' in view
+        assert "not_a_vendor" not in view
+    assert 'id="m-api-neutts_max"' in model
+    point = next(p for p in publish.frontier_points()[0] if p["src"] == "hosted")
+    assert point["listen"] == "listen.html#m-api-neutts_max"
+    assert point["clip"] == "hosted/neutts_max/default/p1_t2.wav"
