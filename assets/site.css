@@ -199,9 +199,6 @@ tr.flagged td:first-child::after { content: " \26A0"; color: var(--fail); }
 .hgrid > .h { font-weight: 600; border-bottom: 1px solid var(--border); padding-bottom: .4rem; }
 .hgrid.ab { grid-template-columns: minmax(9rem, 1.2fr) repeat(3, auto) minmax(10rem, 2fr); }
 .hgrid.det { grid-template-columns: minmax(10rem, 1.5fr) repeat(6, auto); }
-.hgrid.listen { grid-template-columns: minmax(9rem, 1fr) repeat(3, minmax(0, 1.3fr)); }
-.hgrid.listen audio { width: 100%; }
-.hgrid .wide { grid-column: span 3; }
 .hgrid .lbl { display: none; color: var(--muted); }
 
 /* ---------- homepage links, per-run summary cards ---------- */
@@ -251,8 +248,6 @@ tr.flagged td:first-child::after { content: " \26A0"; color: var(--fail); }
   .hgrid > .h { display: none; }
   .hgrid > .name { grid-column: 1 / -1; margin-top: .6rem; font-weight: 600; }
   .hgrid.ab > .note { grid-column: 1 / -1; }
-  .hgrid.listen { grid-template-columns: 1fr; }
-  .hgrid .wide { grid-column: auto; }
 }
 @media (max-width: 600px) {
   .score-bar-row { grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .6rem; }

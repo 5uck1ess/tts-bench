@@ -7,8 +7,8 @@ build_top_level(); reads only hosted data, never the local board's:
     scoring/hosted_scores.csv                       UTMOS / WER / SIM / Health (score_hosted.py, Linux)
 
 Layout follows the Scores page: one short reading guide, then tabs (Default voice / Cloning /
-Speed detail). Each lens tab is the Scores pattern (bar chart, sortable table) followed by its
-clips. The shared sort script sorts every table on a page by one column index, so both tables
+Speed detail). Each lens uses a chart and sortable table with model links to Listen.
+The shared sort script sorts every table on a page by one column index, so both tables
 keep their lead metric in column 1 (UTMOS / SIM); the speed sections are CSS grids.
 
 Clips are copied to <worktree>/hosted/<slug>/<lens>/p<N>_t<take>.wav (all takes: no cherry-picking).
@@ -65,14 +65,9 @@ NO_CLONE = {
 
 TAB_SCRIPT = """<script>
 (function(){
-  // Only one clip plays at a time, same as the Listen page. 'play' doesn't bubble, so capture it.
-  document.addEventListener('play', function(e){
-    document.querySelectorAll('audio').forEach(function(a){ if(a !== e.target) a.pause(); });
-  }, true);
   var tabs = document.querySelectorAll('#mode-tabs button');
   var subs = document.querySelectorAll('.subsection[data-mode]');
   function show(m){
-    document.querySelectorAll('audio').forEach(function(a){ a.pause(); });
     subs.forEach(function(s){ s.style.display = s.dataset.mode === m ? '' : 'none'; });
     pickOne(tabs, document.querySelector('#mode-tabs [data-mode="' + m + '"]'));
     try { history.replaceState(null, '', '#' + m); } catch (e) {}
@@ -169,12 +164,15 @@ def _health_td(flags):
             f'trusting">⚠ {escape(label)}</span></td>')
 
 
-def _name_td(slug, via=""):
+def _name_td(slug, via="", *, listen=None):
     """Vendor name plus the model id we called; the chart reads data-name."""
     model = model_shown(slug)
+    name = escape(CATALOG[slug][0])
+    if listen:
+        name = f'<a href="listen.html#{listen}-api-{escape(slug)}">{name}</a>'
     return (f'<td data-name="{escape(CATALOG[slug][0])}" data-model="{escape(model)}" '
             f'title="{escape(model_title(slug))}{via}">'
-            f'{escape(CATALOG[slug][0])}<code class="model-id">{escape(model)}</code></td>')
+            f'{name}<code class="model-id">{escape(model)}</code></td>')
 
 
 def _metric_td(key, v, spec=".3f"):
@@ -229,7 +227,7 @@ def _row_data(samples, scores):
     return out
 
 
-def _main_table(rows):
+def _main_table(rows, available=()):
     # Same columns, cells and definitions as the Scores page's table (metric first, Health
     # triage), plus what only the hosted board has: speed and price. Plain-text headers: the
     # shared sort script rewrites th.textContent.
@@ -261,13 +259,14 @@ def _main_table(rows):
         else:
             mark = ""
             tip = f'p90 {_ms(sp["p90"])} ms · {sp["n"]} calls · {sp["err"]} errors · {d["tr"]}'
+        target = "m" if d["slug"] in available else None
         via = " · via OpenRouter" if cls.route == "openrouter" else ""
         note = "*" if d["pnote"] else ""
         ptitle = f' title="{escape(d["pnote"])}"' if d["pnote"] else ""
         td_cls = "num" if qualified else "num muted"
         sort_ms = ms if qualified else None
         body.append(
-            f'<tr>{_name_td(d["slug"], via)}'
+            f'<tr>{_name_td(d["slug"], via, listen=target)}'
             + _metric_td("utmos", d["um"]) + _metric_td("wer", d["we"]) + _health_td(d["flags"])
             + f'<td class="{td_cls}" data-metric="ttfa"{_ds(sort_ms)} title="{escape(tip)}">'
               f'{_ms(ms)}{mark}</td>'
@@ -335,7 +334,7 @@ def _first_num(v):
     return float(m.group()) if m else None
 
 
-def _clone_table(scores):
+def _clone_table(scores, available=()):
     """Same layout as the default table: metrics first (SIM, UTMOS, WER, Health), then the
     sample each vendor was sent against its documented minimum."""
     from .providers.clone import MIN_REC
@@ -350,9 +349,10 @@ def _clone_table(scores):
     for slug, info in reg.items():
         cls = ADAPTERS[slug]
         sc = scores["cloning"].get(slug, {})
+        target = "clone" if slug in available else None
         mn, rec = MIN_REC.get(slug, ("—", "—"))
         body.append(
-            f'<tr>{_name_td(slug)}' + _metric_td("sim", sc.get("sim"))
+            f'<tr>{_name_td(slug, listen=target)}' + _metric_td("sim", sc.get("sim"))
             + _metric_td("utmos", sc.get("utmos")) + _metric_td("wer", sc.get("wer"))
             + _health_td(sc.get("flags", []))
             + f'<td class="num" data-sort="{info["seconds"]}">{info["seconds"]:g} s</td>'
@@ -371,62 +371,41 @@ def _clone_table(scores):
             f'<ul class="meta">{why}</ul></details>')
 
 
-def _listen(worktree, lens="default"):
-    dest = worktree / "hosted"
-    out = []
-    slugs = [s for s in ADAPTERS if s not in SKIP and
-             (lens == "default" or s in _clone_slugs())]
-    for pid, lang, text in PROMPTS:
-        rows = []
-        for slug in slugs:
-            cls = ADAPTERS[slug]
-            name = escape(CATALOG.get(slug, (slug,))[0])
-            langs = (cls.clone_langs or cls.langs) if lens == "cloning" else cls.langs
-            if lang not in langs:
-                rows.append(f'<div class="name">{name}</div><div class="muted wide">not offered in '
-                            f'{escape(lang)}</div>')
-                continue
-            cells = []
-            for take in (1, 2, 3):
-                src = OUT / slug / lens / f"p{pid}_t{take}.wav"
-                if not src.exists():
-                    cells.append('<div class="muted">missing</div>')
-                    continue
-                d = dest / slug / lens
-                d.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(src, d / src.name)
-                cells.append(f'<div><audio controls preload="none" '
-                             f'src="hosted/{slug}/{lens}/{src.name}"></audio></div>')
-            rows.append(f'<div class="name">{name}</div>{"".join(cells)}')
-        short = escape(text[:90]) + ("…" if len(text) > 90 else "")
-        out.append(f'<details class="panel" id="{lens[0]}p{pid}"{" open" if pid == 1 else ""}>'
-                   f'<summary>Prompt {pid} <span class="summ-text">[{escape(lang)}] "{short}"'
-                   f'</span></summary><div class="hgrid listen"><div class="h">Model</div>'
-                   f'<div class="h">Take 1</div><div class="h">Take 2</div>'
-                   f'<div class="h">Take 3</div>{"".join(rows)}</div></details>')
-    jump = " · ".join(f'<a href="#{lens[0]}p{pid}">P{pid}</a>' for pid, _, _ in PROMPTS)
-    return f'<nav class="prompt-jumper">Jump to: {jump}</nav>' + "".join(out)
-
-
-def _clone_intro(worktree):
+def _stage_audio(worktree):
+    """Publish the public WAVs for Listen independently of the metrics tables."""
     from .core import REF_DIR
+
+    dest = worktree / "hosted"
+    available = {"default": set(), "cloning": set()}
+    clones = _clone_slugs()
+    for slug, cls in ADAPTERS.items():
+        if slug in SKIP:
+            continue
+        for mode, models in available.items():
+            if mode == "cloning" and slug not in clones:
+                continue
+            langs = (cls.clone_langs or cls.langs) if mode == "cloning" else cls.langs
+            for pid, lang, _ in PROMPTS:
+                if lang not in langs:
+                    continue
+                for take in (1, 2, 3):
+                    src = OUT / slug / mode / f"p{pid}_t{take}.wav"
+                    if src.is_file():
+                        folder = dest / slug / mode
+                        folder.mkdir(parents=True, exist_ok=True)
+                        shutil.copy2(src, folder / src.name)
+                        models.add(slug)
     ref = REF_DIR / "tym_hosted_full.wav"
-    player = ""
-    if ref.exists():
-        (worktree / "hosted").mkdir(parents=True, exist_ok=True)
-        shutil.copy2(ref, worktree / "hosted" / "_reference.wav")
-        player = ('<div class="ref-row"><span class="ref-label">Reference voice</span>'
-                  '<audio controls preload="none" src="hosted/_reference.wav"></audio>'
-                  '<span class="muted">full recording, consented by the speaker</span></div>')
-    return ('<div class="meta">Each product clones the same consented voice through its own '
-            'API. <strong>Sample lengths differ on purpose:</strong> each gets the longest cut it '
-            'accepts, because some need more audio for a good clone. SIM = speaker similarity '
-            'to the reference (WavLM, same as the local board), higher is closer.</div>' + player)
+    if ref.is_file():
+        dest.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ref, dest / "_reference.wav")
+    return available
 
 
 def build(worktree, head, foot):
     """Write <worktree>/hosted.html. `head` = page head + controls + logo (publish.py owns the
     shared style); `foot` = shared scripts + closing tags."""
+    available = _stage_audio(worktree)
     samples, scores = _samples(), _scores()
     days = sorted({r["ts"][:10] for r in samples})
     span = f"{days[0]} → {days[-1]}" if days else "sampling pending"
@@ -437,7 +416,7 @@ def build(worktree, head, foot):
     page = [
         head,
         guide(f'{len(rows)} paid TTS APIs, each with its documented default '
-        'voice, on the same prompts as the local board. Compare them side by side on <a href="listen.html">Listen</a>. '
+        'voice, on the same prompts as the local board. '
         '<strong>First speech</strong> = ms until audible speech on a warm '
         f'connection, measured from Eastern US ({escape(span)}); hover it for p90 and call '
         'counts. <strong>UTMOS</strong>, <strong>WER</strong>, <strong>SIM</strong> and '
@@ -446,20 +425,19 @@ def build(worktree, head, foot):
         '* = hover for a note. † = provisional (sweep only, or fewer than 10 calls across 3 days; '
         'excluded from the speed ranking). ‡ = no streaming (the whole file arrives at once), so no '
         'first-speech time.'),
-        f'<div class="pickers">{segmented("Section", "mode", tabs, "mode-tabs")}</div>',
+        f'<div class="pickers">{segmented("Section", "mode", tabs, "mode-tabs")}'
+        '<a href="listen.html#hosted">Listen to hosted voices →</a></div>',
         '<div class="subsection" data-mode="default"><h3 class="sub-head">Default voice '
         '<span class="muted">· naturalness, intelligibility, speed, price</span></h3>',
         score_chart([("utmos", "UTMOS ↑"), ("wer", "WER ↓", {"dir": "asc"}),
                      ("ttfa", "First speech ↓", {"dir": "asc", "decimals": 0, "unit": " ms"})]),
-        _main_table(rows),
-        '<h3 class="sub-head">Listen: default voice</h3>',
-        '<div class="meta">Every take of every prompt, nothing cherry-picked.</div>',
-        _listen(worktree), '</div>',
+        _main_table(rows, available["default"]), '</div>',
         '<div class="subsection cloning" data-mode="cloning" style="display:none">',
         '<h3 class="sub-head">Cloning <span class="muted">· fidelity, naturalness, '
-        'intelligibility</span></h3>', _clone_intro(worktree),
-        score_chart([("sim", "SIM ↑"), ("utmos", "UTMOS ↑")]), _clone_table(scores),
-        '<h3 class="sub-head">Listen: cloned voice</h3>', _listen(worktree, "cloning"), '</div>',
+        'intelligibility</span></h3>',
+        '<div class="meta">Each API received the longest sample it accepts from the same consented '
+        'speaker. SIM measures similarity to that speaker. Select a model to hear the reference and its clones.</div>',
+        score_chart([("sim", "SIM ↑"), ("utmos", "UTMOS ↑")]), _clone_table(scores, available["cloning"]), '</div>',
         '<div class="subsection" data-mode="speed" style="display:none">',
         '<div class="meta">Warm calls on one fixed English sentence, fastest qualified first. '
         '<em>Delivery p3</em> = the full prompt-3 clip including vendor pacing (some stream at '

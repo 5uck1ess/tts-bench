@@ -146,3 +146,33 @@ def test_committed_samples_preserve_existing_qualified_board():
     ]
     assert "fish_drama3" in qualified
     assert len(qualified) >= 27
+
+
+def test_hosted_links_to_listen_and_stages_only_public_audio(tmp_path, monkeypatch):
+    from scripts.hosted import core
+
+    source, dest = tmp_path / "source", tmp_path / "site"
+    dest.mkdir()
+    slug = "eleven_v4"
+    monkeypatch.setattr(page, "OUT", source)
+    monkeypatch.setattr(core, "REF_DIR", source)
+    monkeypatch.setattr(page, "_clone_slugs", lambda: {slug: {"seconds": 30}})
+    monkeypatch.setattr(page, "_samples", lambda: [])
+    monkeypatch.setattr(page, "_scores", lambda: {"default": {}, "cloning": {}})
+    for mode in ("default", "cloning"):
+        folder = source / slug / mode
+        folder.mkdir(parents=True)
+        for take in (1, 2, 3):
+            (folder / f"p1_t{take}.wav").write_bytes(b"sample")
+        (folder / "p1_t1.json").write_text("{}")
+    (source / "tym_hosted_full.wav").write_bytes(b"reference")
+    page.build(dest, "", "")
+    html = (dest / "hosted.html").read_text(encoding="utf-8")
+    assert "<audio" not in html and "hgrid listen" not in html
+    assert 'href="listen.html#hosted"' in html
+    assert 'href="listen.html#m-api-eleven_v4"' in html
+    assert 'href="listen.html#clone-api-eleven_v4"' in html
+    assert html.count('href="listen.html#m-api-') == 1
+    assert len(list(dest.rglob("*.wav"))) == 7
+    assert (dest / "hosted/_reference.wav").read_bytes() == b"reference"
+    assert not list(dest.rglob("*.json"))
